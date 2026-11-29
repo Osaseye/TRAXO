@@ -11,7 +11,7 @@
     "seed-admin": "node scripts/seedAdmin.js"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": "22.x"
   },
   "dependencies": {
     "@upstash/redis": "^1.34.9",

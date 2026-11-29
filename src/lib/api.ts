@@ -1,11 +1,15 @@
 import { auth } from './firebase';
 import { useAuthStore } from '@/stores/useAuthStore';
 
-const DEFAULT_LIVE_API_URL = 'https://traxo-backend-1.onrender.com';
+const DEFAULT_LIVE_API_URL = 'https://traxo-backend.vercel.app';
 
-const ENV_API_URL = ((import.meta.env.VITE_API_URL || import.meta.env.VITE_SERVER_URL) as string | undefined)
+const RAW_ENV_API_URL = ((import.meta.env.VITE_API_URL || import.meta.env.VITE_SERVER_URL) as string | undefined)
   ?.trim()
   .replace(/\/+$/, '');
+const ENV_API_URL =
+  RAW_ENV_API_URL && !RAW_ENV_API_URL.includes('traxo-backend-1.onrender.com')
+    ? RAW_ENV_API_URL
+    : undefined;
 
 export function resolveApiBaseUrl(): string {
   if (typeof window !== 'undefined') {

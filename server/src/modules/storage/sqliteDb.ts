@@ -38,7 +38,13 @@ export function timeframeToSeconds(tf: string): number {
 }
 
 function getConfiguredDbPath(): string {
-  return process.env.TRAXO_SQLITE_PATH?.trim() || DEFAULT_DB_PATH;
+  if (process.env.TRAXO_SQLITE_PATH?.trim()) {
+    return process.env.TRAXO_SQLITE_PATH.trim();
+  }
+  if (process.env.VERCEL === '1' || process.env.AWS_LAMBDA_FUNCTION_NAME) {
+    return '/tmp/traxo_market.db';
+  }
+  return DEFAULT_DB_PATH;
 }
 
 function initSchema(db: any, dbPath: string): void {

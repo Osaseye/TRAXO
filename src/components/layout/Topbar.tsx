@@ -128,8 +128,9 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
     }, 0)
 
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       void checkPaperStatus()
-    }, 15_000)
+    }, 30_000)
 
     const unsubAccount = webSocketService.subscribe(
       'paper-account-updated',

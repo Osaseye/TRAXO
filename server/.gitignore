@@ -11,3 +11,6 @@ data/
 *.log
 createMetaApiAccount.js
 scripts/seedAdmin.js
+
+.vercel
+.env*

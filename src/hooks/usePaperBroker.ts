@@ -679,12 +679,11 @@ export function usePaperBroker() {
     }
 
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void fetchAccount();
       void fetchPositions();
       void fetchOrders();
-      void fetchPaperTrades();
-      void fetchReplayStatus();
-    }, 8000);
+    }, 30_000);
 
     let tradeRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -830,10 +829,10 @@ export function useLiveQuotes(enabled = true) {
     }, 0);
 
     const interval = setInterval(() => {
-      if (!cancelled) {
-        void fetchQuotes(true);
-      }
-    }, 5_000);
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      void fetchQuotes(true);
+    }, 12_000);
 
     const unsubCandle = webSocketService.subscribe(
       'new-candle',

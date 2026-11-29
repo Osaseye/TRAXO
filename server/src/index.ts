@@ -9,12 +9,14 @@ import { newsEngine, startNewsPoller, stopNewsPoller } from './services/news/new
 import { hydrateAllActiveTraders } from './modules/execution/paperAutoTraderRegistry';
 import { startCron } from './modules/scanner/scannerCron';
 import { broadcast, initWebSocketServer } from './modules/websocket/websocketManager';
+import { gzipMiddleware } from './middleware/gzipMiddleware';
 import { registerRoutes } from './routes';
 
 export function createApp() {
   const app = express();
   app.use(cors({ origin: resolveCorsOrigin(env.allowedOrigins) }));
   app.use(express.json());
+  app.use(gzipMiddleware);
   registerRoutes(app);
 
   const distIndexCandidates = [
@@ -56,8 +58,8 @@ export function bootstrapServer() {
     throw err;
   });
 
-  server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}`);
+  server.listen(port, '0.0.0.0', () => {
+    console.log(`Server running on http://0.0.0.0:${port}`);
     void hydrateAllActiveTraders()
       .catch(() => {})
       .finally(() => {
@@ -87,6 +89,10 @@ export function bootstrapServer() {
 }
 
 const isTestProcess = process.argv.some((arg) => /\.test\.[tj]s$/i.test(arg));
-if (process.env.TRAXO_NO_LISTEN !== 'true' && !isTestProcess) {
+if (
+  process.env.TRAXO_NO_LISTEN !== 'true' &&
+  process.env.VERCEL !== '1' &&
+  !isTestProcess
+) {
   bootstrapServer();
 }
