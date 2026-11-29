@@ -3,6 +3,7 @@ import io from 'socket.io-client';
 import { resolveApiBaseUrl } from './api';
 
 const SOCKET_URL = resolveApiBaseUrl();
+const IS_SERVERLESS_HOST = /\.vercel\.app$/i.test(new URL(SOCKET_URL).hostname);
 
 class WebSocketService {
   socket;
@@ -62,7 +63,7 @@ class WebSocketService {
 
     this.listeners.get(eventName)!.add(callback);
 
-    if (!this.socket.connected) {
+    if (!IS_SERVERLESS_HOST && !this.socket.connected) {
       this.socket.connect();
     }
 
