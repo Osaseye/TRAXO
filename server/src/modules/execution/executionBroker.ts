@@ -46,6 +46,7 @@ export interface PaperAccountRecord {
   freeMargin: number;
   floatingPnl: number;
   realizedPnl: number;
+  archivedRealizedPnl?: number;
   peakEquity: number;
   maxDrawdownPct: number;
   currency: string;

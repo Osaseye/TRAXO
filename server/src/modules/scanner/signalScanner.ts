@@ -470,7 +470,24 @@ async function resolveActiveSignalsForCandle(
   }
 }
 
+/**
+ * Hard weekend market-closure guard (Fri 21:00 UTC -> Sun 22:00 UTC).
+ * Prevents stale weekend candles from generating phantom signals or firing Saturday auto-trades.
+ */
+export function isWeekendMarketClosedUtc(now = new Date()): boolean {
+  const day = now.getUTCDay(); // 0=Sun, 5=Fri, 6=Sat
+  const hour = now.getUTCHours();
+  if (day === 6) return true; // All day Saturday UTC
+  if (day === 5 && hour >= 21) return true; // Friday after 21:00 UTC
+  if (day === 0 && hour < 22) return true; // Sunday before 22:00 UTC market open
+  return false;
+}
+
 export async function runScan(): Promise<void> {
+  if (isWeekendMarketClosedUtc()) {
+    console.log('[Scanner] Markets closed for weekend (Fri 21:00 - Sun 22:00 UTC). Skipping scan.');
+    return;
+  }
   console.log('Starting signal scan...');
   const instruments = getScannableInstruments();
   const totalPairs = instruments.length * TIMEFRAMES.length;

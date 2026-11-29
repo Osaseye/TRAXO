@@ -101,6 +101,17 @@ function initSchema(db: any, dbPath: string): void {
       updated_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_user_paper_settings_autotrade ON user_paper_settings(auto_trade_enabled);
+  `);
+
+  // Safe migration for existing SQLite databases missing archived_realized_pnl
+  try {
+    const cols = db.prepare('PRAGMA table_info(paper_accounts)').all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === 'archived_realized_pnl')) {
+      db.exec('ALTER TABLE paper_accounts ADD COLUMN archived_realized_pnl REAL NOT NULL DEFAULT 0;');
+    }
+  } catch {}
+
+  db.exec(`
 
     CREATE TABLE IF NOT EXISTS paper_accounts (
       uid TEXT PRIMARY KEY,
@@ -111,6 +122,7 @@ function initSchema(db: any, dbPath: string): void {
       free_margin REAL NOT NULL DEFAULT 10000,
       floating_pnl REAL NOT NULL DEFAULT 0,
       realized_pnl REAL NOT NULL DEFAULT 0,
+      archived_realized_pnl REAL NOT NULL DEFAULT 0,
       peak_equity REAL NOT NULL DEFAULT 10000,
       max_drawdown_pct REAL NOT NULL DEFAULT 0,
       currency TEXT NOT NULL DEFAULT 'USD',

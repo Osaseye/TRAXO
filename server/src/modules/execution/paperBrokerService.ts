@@ -71,6 +71,7 @@ function mapAccountRow(row: any): PaperAccountRecord {
     freeMargin: Number(row.free_margin),
     floatingPnl: Number(row.floating_pnl),
     realizedPnl: Number(row.realized_pnl),
+    archivedRealizedPnl: Number(row.archived_realized_pnl || 0),
     peakEquity: Number(row.peak_equity),
     maxDrawdownPct: Number(row.max_drawdown_pct),
     currency: String(row.currency || 'USD'),
@@ -212,7 +213,8 @@ export class PaperBrokerService implements IExecutionBroker {
     const realizedRow = db
       .prepare(`SELECT COALESCE(SUM(realized_pnl_usd), 0) AS total_realized FROM paper_trades WHERE uid = ?`)
       .get(resolvedUid);
-    const realizedPnl = Number(Number(realizedRow?.total_realized || 0).toFixed(2));
+    const archivedRealized = Number(acc.archivedRealizedPnl || 0);
+    const realizedPnl = Number((archivedRealized + Number(realizedRow?.total_realized || 0)).toFixed(2));
     const balance = Number((acc.startingBalance + realizedPnl).toFixed(2));
     const equity = Number((balance + floatingPnl).toFixed(2));
     const freeMargin = Number(Math.max(0, equity - usedMargin).toFixed(2));
@@ -263,12 +265,22 @@ export class PaperBrokerService implements IExecutionBroker {
     }
 
     const now = Date.now();
+    const existingTradesRealized = clearTrades
+      ? 0
+      : Number(
+          (
+            db
+              .prepare(`SELECT COALESCE(SUM(realized_pnl_usd), 0) AS total_realized FROM paper_trades WHERE uid = ?`)
+              .get(resolvedUid)?.total_realized || 0
+          )
+        );
+    const offsetArchived = clearTrades ? 0 : Number((-existingTradesRealized).toFixed(2));
     db.prepare(`
       UPDATE paper_accounts
       SET starting_balance = ?, balance = ?, equity = ?, used_margin = 0, free_margin = ?,
-          floating_pnl = 0, realized_pnl = ?, peak_equity = ?, max_drawdown_pct = 0, updated_at = ?
+          floating_pnl = 0, realized_pnl = 0, archived_realized_pnl = ?, peak_equity = ?, max_drawdown_pct = 0, updated_at = ?
       WHERE uid = ?
-    `).run(cleanBal, cleanBal, cleanBal, cleanBal, 0, cleanBal, now, resolvedUid);
+    `).run(cleanBal, cleanBal, cleanBal, cleanBal, offsetArchived, cleanBal, now, resolvedUid);
 
     try {
       const existingCtx = await redis.get(`trading_context:${resolvedUid}`).catch(() => null);
@@ -617,6 +629,43 @@ export class PaperBrokerService implements IExecutionBroker {
         volume,
         tp2: tp2Price,
       });
+
+      // Margin & minimum-lot risk safety gate (prevents small accounts from over-leveraging or losing >25% on a single min-lot trade)
+      const liveAcc = this.recalculateAccountMetrics(uid);
+      const requiredMargin = estimateMarginRequired(canonical, anchor, volume, liveAcc.leverage);
+      if (liveAcc.freeMargin < requiredMargin) {
+        return {
+          success: false,
+          entryType: compatEntryType,
+          symbol: canonical,
+          volume,
+          error: `Insufficient free margin ($${liveAcc.freeMargin.toFixed(2)} available, $${requiredMargin.toFixed(2)} required for ${volume} ${canonical})`,
+        };
+      }
+
+      const worstCaseSlLossUsd = Math.abs(
+        computeDollarPnl({
+          symbol: canonical,
+          direction: actionUpper,
+          entryPrice: anchor,
+          exitPrice: slPrice,
+          volume,
+        })
+      );
+      const requestedRiskUsd = Number(params.riskAmountUsd || 0);
+      if (
+        requestedRiskUsd > 0 &&
+        worstCaseSlLossUsd > Math.max(requestedRiskUsd * 2.5, 5) &&
+        worstCaseSlLossUsd > liveAcc.balance * 0.25
+      ) {
+        return {
+          success: false,
+          entryType: compatEntryType,
+          symbol: canonical,
+          volume,
+          error: `Minimum lot/contract risk ($${worstCaseSlLossUsd.toFixed(2)}) exceeds safe account threshold for ${canonical} on $${liveAcc.balance.toFixed(2)} balance`,
+        };
+      }
 
       const createdAt =
         params.signalTime && Number.isFinite(params.signalTime)

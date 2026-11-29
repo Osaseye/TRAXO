@@ -240,6 +240,13 @@ export async function saveUserTradingConfig(
       .catch(() => {}),
   ]);
 
+  try {
+    // Keep paper_state/v2 cloud backup in sync immediately when auto-trade or risk settings change
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { schedulePaperCloudBackup } = require('../storage/paperCloudBackup');
+    schedulePaperCloudBackup(uid, 500);
+  } catch {}
+
   return cloneSettings(next);
 }
 

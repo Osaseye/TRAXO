@@ -75,8 +75,8 @@ router.get('/historical', async (req: any, res: any) => {
     const rawLimit = Number(req.query?.limit);
     const limit =
       Number.isFinite(rawLimit) && rawLimit > 0
-        ? Math.min(500, Math.max(1, Math.floor(rawLimit)))
-        : 200;
+        ? Math.min(2000, Math.max(1, Math.floor(rawLimit)))
+        : 500;
 
     let fsSignals: any[] = [];
     let nextLastVisible: string | null = null;

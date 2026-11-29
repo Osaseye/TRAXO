@@ -83,7 +83,7 @@ async function request(endpoint: string, options: RequestInit = {}) {
 
 // --- API Service Functions ---
 
-export const getHistoricalSignals = (lastVisible: string | null = null, limit = 200) => {
+export const getHistoricalSignals = (lastVisible: string | null = null, limit = 500) => {
   const params = new URLSearchParams({ limit: String(limit) });
   if (lastVisible) {
     params.set('lastVisible', lastVisible);

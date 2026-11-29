@@ -70,11 +70,22 @@ export async function syncPaperStateToCloudBackup(uid: string): Promise<{
   }
 
   const syncedAt = Date.now();
+  const totalRealizedPnl = Number(account?.realized_pnl ?? 0);
+
+  const computeArchivedPnl = (subset: any[]): number => {
+    const subsetSum = subset.reduce((sum, t) => sum + Number(t?.realized_pnl_usd || 0), 0);
+    return Number((totalRealizedPnl - subsetSum).toFixed(2));
+  };
+
+  const redisAccount = account
+    ? { ...account, archived_realized_pnl: computeArchivedPnl(trades) }
+    : null;
+
   const payload: PaperCloudBackupPayload = {
     version: 2,
     syncedAt,
     uid,
-    account,
+    account: redisAccount,
     trades,
     replaySnapshots,
     settings,
@@ -84,14 +95,19 @@ export async function syncPaperStateToCloudBackup(uid: string): Promise<{
     .set(`${BACKUP_KEY_PREFIX}${uid}`, JSON.stringify(payload), 'EX', BACKUP_TTL_SECONDS)
     .catch(() => {});
 
+  const fsTrades = trades.slice(0, 200);
+  const fsAccount = account
+    ? { ...account, archived_realized_pnl: computeArchivedPnl(fsTrades) }
+    : null;
+
   const firestoreMirror = JSON.parse(
     JSON.stringify({
       version: 2,
       syncedAt,
       uid,
-      account,
+      account: fsAccount,
       settings,
-      trades: trades.slice(0, 200),
+      trades: fsTrades,
     })
   );
   await getUserPaperStateDoc(uid)
@@ -184,11 +200,22 @@ export async function hydratePaperStateFromCloudBackup(uid: string): Promise<{
   try {
     if (parsed.account) {
       const a = parsed.account;
+      const restoredTrades = Array.isArray(parsed.trades) ? parsed.trades : [];
+      const tradesRealizedSum = restoredTrades.reduce(
+        (sum: number, t: any) => sum + Number(t?.realized_pnl_usd || 0),
+        0
+      );
+      const savedRealized = Number(a.realized_pnl ?? 0);
+      const archivedRealized =
+        a.archived_realized_pnl !== undefined && a.archived_realized_pnl !== null
+          ? Number(a.archived_realized_pnl)
+          : Number((savedRealized - tradesRealizedSum).toFixed(2));
+
       db.prepare(`
         INSERT OR REPLACE INTO paper_accounts (
           uid, starting_balance, balance, equity, used_margin, free_margin,
-          floating_pnl, realized_pnl, peak_equity, max_drawdown_pct, currency, leverage, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          floating_pnl, realized_pnl, archived_realized_pnl, peak_equity, max_drawdown_pct, currency, leverage, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         uid,
         Number(a.starting_balance ?? 10000),
@@ -197,7 +224,8 @@ export async function hydratePaperStateFromCloudBackup(uid: string): Promise<{
         Number(a.used_margin ?? 0),
         Number(a.free_margin ?? 10000),
         Number(a.floating_pnl ?? 0),
-        Number(a.realized_pnl ?? 0),
+        savedRealized,
+        archivedRealized,
         Number(a.peak_equity ?? 10000),
         Number(a.max_drawdown_pct ?? 0),
         String(a.currency || 'USD'),
@@ -206,6 +234,8 @@ export async function hydratePaperStateFromCloudBackup(uid: string): Promise<{
       );
     }
 
+    // Never resurrect stale auto_trade_enabled = 1 from paper_state/v2 backup.
+    // Authoritative autoTradeEnabled lives in users/<uid>/settings/paperContextV2 (hydrated by paperAutoTraderRegistry).
     if (parsed.settings && typeof parsed.settings === 'object') {
       const st = parsed.settings;
       db.prepare(`
@@ -219,7 +249,7 @@ export async function hydratePaperStateFromCloudBackup(uid: string): Promise<{
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         uid,
-        Number(st.auto_trade_enabled ?? 0),
+        0,
         Number(st.guardrails_enabled ?? 1),
         String(st.risk_mode || 'fixedAmount'),
         Number(st.fixed_risk_amount ?? 50),
