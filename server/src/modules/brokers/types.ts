@@ -1,6 +1,42 @@
 export type BrokerVenueId = 'paper' | 'webhook' | 'ctrader' | 'tradovate';
+export type OAuthBrokerProvider = 'ctrader' | 'tradovate';
+export type BrokerEnvironment = 'demo' | 'live';
 export type WebhookPreset = 'generic' | 'traderspost' | 'pickmytrade' | 'pineconnector';
 export type WebhookTriggerMode = 'auto' | 'manual' | 'both';
+
+export interface UserOAuthBrokerRecord {
+  uid: string;
+  provider: OAuthBrokerProvider;
+  environment: BrokerEnvironment;
+  enabled: boolean;
+  status: 'connected' | 'expired' | 'error';
+  accountId: string | null;
+  accountLabel: string | null;
+  accessTokenEncrypted: string;
+  refreshTokenEncrypted: string;
+  tokenExpiresAt: number | null;
+  lastError: string | null;
+  updatedAt: number;
+}
+
+export interface PublicOAuthBrokerSummary {
+  provider: OAuthBrokerProvider;
+  name: string;
+  markets: string;
+  supportedBrokers: string;
+  serverConfigured: boolean;
+  redirectUri: string;
+  requiredEnvVars: string[];
+  connected: boolean;
+  enabled: boolean;
+  environment: BrokerEnvironment;
+  status: 'disconnected' | 'connected' | 'expired' | 'error';
+  accountId: string | null;
+  accountLabel: string | null;
+  tokenExpiresAt: number | null;
+  lastError: string | null;
+  updatedAt: number | null;
+}
 
 export interface UserWebhookConfigRecord {
   uid: string;

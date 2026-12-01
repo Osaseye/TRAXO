@@ -238,3 +238,29 @@ export const deleteWebhookBroker = () => {
     method: 'DELETE',
   });
 };
+
+export const startOAuthBrokerConnect = (
+  provider: 'ctrader' | 'tradovate',
+  environment: 'demo' | 'live' = 'demo'
+) => {
+  return request(`/api/brokers/oauth/${provider}/start`, {
+    method: 'POST',
+    body: JSON.stringify({
+      environment,
+      returnTo: typeof window !== 'undefined' ? window.location.href : undefined,
+    }),
+  });
+};
+
+export const toggleOAuthBroker = (provider: 'ctrader' | 'tradovate', enabled: boolean) => {
+  return request(`/api/brokers/oauth/${provider}/toggle`, {
+    method: 'POST',
+    body: JSON.stringify({ enabled }),
+  });
+};
+
+export const disconnectOAuthBrokerApi = (provider: 'ctrader' | 'tradovate') => {
+  return request(`/api/brokers/oauth/${provider}`, {
+    method: 'DELETE',
+  });
+};

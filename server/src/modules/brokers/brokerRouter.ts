@@ -3,8 +3,10 @@ import { admin } from '../market-data/firebaseAdmin';
 import { getDb } from '../storage/sqliteDb';
 import { dispatchWebhookRequest, validateWebhookUrl } from './adapters/webhookAdapter';
 import { encryptSecret, maskSecret } from './credentialVault';
+import { listUserOAuthBrokerSummaries } from './oauthBrokerService';
 import type {
   ExternalTradeDispatchPayload,
+  PublicOAuthBrokerSummary,
   PublicWebhookConfig,
   UserWebhookConfigRecord,
   WebhookDeliveryLogRecord,
@@ -218,6 +220,7 @@ export async function getUserWebhookConfigRecord(uid: string): Promise<UserWebho
 export async function getUserBrokerOverview(uid: string): Promise<{
   webhook: PublicWebhookConfig;
   deliveries: WebhookDeliveryLogRecord[];
+  oauthConnections: PublicOAuthBrokerSummary[];
   venues: Array<{
     id: 'paper' | 'webhook' | 'ctrader' | 'tradovate';
     name: string;
@@ -226,7 +229,10 @@ export async function getUserBrokerOverview(uid: string): Promise<{
   }>;
 }> {
   const cleanUid = sanitizeUid(uid);
-  const webhookRec = await getUserWebhookConfigRecord(cleanUid);
+  const [webhookRec, oauthConnections] = await Promise.all([
+    getUserWebhookConfigRecord(cleanUid),
+    listUserOAuthBrokerSummaries(cleanUid),
+  ]);
   const publicWebhook = toPublicWebhookConfig(webhookRec);
 
   ensureBrokerTables();
@@ -236,16 +242,13 @@ export async function getUserBrokerOverview(uid: string): Promise<{
     .all(cleanUid)
     .map(mapDeliveryRow);
 
-  const ctraderConfigured = Boolean(
-    process.env.CTRADER_CLIENT_ID?.trim() && process.env.CTRADER_CLIENT_SECRET?.trim()
-  );
-  const tradovateConfigured = Boolean(
-    process.env.TRADOVATE_CLIENT_ID?.trim() && process.env.TRADOVATE_CLIENT_SECRET?.trim()
-  );
+  const ctraderSummary = oauthConnections.find((c) => c.provider === 'ctrader');
+  const tradovateSummary = oauthConnections.find((c) => c.provider === 'tradovate');
 
   return {
     webhook: publicWebhook,
     deliveries,
+    oauthConnections,
     venues: [
       {
         id: 'paper',
@@ -262,13 +265,21 @@ export async function getUserBrokerOverview(uid: string): Promise<{
       {
         id: 'ctrader',
         name: 'cTrader Open API (1-Click OAuth)',
-        status: ctraderConfigured ? 'available' : 'coming_soon',
+        status: ctraderSummary?.connected
+          ? 'active'
+          : ctraderSummary?.serverConfigured
+            ? 'available'
+            : 'available',
         summary: '1-click cloud OAuth for 50+ Forex, Gold & Prop-Firm brokers (FTMO, FundedNext, Pepperstone, IC Markets).',
       },
       {
         id: 'tradovate',
         name: 'Tradovate Futures (MNQ)',
-        status: tradovateConfigured ? 'available' : 'coming_soon',
+        status: tradovateSummary?.connected
+          ? 'active'
+          : tradovateSummary?.serverConfigured
+            ? 'available'
+            : 'available',
         summary: 'Direct cloud futures routing for MNQ & futures prop firms (Apex, Topstep, TakeProfitTrader).',
       },
     ],

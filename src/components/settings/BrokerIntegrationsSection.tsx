@@ -12,9 +12,12 @@ import {
 } from 'react-icons/pi'
 import {
   deleteWebhookBroker,
+  disconnectOAuthBrokerApi,
   getBrokerConnections,
   saveWebhookBroker,
+  startOAuthBrokerConnect,
   testWebhookBroker,
+  toggleOAuthBroker,
 } from '@/lib/api'
 import { showToast } from '@/stores/useToastStore'
 import { cn } from '@/lib/utils'
@@ -54,6 +57,25 @@ interface BrokerVenueSummary {
   summary: string
 }
 
+interface PublicOAuthBrokerSummary {
+  provider: 'ctrader' | 'tradovate'
+  name: string
+  markets: string
+  supportedBrokers: string
+  serverConfigured: boolean
+  redirectUri: string
+  requiredEnvVars: string[]
+  connected: boolean
+  enabled: boolean
+  environment: 'demo' | 'live'
+  status: 'disconnected' | 'connected' | 'expired' | 'error'
+  accountId: string | null
+  accountLabel: string | null
+  tokenExpiresAt: number | null
+  lastError: string | null
+  updatedAt: number | null
+}
+
 const PRESET_OPTIONS: Array<{ id: WebhookPreset; label: string; hint: string }> = [
   { id: 'generic', label: 'Generic JSON', hint: 'Standard TRAXO institutional JSON payload + HMAC signature' },
   { id: 'traderspost', label: 'TradersPost', hint: 'Formatted for TradersPost (Tradovate, TradeStation, Alpaca, etc.)' },
@@ -80,7 +102,13 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [venues, setVenues] = useState<BrokerVenueSummary[]>([])
+  const [, setVenues] = useState<BrokerVenueSummary[]>([])
+  const [oauthConnections, setOAuthConnections] = useState<PublicOAuthBrokerSummary[]>([])
+  const [oauthBusy, setOAuthBusy] = useState<Record<string, boolean>>({})
+  const [oauthEnvChoice, setOAuthEnvChoice] = useState<Record<'ctrader' | 'tradovate', 'demo' | 'live'>>({
+    ctrader: 'demo',
+    tradovate: 'demo',
+  })
   const [deliveries, setDeliveries] = useState<WebhookDeliveryLog[]>([])
 
   const [enabled, setEnabled] = useState(false)
@@ -101,6 +129,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
         webhook?: PublicWebhookConfig
         deliveries?: WebhookDeliveryLog[]
         venues?: BrokerVenueSummary[]
+        oauthConnections?: PublicOAuthBrokerSummary[]
       }
       if (res?.webhook) {
         setEnabled(Boolean(res.webhook.enabled))
@@ -112,6 +141,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
       }
       if (Array.isArray(res?.deliveries)) setDeliveries(res.deliveries)
       if (Array.isArray(res?.venues)) setVenues(res.venues)
+      if (Array.isArray(res?.oauthConnections)) setOAuthConnections(res.oauthConnections)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load broker integrations')
     } finally {
@@ -124,6 +154,29 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
     Promise.resolve().then(() => {
       if (!cancelled) void loadConnections()
     })
+
+    // Handle OAuth callback query params (?broker_connected=ctrader or ?broker_error=...)
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      const connectedProvider = params.get('broker_connected')
+      const brokerError = params.get('broker_error')
+      if (connectedProvider) {
+        showToast(
+          'Broker Connected',
+          `${connectedProvider.toUpperCase()} OAuth connection is now active and encrypted in your vault.`,
+          'success',
+        )
+        params.delete('broker_connected')
+        const nextQuery = params.toString()
+        window.history.replaceState({}, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`)
+      } else if (brokerError) {
+        showToast('Broker Connection Error', brokerError, 'error')
+        params.delete('broker_error')
+        const nextQuery = params.toString()
+        window.history.replaceState({}, '', `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`)
+      }
+    }
+
     return () => {
       cancelled = true
     }
@@ -208,7 +261,111 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
     }
   }
 
-  const upcomingVenues = venues.filter((v) => v.id === 'ctrader' || v.id === 'tradovate')
+  const handleOAuthConnect = async (provider: 'ctrader' | 'tradovate') => {
+    setOAuthBusy((prev) => ({ ...prev, [provider]: true }))
+    setError(null)
+    try {
+      const env = oauthEnvChoice[provider] || 'demo'
+      const res = (await startOAuthBrokerConnect(provider, env)) as {
+        ok?: boolean
+        authorizeUrl?: string
+        needsConfig?: boolean
+        redirectUri?: string
+        requiredEnvVars?: string[]
+        error?: string
+      }
+      if (res?.ok && res.authorizeUrl) {
+        window.location.href = res.authorizeUrl
+        return
+      }
+      if (res?.needsConfig) {
+        showToast(
+          'OAuth Keys Needed on Render',
+          `Add ${(res.requiredEnvVars || []).join(' & ')} to Render env vars. Callback URL: ${res.redirectUri || ''}`,
+          'info',
+        )
+      } else {
+        showToast('OAuth Start Failed', res?.error || 'Could not start OAuth connection.', 'error')
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to start OAuth connection'
+      showToast('OAuth Error', msg, 'error')
+    } finally {
+      setOAuthBusy((prev) => ({ ...prev, [provider]: false }))
+    }
+  }
+
+  const handleOAuthToggle = async (provider: 'ctrader' | 'tradovate', nextEnabled: boolean) => {
+    setOAuthBusy((prev) => ({ ...prev, [provider]: true }))
+    try {
+      await toggleOAuthBroker(provider, nextEnabled)
+      showToast(
+        nextEnabled ? 'Broker Routing Enabled' : 'Broker Routing Paused',
+        `${provider.toUpperCase()} execution routing ${nextEnabled ? 'enabled' : 'paused'}.`,
+        'success',
+      )
+      await loadConnections()
+    } catch (err) {
+      showToast('Update Failed', err instanceof Error ? err.message : 'Unable to toggle broker', 'error')
+    } finally {
+      setOAuthBusy((prev) => ({ ...prev, [provider]: false }))
+    }
+  }
+
+  const handleOAuthDisconnect = async (provider: 'ctrader' | 'tradovate') => {
+    setOAuthBusy((prev) => ({ ...prev, [provider]: true }))
+    try {
+      await disconnectOAuthBrokerApi(provider)
+      showToast('Broker Disconnected', `${provider.toUpperCase()} OAuth tokens wiped from vault.`, 'info')
+      await loadConnections()
+    } catch (err) {
+      showToast('Disconnect Failed', err instanceof Error ? err.message : 'Unable to disconnect broker', 'error')
+    } finally {
+      setOAuthBusy((prev) => ({ ...prev, [provider]: false }))
+    }
+  }
+
+  const oauthCards: PublicOAuthBrokerSummary[] =
+    oauthConnections.length > 0
+      ? oauthConnections
+      : [
+          {
+            provider: 'ctrader',
+            name: 'cTrader Open API',
+            markets: 'Forex & Gold (XAUUSD, USDJPY, GBPUSD, EURUSD)',
+            supportedBrokers: 'IC Markets, Pepperstone, FTMO, FundedNext, FP Markets, BlackBull',
+            serverConfigured: false,
+            redirectUri: 'https://traxo-backend-1.onrender.com/api/brokers/oauth/ctrader/callback',
+            requiredEnvVars: ['CTRADER_CLIENT_ID', 'CTRADER_CLIENT_SECRET'],
+            connected: false,
+            enabled: false,
+            environment: 'demo',
+            status: 'disconnected',
+            accountId: null,
+            accountLabel: null,
+            tokenExpiresAt: null,
+            lastError: null,
+            updatedAt: null,
+          },
+          {
+            provider: 'tradovate',
+            name: 'Tradovate Futures',
+            markets: 'CME Micro Futures (MNQ)',
+            supportedBrokers: 'Tradovate, Apex Trader Funding, Topstep, MyFundedFutures',
+            serverConfigured: false,
+            redirectUri: 'https://traxo-backend-1.onrender.com/api/brokers/oauth/tradovate/callback',
+            requiredEnvVars: ['TRADOVATE_CLIENT_ID', 'TRADOVATE_CLIENT_SECRET'],
+            connected: false,
+            enabled: false,
+            environment: 'demo',
+            status: 'disconnected',
+            accountId: null,
+            accountLabel: null,
+            tokenExpiresAt: null,
+            lastError: null,
+            updatedAt: null,
+          },
+        ]
 
   return (
     <section className={cn('space-y-3', !visible && 'hidden md:block')}>
@@ -446,51 +603,149 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
         )}
       </div>
 
-      {/* Upcoming 1-Click Cloud OAuth Venues (Phase 3 & 4) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {(upcomingVenues.length > 0
-          ? upcomingVenues
-          : [
-              {
-                id: 'ctrader' as const,
-                name: 'cTrader Open API (1-Click OAuth)',
-                status: 'coming_soon' as const,
-                summary:
-                  '1-click cloud OAuth for 50+ Forex, Gold & Prop-Firm brokers (FTMO, FundedNext, Pepperstone, IC Markets).',
-              },
-              {
-                id: 'tradovate' as const,
-                name: 'Tradovate Futures (MNQ)',
-                status: 'coming_soon' as const,
-                summary:
-                  'Direct cloud futures routing for MNQ & futures prop firms (Apex, Topstep, TakeProfitTrader).',
-              },
-            ]
-        ).map((venue) => (
-          <div
-            key={venue.id}
-            className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-2.5 flex flex-col justify-between"
-          >
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  {venue.id === 'ctrader' ? (
-                    <PiShieldCheck size={16} className="text-[#38BDF8] shrink-0" />
-                  ) : (
-                    <PiCloudArrowUp size={16} className="text-[#FBBF24] shrink-0" />
-                  )}
-                  <span className="text-[13.5px] font-semibold text-[#FAFAFA] truncate">
-                    {venue.name}
-                  </span>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10.5px] font-medium text-[#A1A1AA] shrink-0">
-                  {venue.status === 'available' ? 'OAuth Ready' : 'Next Phase'}
-                </span>
-              </div>
-              <p className="text-[12px] text-[#71717A] leading-relaxed">{venue.summary}</p>
-            </div>
+      {/* Phase 2: One-Click Cloud OAuth Brokers (cTrader & Tradovate) */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[14px] font-semibold text-[#FAFAFA]">
+              One-Click Cloud OAuth Brokers
+            </h3>
+            <p className="text-[12px] text-[#71717A]">
+              Connect your live or demo broker account directly via OAuth 2.0—no passwords stored, AES-256-GCM token vault.
+            </p>
           </div>
-        ))}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {oauthCards.map((broker) => {
+            const busy = Boolean(oauthBusy[broker.provider])
+            const envChoice = oauthEnvChoice[broker.provider] || 'demo'
+            return (
+              <div
+                key={broker.provider}
+                className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-3 flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {broker.provider === 'ctrader' ? (
+                        <PiShieldCheck size={16} className="text-[#38BDF8] shrink-0" />
+                      ) : (
+                        <PiCloudArrowUp size={16} className="text-[#FBBF24] shrink-0" />
+                      )}
+                      <span className="text-[13.5px] font-semibold text-[#FAFAFA] truncate">
+                        {broker.name}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 rounded-full text-[10.5px] font-medium shrink-0',
+                        broker.connected
+                          ? 'bg-[#34D399]/15 text-[#34D399]'
+                          : broker.serverConfigured
+                            ? 'bg-[#38BDF8]/15 text-[#38BDF8]'
+                            : 'bg-white/[0.06] text-[#A1A1AA]',
+                      )}
+                    >
+                      {broker.connected
+                        ? `Connected (${broker.environment.toUpperCase()})`
+                        : broker.serverConfigured
+                          ? 'OAuth Ready'
+                          : 'Awaiting App Keys'}
+                    </span>
+                  </div>
+
+                  <p className="text-[12px] text-[#A1A1AA]">{broker.markets}</p>
+                  <p className="text-[11.5px] text-[#71717A] leading-relaxed">
+                    {broker.supportedBrokers}
+                  </p>
+
+                  {broker.connected && broker.accountLabel && (
+                    <div className="px-2.5 py-1.5 rounded-lg bg-[#18181B] border border-white/[0.06] text-[11.5px] font-mono text-[#E4E4E7] flex items-center justify-between gap-2">
+                      <span className="truncate">{broker.accountLabel}</span>
+                      <span className={broker.enabled ? 'text-[#34D399]' : 'text-[#FBBF24]'}>
+                        {broker.enabled ? 'Routing ON' : 'Paused'}
+                      </span>
+                    </div>
+                  )}
+
+                  {!broker.connected && !broker.serverConfigured && (
+                    <div className="px-2.5 py-2 rounded-lg bg-[#18181B]/70 border border-white/[0.05] text-[11px] text-[#71717A] space-y-1">
+                      <div>
+                        Admin setup: add{' '}
+                        <span className="font-mono text-[#A1A1AA]">
+                          {broker.requiredEnvVars.join(', ')}
+                        </span>{' '}
+                        in Render.
+                      </div>
+                      <div className="font-mono text-[10.5px] text-[#71717A] break-all">
+                        Callback: {broker.redirectUri}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                  {!broker.connected ? (
+                    <>
+                      <div className="inline-flex rounded-lg bg-[#18181B] p-0.5 border border-white/[0.06]">
+                        {(['demo', 'live'] as const).map((env) => (
+                          <button
+                            key={env}
+                            type="button"
+                            onClick={() =>
+                              setOAuthEnvChoice((prev) => ({ ...prev, [broker.provider]: env }))
+                            }
+                            className={cn(
+                              'px-2.5 py-1 rounded-md text-[11px] font-medium uppercase transition-colors',
+                              envChoice === env
+                                ? 'bg-[#FAFAFA] text-[#09090B]'
+                                : 'text-[#A1A1AA] hover:text-[#FAFAFA]',
+                            )}
+                          >
+                            {env}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleOAuthConnect(broker.provider)}
+                        className="px-3.5 py-1.5 rounded-xl bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] text-[12px] font-semibold transition-colors disabled:opacity-50"
+                      >
+                        {busy ? 'Redirecting…' : `Connect ${broker.provider === 'ctrader' ? 'cTrader' : 'Tradovate'}`}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleOAuthToggle(broker.provider, !broker.enabled)}
+                        className={cn(
+                          'px-3 py-1.5 rounded-xl text-[12px] font-medium border transition-colors disabled:opacity-50',
+                          broker.enabled
+                            ? 'bg-[#34D399]/15 border-[#34D399]/30 text-[#34D399]'
+                            : 'bg-[#18181B] border-white/[0.08] text-[#FAFAFA]',
+                        )}
+                      >
+                        {broker.enabled ? 'Pause Routing' : 'Resume Routing'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void handleOAuthDisconnect(broker.provider)}
+                        className="px-3 py-1.5 rounded-xl bg-[#18181B] border border-white/[0.08] hover:border-[#F87171]/40 text-[12px] text-[#F87171] transition-colors disabled:opacity-50"
+                      >
+                        Disconnect
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
       </div>
     </section>
   )

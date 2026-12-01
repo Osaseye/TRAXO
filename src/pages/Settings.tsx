@@ -121,6 +121,30 @@ const SETTINGS_MOBILE_TABS: Array<{ id: SettingsSectionTab; label: string }> = [
   { id: 'alerts', label: 'Alerts & Audio' },
 ]
 
+const AUTO_TRADE_SYMBOL_OPTIONS = [
+  { symbol: 'USDJPY', tag: '#1 Edge' },
+  { symbol: 'XAUUSD', tag: 'Gold' },
+  { symbol: 'GBPUSD', tag: 'Core' },
+  { symbol: 'EURUSD', tag: 'Core' },
+  { symbol: 'AUDUSD', tag: 'Opt-in' },
+  { symbol: 'USDCAD', tag: 'Drag' },
+  { symbol: 'MNQ', tag: 'Futures' },
+] as const
+
+const AUTO_TRADE_STRATEGY_FILTER_OPTIONS = [
+  { id: 'supply_demand', label: 'Supply & Demand', tag: 'Core' },
+  { id: 'traxo_sovereign_fix', label: 'Sovereign Fix', tag: 'Core' },
+  { id: 'traxo_aurum_fix', label: 'Aurum Fix', tag: 'Core' },
+  { id: 'trend_following', label: 'Trend Following', tag: 'Core' },
+  { id: 'traxo_kinetic_nr7', label: 'Kinetic NR7', tag: 'Core' },
+  { id: 'traxo_barrier_grid', label: 'Barrier Grid', tag: 'Session' },
+  { id: 'traxo_london_apex', label: 'London Apex', tag: 'Session' },
+  { id: 'traxo_bullion_strike', label: 'Bullion Strike', tag: 'Gold' },
+  { id: 'wick_rejection', label: 'Wick Rejection', tag: 'Off by Default' },
+  { id: 'traxo_macro_vector', label: 'Macro Vector', tag: 'Off by Default' },
+  { id: 'traxo_aurum_sweep', label: 'Aurum Sweep', tag: 'Off by Default' },
+] as const
+
 export default function Settings() {
   const activeUid = useAuthStore((s) => s.user?.id ?? null)
   const selectedStrategyId = useOnboardingStore((s) => s.selectedStrategyId)
@@ -144,6 +168,8 @@ export default function Settings() {
   const autoTradeGuardrailsEnabled = useTradingContextStore((s) => s.autoTradeGuardrailsEnabled)
   const autoTradeMinConfidence = useTradingContextStore((s) => s.autoTradeMinConfidence)
   const setAutoTradeMinConfidence = useTradingContextStore((s) => s.setAutoTradeMinConfidence)
+  const autoTradeMidTfMinConfidence = useTradingContextStore((s) => s.autoTradeMidTfMinConfidence)
+  const setAutoTradeMidTfMinConfidence = useTradingContextStore((s) => s.setAutoTradeMidTfMinConfidence)
   const autoTradeMaxPositions = useTradingContextStore((s) => s.autoTradeMaxPositions)
   const setAutoTradeMaxPositions = useTradingContextStore((s) => s.setAutoTradeMaxPositions)
   const autoTradeMinRR = useTradingContextStore((s) => s.autoTradeMinRR)
@@ -152,6 +178,11 @@ export default function Settings() {
   const setAutoTradeSessionFilter = useTradingContextStore((s) => s.setAutoTradeSessionFilter)
   const autoTradeAllowedCategories = useTradingContextStore((s) => s.autoTradeAllowedCategories)
   const toggleAutoTradeAllowedCategory = useTradingContextStore((s) => s.toggleAutoTradeAllowedCategory)
+  const autoTradeAllowedSymbols = useTradingContextStore((s) => s.autoTradeAllowedSymbols)
+  const toggleAutoTradeAllowedSymbol = useTradingContextStore((s) => s.toggleAutoTradeAllowedSymbol)
+  const autoTradeDisabledStrategies = useTradingContextStore((s) => s.autoTradeDisabledStrategies)
+  const toggleAutoTradeDisabledStrategy = useTradingContextStore((s) => s.toggleAutoTradeDisabledStrategy)
+  const resetAutoTradeGuardrailsToDefault = useTradingContextStore((s) => s.resetAutoTradeGuardrailsToDefault)
   const autoTradeCooldownOnLoss = useTradingContextStore((s) => s.autoTradeCooldownOnLoss)
   const setAutoTradeCooldownOnLoss = useTradingContextStore((s) => s.setAutoTradeCooldownOnLoss)
   const autoTradeCorrelationShield = useTradingContextStore((s) => s.autoTradeCorrelationShield)
@@ -229,6 +260,12 @@ export default function Settings() {
         if (typeof ctx.autoTradeMinConfidence === 'number' && Number.isFinite(ctx.autoTradeMinConfidence)) {
           patch.autoTradeMinConfidence = ctx.autoTradeMinConfidence
         }
+        if (
+          typeof ctx.autoTradeMidTfMinConfidence === 'number' &&
+          Number.isFinite(ctx.autoTradeMidTfMinConfidence)
+        ) {
+          patch.autoTradeMidTfMinConfidence = ctx.autoTradeMidTfMinConfidence
+        }
         if (typeof ctx.autoTradeMinRR === 'number' && Number.isFinite(ctx.autoTradeMinRR)) {
           patch.autoTradeMinRR = ctx.autoTradeMinRR
         }
@@ -240,10 +277,20 @@ export default function Settings() {
         }
         if (
           ctx.autoTradeSessionFilter === 'all' ||
+          ctx.autoTradeSessionFilter === 'london_ny_clean' ||
           ctx.autoTradeSessionFilter === 'london_ny' ||
-          ctx.autoTradeSessionFilter === 'ny_only'
+          ctx.autoTradeSessionFilter === 'ny_only' ||
+          ctx.autoTradeSessionFilter === 'london_only'
         ) {
           patch.autoTradeSessionFilter = ctx.autoTradeSessionFilter
+        }
+        if (Array.isArray(ctx.autoTradeAllowedSymbols)) {
+          patch.autoTradeAllowedSymbols = ctx.autoTradeAllowedSymbols.map((s) => String(s).toUpperCase())
+        }
+        if (Array.isArray(ctx.autoTradeDisabledStrategies)) {
+          patch.autoTradeDisabledStrategies = ctx.autoTradeDisabledStrategies.map((s) =>
+            String(s).toLowerCase()
+          )
         }
         if (typeof ctx.autoTradeCorrelationShield === 'boolean') {
           patch.autoTradeCorrelationShield = ctx.autoTradeCorrelationShield
@@ -322,11 +369,14 @@ export default function Settings() {
         maxConsecutiveLossCap,
         autoTradeGuardrailsEnabled,
         autoTradeMinConfidence,
+        autoTradeMidTfMinConfidence,
         autoTradeMinRR,
         autoTradeMaxPositions,
         autoTradeSpreadCapPips,
         autoTradeSessionFilter,
         autoTradeAllowedCategories,
+        autoTradeAllowedSymbols,
+        autoTradeDisabledStrategies,
         autoTradeCooldownOnLoss,
         autoTradeCorrelationShield,
         autoTradeNewsFilter,
@@ -1057,6 +1107,37 @@ export default function Settings() {
               </div>
             </div>
 
+            {/* Rule A.1 Mid-Timeframe (5m / 15m) Confidence Floor */}
+            <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="space-y-0.5">
+                <div className="text-[14px] font-medium text-[#FAFAFA]">
+                  5m / 15m Confidence Floor
+                </div>
+                <div className="text-[13px] text-[#71717A]">
+                  Higher conviction floor for 5m &amp; 15m setups (keeps 1m fast while filtering chop). Default 70%.
+                </div>
+              </div>
+              <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
+                <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5">
+                  {[50, 60, 70, 75, 80].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setAutoTradeMidTfMinConfidence(v)}
+                      className={cn(
+                        'min-h-[38px] sm:min-h-0 px-2.5 py-1.5 sm:py-1 rounded-lg text-[12px] font-mono tabular-nums transition-colors',
+                        autoTradeMidTfMinConfidence === v
+                          ? 'bg-[#FAFAFA] text-[#09090B] font-medium'
+                          : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]',
+                      )}
+                    >
+                      {v}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
             {/* Rule A.2 Min R:R */}
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div className="space-y-0.5">
@@ -1198,14 +1279,18 @@ export default function Settings() {
               <select
                 value={autoTradeSessionFilter}
                 onChange={(e) =>
-                  setAutoTradeSessionFilter(e.target.value as 'all' | 'london_ny' | 'ny_only')
+                  setAutoTradeSessionFilter(
+                    e.target.value as 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only'
+                  )
                 }
                 aria-label="Session Window"
-                className="w-full sm:w-56 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] text-[#FAFAFA] outline-none focus:border-white/[0.2]"
+                className="w-full sm:w-72 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] text-[#FAFAFA] outline-none focus:border-white/[0.2]"
               >
-                <option value="all">24/7 All Sessions</option>
+                <option value="london_ny_clean">Clean Institutional (07–21 UTC · Excl. 15 &amp; 19 NY Chop + Holidays)</option>
                 <option value="london_ny">London + NY (07–20 UTC)</option>
                 <option value="ny_only">New York Only (12–21 UTC)</option>
+                <option value="london_only">London Only (07–16 UTC)</option>
+                <option value="all">24/7 All Sessions (Still Auto-Pauses Major Holidays)</option>
               </select>
             </div>
 
@@ -1309,6 +1394,103 @@ export default function Settings() {
                   )
                 })}
               </div>
+            </div>
+
+            {/* Allowed Auto-Trade Symbols */}
+            <div className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="text-[14px] font-medium text-[#FAFAFA]">
+                    Allowed Auto-Trade Symbols
+                  </div>
+                  <div className="text-[13px] text-[#71717A]">
+                    Default focuses on core liquid winners (USDJPY, XAUUSD, GBPUSD, EURUSD). Toggle any symbol back ON anytime.
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {AUTO_TRADE_SYMBOL_OPTIONS.map((item) => {
+                  const active = (autoTradeAllowedSymbols || []).includes(item.symbol)
+                  return (
+                    <button
+                      key={item.symbol}
+                      type="button"
+                      onClick={() => toggleAutoTradeAllowedSymbol(item.symbol)}
+                      className={cn(
+                        'min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-mono transition-colors flex items-center gap-1.5 border',
+                        active
+                          ? 'bg-[#FAFAFA] text-[#09090B] border-transparent font-medium'
+                          : 'bg-[#18181B] text-[#A1A1AA] border-white/[0.06] hover:text-[#FAFAFA]',
+                      )}
+                    >
+                      <span>{item.symbol}</span>
+                      <span className={cn('text-[10px]', active ? 'text-[#52525B]' : 'text-[#71717A]')}>
+                        {item.tag}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Auto-Trade Strategy Filter */}
+            <div className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="text-[14px] font-medium text-[#FAFAFA]">
+                    Auto-Trade Strategy Filter
+                  </div>
+                  <div className="text-[13px] text-[#71717A]">
+                    Consistent drag strategies (Wick Rejection, Macro Vector, Aurum Sweep) are paused by default — click any strategy to toggle ON/OFF.
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {AUTO_TRADE_STRATEGY_FILTER_OPTIONS.map((strat) => {
+                  const enabled = !(autoTradeDisabledStrategies || []).includes(strat.id)
+                  return (
+                    <button
+                      key={strat.id}
+                      type="button"
+                      onClick={() => toggleAutoTradeDisabledStrategy(strat.id)}
+                      className={cn(
+                        'min-h-[38px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] transition-colors flex items-center gap-1.5 border',
+                        enabled
+                          ? 'bg-[#FAFAFA] text-[#09090B] border-transparent font-medium'
+                          : 'bg-[#18181B] text-[#71717A] border-white/[0.06] line-through hover:text-[#FAFAFA]',
+                      )}
+                    >
+                      <span>{strat.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Reset Guardrails to Default */}
+            <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#141418]/40">
+              <div className="space-y-0.5">
+                <div className="text-[13px] font-medium text-[#FAFAFA]">
+                  Restore Recommended Guardrail Defaults
+                </div>
+                <div className="text-[12px] text-[#71717A]">
+                  Resets session window, 5m/15m confidence floor (70%), symbols, and strategy filters to TRAXO defaults.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  resetAutoTradeGuardrailsToDefault()
+                  showToast(
+                    'Guardrails Reset to Default',
+                    'Session, 5m/15m confidence (70%), core symbols, and strategy filters restored.',
+                    'success'
+                  )
+                }}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#18181B] border border-white/[0.1] text-[12px] font-medium text-[#FAFAFA] hover:bg-[#27272A] transition-colors"
+              >
+                Reset to Default
+              </button>
             </div>
             </div>
           </div>

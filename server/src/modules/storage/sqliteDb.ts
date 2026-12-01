@@ -84,14 +84,17 @@ function initSchema(db: any, dbPath: string): void {
       max_daily_loss_pct REAL NOT NULL DEFAULT 4.0,
       max_consecutive_loss_cap INTEGER NOT NULL DEFAULT 3,
       min_confidence REAL NOT NULL DEFAULT 60,
+      mid_tf_min_confidence REAL NOT NULL DEFAULT 70,
       min_rr REAL NOT NULL DEFAULT 1.8,
       max_positions INTEGER NOT NULL DEFAULT 5,
       spread_cap_pips REAL NOT NULL DEFAULT 3.5,
-      session_filter TEXT NOT NULL DEFAULT 'all',
+      session_filter TEXT NOT NULL DEFAULT 'london_ny_clean',
       correlation_shield INTEGER NOT NULL DEFAULT 1,
       news_filter INTEGER NOT NULL DEFAULT 1,
       cooldown_on_loss INTEGER NOT NULL DEFAULT 1,
       allowed_categories_json TEXT NOT NULL DEFAULT '["forex","metals","indices"]',
+      allowed_symbols_json TEXT NOT NULL DEFAULT '["USDJPY","XAUUSD","GBPUSD","EURUSD"]',
+      disabled_strategies_json TEXT NOT NULL DEFAULT '["wick_rejection","traxo_macro_vector","traxo_aurum_sweep"]',
       account_balance REAL NOT NULL DEFAULT 10000,
       auto_sync_broker_balance INTEGER NOT NULL DEFAULT 1,
       daily_loss_usd REAL NOT NULL DEFAULT 0,
@@ -103,11 +106,23 @@ function initSchema(db: any, dbPath: string): void {
     CREATE INDEX IF NOT EXISTS idx_user_paper_settings_autotrade ON user_paper_settings(auto_trade_enabled);
   `);
 
-  // Safe migration for existing SQLite databases missing archived_realized_pnl
+  // Safe migration for existing SQLite databases missing archived_realized_pnl or new guardrail columns
   try {
     const cols = db.prepare('PRAGMA table_info(paper_accounts)').all() as Array<{ name: string }>;
     if (!cols.some((c) => c.name === 'archived_realized_pnl')) {
       db.exec('ALTER TABLE paper_accounts ADD COLUMN archived_realized_pnl REAL NOT NULL DEFAULT 0;');
+    }
+  } catch {}
+  try {
+    const settingCols = db.prepare('PRAGMA table_info(user_paper_settings)').all() as Array<{ name: string }>;
+    if (!settingCols.some((c) => c.name === 'mid_tf_min_confidence')) {
+      db.exec('ALTER TABLE user_paper_settings ADD COLUMN mid_tf_min_confidence REAL NOT NULL DEFAULT 70;');
+    }
+    if (!settingCols.some((c) => c.name === 'allowed_symbols_json')) {
+      db.exec(`ALTER TABLE user_paper_settings ADD COLUMN allowed_symbols_json TEXT NOT NULL DEFAULT '["USDJPY","XAUUSD","GBPUSD","EURUSD"]';`);
+    }
+    if (!settingCols.some((c) => c.name === 'disabled_strategies_json')) {
+      db.exec(`ALTER TABLE user_paper_settings ADD COLUMN disabled_strategies_json TEXT NOT NULL DEFAULT '["wick_rejection","traxo_macro_vector","traxo_aurum_sweep"]';`);
     }
   } catch {}
 
@@ -957,14 +972,17 @@ export interface UserPaperSettingsRow {
   maxDailyLossPct: number;
   maxConsecutiveLossCap: number;
   minConfidence: number;
+  midTimeframeMinConfidence: number;
   minRR: number;
   maxPositions: number;
   spreadCapPips: number;
-  sessionFilter: 'all' | 'london_ny' | 'ny_only' | 'london_only';
+  sessionFilter: 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only';
   correlationShield: boolean;
   newsFilter: boolean;
   cooldownOnLoss: boolean;
   allowedCategories: string[];
+  allowedSymbols: string[];
+  disabledStrategies: string[];
   accountBalance: number;
   autoSyncBrokerBalance: boolean;
   dailyLossUsd: number;
@@ -974,33 +992,49 @@ export interface UserPaperSettingsRow {
   updatedAt: number;
 }
 
-const VALID_SESSION_FILTERS = new Set(['all', 'london_ny', 'ny_only', 'london_only']);
+const DEFAULT_ALLOWED_SYMBOLS_SQL = ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD'];
+const DEFAULT_DISABLED_STRATEGIES_SQL = ['wick_rejection', 'traxo_macro_vector', 'traxo_aurum_sweep'];
+const VALID_SESSION_FILTERS = new Set(['all', 'london_ny_clean', 'london_ny', 'ny_only', 'london_only']);
 
 function normalizeSessionFilter(
   raw: unknown
-): 'all' | 'london_ny' | 'ny_only' | 'london_only' {
-  const s = String(raw || 'all').trim().toLowerCase();
+): 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only' {
+  const s = String(raw || 'london_ny_clean').trim().toLowerCase();
   if (VALID_SESSION_FILTERS.has(s)) {
-    return s as 'all' | 'london_ny' | 'ny_only' | 'london_only';
+    return s as 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only';
   }
-  return 'all';
+  return 'london_ny_clean';
 }
 
-function parseAllowedCategories(raw: unknown): string[] {
+function parseStringArrayJson(raw: unknown, fallback: string[], upper = false): string[] {
+  const normalizeList = (arr: unknown[]) =>
+    Array.from(
+      new Set(
+        arr
+          .map((item) => {
+            const s = String(item || '').trim();
+            return upper ? s.toUpperCase() : s.toLowerCase();
+          })
+          .filter(Boolean)
+      )
+    );
   if (Array.isArray(raw)) {
-    const cleaned = raw.map((c) => String(c || '').trim().toLowerCase()).filter(Boolean);
-    return cleaned.length > 0 ? cleaned : ['forex', 'metals', 'indices'];
+    return normalizeList(raw);
   }
   if (typeof raw === 'string' && raw.trim()) {
     try {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const cleaned = parsed.map((c) => String(c || '').trim().toLowerCase()).filter(Boolean);
-        return cleaned.length > 0 ? cleaned : ['forex', 'metals', 'indices'];
+        return normalizeList(parsed);
       }
     } catch {}
   }
-  return ['forex', 'metals', 'indices'];
+  return [...fallback];
+}
+
+function parseAllowedCategories(raw: unknown): string[] {
+  const list = parseStringArrayJson(raw, ['forex', 'metals', 'indices'], false);
+  return list.length > 0 ? list : ['forex', 'metals', 'indices'];
 }
 
 function mapUserPaperSettingsRow(row: any): UserPaperSettingsRow {
@@ -1014,6 +1048,7 @@ function mapUserPaperSettingsRow(row: any): UserPaperSettingsRow {
     maxDailyLossPct: Number(row.max_daily_loss_pct ?? 4.0),
     maxConsecutiveLossCap: Number(row.max_consecutive_loss_cap ?? 3),
     minConfidence: Number(row.min_confidence ?? 60),
+    midTimeframeMinConfidence: Number(row.mid_tf_min_confidence ?? 70),
     minRR: Number(row.min_rr ?? 1.8),
     maxPositions: Number(row.max_positions ?? 5),
     spreadCapPips: Number(row.spread_cap_pips ?? 3.5),
@@ -1022,6 +1057,14 @@ function mapUserPaperSettingsRow(row: any): UserPaperSettingsRow {
     newsFilter: Boolean(Number(row.news_filter)),
     cooldownOnLoss: Boolean(Number(row.cooldown_on_loss)),
     allowedCategories: parseAllowedCategories(row.allowed_categories_json),
+    allowedSymbols:
+      row.allowed_symbols_json !== undefined && row.allowed_symbols_json !== null
+        ? parseStringArrayJson(row.allowed_symbols_json, DEFAULT_ALLOWED_SYMBOLS_SQL, true)
+        : [...DEFAULT_ALLOWED_SYMBOLS_SQL],
+    disabledStrategies:
+      row.disabled_strategies_json !== undefined && row.disabled_strategies_json !== null
+        ? parseStringArrayJson(row.disabled_strategies_json, DEFAULT_DISABLED_STRATEGIES_SQL, false)
+        : [...DEFAULT_DISABLED_STRATEGIES_SQL],
     accountBalance: Number(row.account_balance ?? 10000),
     autoSyncBrokerBalance: Boolean(Number(row.auto_sync_broker_balance)),
     dailyLossUsd: Number(row.daily_loss_usd ?? 0),
@@ -1054,6 +1097,12 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
     settings.riskMode === 'percentage' ? 'percentage' : 'fixedAmount';
   const sessionFilter = normalizeSessionFilter(settings.sessionFilter);
   const allowedCategories = parseAllowedCategories(settings.allowedCategories);
+  const allowedSymbols = Array.isArray(settings.allowedSymbols)
+    ? parseStringArrayJson(settings.allowedSymbols, DEFAULT_ALLOWED_SYMBOLS_SQL, true)
+    : [...DEFAULT_ALLOWED_SYMBOLS_SQL];
+  const disabledStrategies = Array.isArray(settings.disabledStrategies)
+    ? parseStringArrayJson(settings.disabledStrategies, DEFAULT_DISABLED_STRATEGIES_SQL, false)
+    : [...DEFAULT_DISABLED_STRATEGIES_SQL];
   const cooldownUntil =
     settings.cooldownUntil !== null &&
     settings.cooldownUntil !== undefined &&
@@ -1076,6 +1125,7 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
       max_daily_loss_pct,
       max_consecutive_loss_cap,
       min_confidence,
+      mid_tf_min_confidence,
       min_rr,
       max_positions,
       spread_cap_pips,
@@ -1084,6 +1134,8 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
       news_filter,
       cooldown_on_loss,
       allowed_categories_json,
+      allowed_symbols_json,
+      disabled_strategies_json,
       account_balance,
       auto_sync_broker_balance,
       daily_loss_usd,
@@ -1091,7 +1143,7 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
       consecutive_losses,
       cooldown_until,
       updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(uid) DO UPDATE SET
       auto_trade_enabled = excluded.auto_trade_enabled,
       guardrails_enabled = excluded.guardrails_enabled,
@@ -1101,6 +1153,7 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
       max_daily_loss_pct = excluded.max_daily_loss_pct,
       max_consecutive_loss_cap = excluded.max_consecutive_loss_cap,
       min_confidence = excluded.min_confidence,
+      mid_tf_min_confidence = excluded.mid_tf_min_confidence,
       min_rr = excluded.min_rr,
       max_positions = excluded.max_positions,
       spread_cap_pips = excluded.spread_cap_pips,
@@ -1109,6 +1162,8 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
       news_filter = excluded.news_filter,
       cooldown_on_loss = excluded.cooldown_on_loss,
       allowed_categories_json = excluded.allowed_categories_json,
+      allowed_symbols_json = excluded.allowed_symbols_json,
+      disabled_strategies_json = excluded.disabled_strategies_json,
       account_balance = excluded.account_balance,
       auto_sync_broker_balance = excluded.auto_sync_broker_balance,
       daily_loss_usd = excluded.daily_loss_usd,
@@ -1126,6 +1181,9 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
     Number.isFinite(Number(settings.maxDailyLossPct)) ? Number(settings.maxDailyLossPct) : 4.0,
     Math.max(1, Math.floor(Number(settings.maxConsecutiveLossCap) || 3)),
     Number.isFinite(Number(settings.minConfidence)) ? Number(settings.minConfidence) : 60,
+    Number.isFinite(Number(settings.midTimeframeMinConfidence))
+      ? Number(settings.midTimeframeMinConfidence)
+      : 70,
     Number.isFinite(Number(settings.minRR)) ? Number(settings.minRR) : 1.8,
     Math.max(1, Math.floor(Number(settings.maxPositions) || 5)),
     Number.isFinite(Number(settings.spreadCapPips)) ? Number(settings.spreadCapPips) : 3.5,
@@ -1134,6 +1192,8 @@ export function upsertUserPaperSettings(settings: UserPaperSettingsRow): void {
     settings.newsFilter ? 1 : 0,
     settings.cooldownOnLoss ? 1 : 0,
     JSON.stringify(allowedCategories),
+    JSON.stringify(allowedSymbols),
+    JSON.stringify(disabledStrategies),
     Number.isFinite(Number(settings.accountBalance)) && Number(settings.accountBalance) > 0
       ? Number(settings.accountBalance)
       : 10000,

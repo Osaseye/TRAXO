@@ -1,7 +1,10 @@
 import { firestore } from '../market-data/firebaseAdmin';
 import { isValidUserUid } from '../auth/requestAuth';
 import {
+  DEFAULT_ALLOWED_SYMBOLS,
+  DEFAULT_DISABLED_STRATEGIES,
   DEFAULT_GUARDRAIL_CONFIG,
+  DEFAULT_MID_TF_MIN_CONFIDENCE,
   type GuardrailConfig,
   type SessionWindowFilter,
 } from '../risk/guardrails';
@@ -34,6 +37,7 @@ function normalizeSessionFilter(
 ): SessionWindowFilter {
   if (
     raw === 'all' ||
+    raw === 'london_ny_clean' ||
     raw === 'london_ny' ||
     raw === 'ny_only' ||
     raw === 'london_only'
@@ -41,6 +45,20 @@ function normalizeSessionFilter(
     return raw;
   }
   return fallback;
+}
+
+function normalizeSymbolList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  return Array.from(
+    new Set(raw.map((s) => String(s || '').trim().toUpperCase()).filter(Boolean))
+  );
+}
+
+function normalizeStrategyList(raw: unknown, fallback: string[]): string[] {
+  if (!Array.isArray(raw)) return [...fallback];
+  return Array.from(
+    new Set(raw.map((s) => String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_')).filter(Boolean))
+  );
 }
 
 export function createDefaultUserPaperSettings(uid: string): UserPaperSettingsRow {
@@ -54,14 +72,17 @@ export function createDefaultUserPaperSettings(uid: string): UserPaperSettingsRo
     maxDailyLossPct: 4.0,
     maxConsecutiveLossCap: 3,
     minConfidence: 60,
+    midTimeframeMinConfidence: DEFAULT_MID_TF_MIN_CONFIDENCE,
     minRR: 1.8,
     maxPositions: 5,
     spreadCapPips: 3.5,
-    sessionFilter: 'all',
+    sessionFilter: 'london_ny_clean',
     correlationShield: true,
     newsFilter: true,
     cooldownOnLoss: true,
     allowedCategories: ['forex', 'metals', 'indices'],
+    allowedSymbols: [...DEFAULT_ALLOWED_SYMBOLS],
+    disabledStrategies: [...DEFAULT_DISABLED_STRATEGIES],
     accountBalance: 10000,
     autoSyncBrokerBalance: true,
     dailyLossUsd: 0,
@@ -121,6 +142,10 @@ function mergeUserPaperSettings(
     maxDailyLossPct: pickNum(patch.maxDailyLossPct, base.maxDailyLossPct),
     maxConsecutiveLossCap: pickNum(patch.maxConsecutiveLossCap, base.maxConsecutiveLossCap),
     minConfidence: pickNum(patch.minConfidence, base.minConfidence),
+    midTimeframeMinConfidence: pickNum(
+      patch.midTimeframeMinConfidence,
+      base.midTimeframeMinConfidence
+    ),
     minRR: pickNum(patch.minRR, base.minRR),
     maxPositions: pickNum(patch.maxPositions, base.maxPositions),
     spreadCapPips: pickNum(patch.spreadCapPips, base.spreadCapPips),
@@ -129,6 +154,8 @@ function mergeUserPaperSettings(
     newsFilter: pickBool(patch.newsFilter, base.newsFilter),
     cooldownOnLoss: pickBool(patch.cooldownOnLoss, base.cooldownOnLoss),
     allowedCategories: normalizeCategories(patch.allowedCategories, base.allowedCategories),
+    allowedSymbols: normalizeSymbolList(patch.allowedSymbols, base.allowedSymbols),
+    disabledStrategies: normalizeStrategyList(patch.disabledStrategies, base.disabledStrategies),
     accountBalance: pickNum(patch.accountBalance, base.accountBalance),
     autoSyncBrokerBalance: pickBool(patch.autoSyncBrokerBalance, base.autoSyncBrokerBalance),
     dailyLossUsd: pickNum(patch.dailyLossUsd, base.dailyLossUsd),
@@ -143,6 +170,8 @@ function cloneSettings(row: UserPaperSettingsRow): UserPaperSettingsRow {
   return {
     ...row,
     allowedCategories: [...row.allowedCategories],
+    allowedSymbols: [...row.allowedSymbols],
+    disabledStrategies: [...row.disabledStrategies],
   };
 }
 
@@ -390,18 +419,22 @@ export function resolveEffectiveRiskUsd(cfg: UserPaperSettingsRow): number {
 
 export function toGuardrailConfig(cfg: UserPaperSettingsRow): GuardrailConfig {
   const sessionFilter: SessionWindowFilter =
+    cfg.sessionFilter === 'london_ny_clean' ||
     cfg.sessionFilter === 'london_ny' ||
     cfg.sessionFilter === 'ny_only' ||
     cfg.sessionFilter === 'london_only' ||
     cfg.sessionFilter === 'all'
       ? cfg.sessionFilter
-      : 'all';
+      : 'london_ny_clean';
 
   return {
     guardrailsEnabled: cfg.guardrailsEnabled !== false,
     minConfidence: Number.isFinite(Number(cfg.minConfidence))
       ? Number(cfg.minConfidence)
       : DEFAULT_GUARDRAIL_CONFIG.minConfidence,
+    midTimeframeMinConfidence: Number.isFinite(Number(cfg.midTimeframeMinConfidence))
+      ? Number(cfg.midTimeframeMinConfidence)
+      : DEFAULT_GUARDRAIL_CONFIG.midTimeframeMinConfidence,
     minRR: Number.isFinite(Number(cfg.minRR))
       ? Number(cfg.minRR)
       : DEFAULT_GUARDRAIL_CONFIG.minRR,
@@ -430,5 +463,7 @@ export function toGuardrailConfig(cfg: UserPaperSettingsRow): GuardrailConfig {
       Number.isFinite(Number(cfg.accountBalance)) && Number(cfg.accountBalance) > 0
         ? Number(cfg.accountBalance)
         : DEFAULT_GUARDRAIL_CONFIG.accountBalance,
+    allowedSymbols: Array.isArray(cfg.allowedSymbols) ? [...cfg.allowedSymbols] : undefined,
+    disabledStrategies: Array.isArray(cfg.disabledStrategies) ? [...cfg.disabledStrategies] : undefined,
   };
 }

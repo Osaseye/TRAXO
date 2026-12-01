@@ -35,6 +35,16 @@ export function isValidChartSymbol(value: unknown): value is ChartSymbol {
   return typeof value === 'string' && (VALID_CHART_SYMBOLS as readonly string[]).includes(value)
 }
 
+export type AutoTradeSessionFilter = 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only'
+
+export const DEFAULT_AUTO_TRADE_SYMBOLS: readonly string[] = ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD']
+export const DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES: readonly string[] = [
+  'wick_rejection',
+  'traxo_macro_vector',
+  'traxo_aurum_sweep',
+]
+export const DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE = 70
+
 const VALID_ALLOWED_CATEGORIES = ['forex', 'metals', 'indices'] as const
 
 function sanitizeAllowedCategories(raw: unknown): string[] {
@@ -120,21 +130,30 @@ export interface TradingContextState {
   // --- Auto-Trade Guardrails & Execution Rules ---
   autoTradeGuardrailsEnabled: boolean
   autoTradeMinConfidence: number
+  autoTradeMidTfMinConfidence: number
   autoTradeMaxPositions: number
   autoTradeMinRR: number
-  autoTradeSessionFilter: 'all' | 'london_ny' | 'ny_only'
+  autoTradeSessionFilter: AutoTradeSessionFilter
   autoTradeAllowedCategories: string[]
+  autoTradeAllowedSymbols: string[]
+  autoTradeDisabledStrategies: string[]
   autoTradeCooldownOnLoss: boolean
   autoTradeCorrelationShield: boolean
   autoTradeNewsFilter: boolean
   autoTradeSpreadCapPips: number
   setAutoTradeGuardrailsEnabled: (v: boolean) => void
   setAutoTradeMinConfidence: (v: number) => void
+  setAutoTradeMidTfMinConfidence: (v: number) => void
   setAutoTradeMaxPositions: (v: number) => void
   setAutoTradeMinRR: (v: number) => void
-  setAutoTradeSessionFilter: (v: 'all' | 'london_ny' | 'ny_only') => void
+  setAutoTradeSessionFilter: (v: AutoTradeSessionFilter) => void
   setAutoTradeAllowedCategories: (cats: string[]) => void
   toggleAutoTradeAllowedCategory: (cat: string) => void
+  setAutoTradeAllowedSymbols: (symbols: string[]) => void
+  toggleAutoTradeAllowedSymbol: (symbol: string) => void
+  setAutoTradeDisabledStrategies: (strategyIds: string[]) => void
+  toggleAutoTradeDisabledStrategy: (strategyId: string) => void
+  resetAutoTradeGuardrailsToDefault: () => void
   setAutoTradeCooldownOnLoss: (v: boolean) => void
   setAutoTradeCorrelationShield: (v: boolean) => void
   setAutoTradeNewsFilter: (v: boolean) => void
@@ -221,11 +240,14 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
 
   // --- Auto-Trade Defaults & Guardrails ---
   autoTradeGuardrailsEnabled: true,
-  autoTradeMinConfidence: 75,
-  autoTradeMaxPositions: 3,
+  autoTradeMinConfidence: 60,
+  autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
+  autoTradeMaxPositions: 5,
   autoTradeMinRR: 1.8,
-  autoTradeSessionFilter: 'all',
+  autoTradeSessionFilter: 'london_ny_clean',
   autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+  autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
+  autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
   autoTradeCooldownOnLoss: true,
 
   setAutoTradeGuardrailsEnabled: (v) => {
@@ -234,9 +256,14 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
     set({ autoTradeGuardrailsEnabled: enabled })
   },
   setAutoTradeMinConfidence: (v) => {
-    const val = Math.max(50, Math.min(95, Number(v) || 75))
+    const val = Math.max(50, Math.min(95, Number(v) || 60))
     postTradingContext({ autoTradeMinConfidence: val }).catch(() => {})
     set({ autoTradeMinConfidence: val })
+  },
+  setAutoTradeMidTfMinConfidence: (v) => {
+    const val = Math.max(50, Math.min(95, Number(v) || DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE))
+    postTradingContext({ autoTradeMidTfMinConfidence: val }).catch(() => {})
+    set({ autoTradeMidTfMinConfidence: val })
   },
   setAutoTradeMaxPositions: (v) => {
     const val = Math.max(1, Math.min(500, Number(v) || 1))
@@ -264,6 +291,61 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
       postTradingContext({ autoTradeAllowedCategories: next }).catch(() => {})
       return { autoTradeAllowedCategories: next }
     }),
+  setAutoTradeAllowedSymbols: (symbols) => {
+    const next = Array.from(new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean)))
+    postTradingContext({ autoTradeAllowedSymbols: next }).catch(() => {})
+    set({ autoTradeAllowedSymbols: next })
+  },
+  toggleAutoTradeAllowedSymbol: (symbol) =>
+    set((state) => {
+      const upper = symbol.trim().toUpperCase()
+      const current = Array.isArray(state.autoTradeAllowedSymbols)
+        ? state.autoTradeAllowedSymbols
+        : [...DEFAULT_AUTO_TRADE_SYMBOLS]
+      const next = current.includes(upper)
+        ? current.filter((s) => s !== upper)
+        : [...current, upper]
+      postTradingContext({ autoTradeAllowedSymbols: next }).catch(() => {})
+      return { autoTradeAllowedSymbols: next }
+    }),
+  setAutoTradeDisabledStrategies: (strategyIds) => {
+    const next = Array.from(
+      new Set(strategyIds.map((s) => s.trim().toLowerCase().replace(/[\s-]+/g, '_')).filter(Boolean))
+    )
+    postTradingContext({ autoTradeDisabledStrategies: next }).catch(() => {})
+    set({ autoTradeDisabledStrategies: next })
+  },
+  toggleAutoTradeDisabledStrategy: (strategyId) =>
+    set((state) => {
+      const norm = strategyId.trim().toLowerCase().replace(/[\s-]+/g, '_')
+      const current = Array.isArray(state.autoTradeDisabledStrategies)
+        ? state.autoTradeDisabledStrategies
+        : [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES]
+      const next = current.includes(norm)
+        ? current.filter((s) => s !== norm)
+        : [...current, norm]
+      postTradingContext({ autoTradeDisabledStrategies: next }).catch(() => {})
+      return { autoTradeDisabledStrategies: next }
+    }),
+  resetAutoTradeGuardrailsToDefault: () => {
+    const defaults = {
+      autoTradeGuardrailsEnabled: true,
+      autoTradeMinConfidence: 60,
+      autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
+      autoTradeMaxPositions: 5,
+      autoTradeMinRR: 1.8,
+      autoTradeSessionFilter: 'london_ny_clean' as AutoTradeSessionFilter,
+      autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+      autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
+      autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
+      autoTradeCooldownOnLoss: true,
+      autoTradeCorrelationShield: true,
+      autoTradeNewsFilter: true,
+      autoTradeSpreadCapPips: 3.5,
+    }
+    postTradingContext(defaults).catch(() => {})
+    set(defaults)
+  },
   autoTradeCorrelationShield: true,
   autoTradeNewsFilter: true,
   autoTradeSpreadCapPips: 3.5,

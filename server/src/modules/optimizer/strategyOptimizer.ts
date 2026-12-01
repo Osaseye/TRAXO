@@ -1,4 +1,5 @@
 import { roundToDigits } from '../../config/instruments';
+import { firestore } from '../market-data/firebaseAdmin';
 import redis, { backupRedis } from '../market-data/redisClient';
 
 export type StrategyId =
@@ -153,11 +154,17 @@ export const PARAMETER_BOUNDS: Record<StrategyId, Record<string, ParameterBounds
   traxo_power_hour_moc: TRAXO_DEFAULT_BOUNDS(),
 };
 
-let isFeedbackEngineEnabled = false;
+let isFeedbackEngineEnabled = true;
 let learnedParameters: Record<string, Record<string, number>> = JSON.parse(JSON.stringify(FACTORY_DEFAULTS));
 let optimizationHistory: OptimizationHistoryItem[] = [];
 let totalLossesAnalyzed = 0;
 let totalWinsAnalyzed = 0;
+let hydrationPromise: Promise<void> | null = null;
+let hasHydrated = false;
+
+function getOptimizerFirestoreDoc() {
+  return firestore.collection('system').doc('strategy_optimizer');
+}
 
 function clampBounded(strategyId: StrategyId, param: string, value: number): number {
   const bounds = PARAMETER_BOUNDS[strategyId]?.[param];
@@ -200,9 +207,21 @@ export async function init(): Promise<void> {
       ]);
     }
 
+    // Durable Firestore fallback so Render/Redis restarts never reset the master switch
+    let fsDocData: any = null;
+    if (enabledVal === null || paramsVal === null) {
+      const snap = await getOptimizerFirestoreDoc().get().catch(() => null);
+      if (snap?.exists) {
+        fsDocData = snap.data() || null;
+      }
+    }
+
     if (enabledVal !== null) {
       isFeedbackEngineEnabled = enabledVal === 'true';
+    } else if (typeof fsDocData?.isFeedbackEngineEnabled === 'boolean') {
+      isFeedbackEngineEnabled = fsDocData.isFeedbackEngineEnabled;
     }
+
     if (paramsVal) {
       const parsed = JSON.parse(paramsVal);
       learnedParameters = JSON.parse(JSON.stringify(FACTORY_DEFAULTS));
@@ -211,33 +230,67 @@ export async function init(): Promise<void> {
           learnedParameters[strat] = { ...FACTORY_DEFAULTS[strat], ...parsed[strat] };
         }
       }
+    } else if (fsDocData?.learnedParameters && typeof fsDocData.learnedParameters === 'object') {
+      learnedParameters = JSON.parse(JSON.stringify(FACTORY_DEFAULTS));
+      for (const strat of Object.keys(FACTORY_DEFAULTS) as StrategyId[]) {
+        if (fsDocData.learnedParameters[strat]) {
+          learnedParameters[strat] = { ...FACTORY_DEFAULTS[strat], ...fsDocData.learnedParameters[strat] };
+        }
+      }
     }
+
     if (historyVal) {
       optimizationHistory = JSON.parse(historyVal);
     }
     if (lossCountVal) {
       totalLossesAnalyzed = Number(lossCountVal) || 0;
+    } else if (typeof fsDocData?.totalLossesAnalyzed === 'number') {
+      totalLossesAnalyzed = fsDocData.totalLossesAnalyzed;
     }
     if (winCountVal) {
       totalWinsAnalyzed = Number(winCountVal) || 0;
+    } else if (typeof fsDocData?.totalWinsAnalyzed === 'number') {
+      totalWinsAnalyzed = fsDocData.totalWinsAnalyzed;
     }
+    hasHydrated = true;
     console.log(`[StrategyOptimizer] Initialized. Engine active: ${isFeedbackEngineEnabled}`);
   } catch (err: any) {
+    hasHydrated = true;
     console.error('[StrategyOptimizer] Hydration error:', err.message);
   }
 }
 
-void init();
+export function ensureOptimizerHydrated(): Promise<void> {
+  if (hasHydrated) return Promise.resolve();
+  if (!hydrationPromise) {
+    hydrationPromise = init().finally(() => {
+      hasHydrated = true;
+    });
+  }
+  return hydrationPromise;
+}
+
+void ensureOptimizerHydrated();
 
 export function getFeedbackEngineEnabled(): boolean {
   return isFeedbackEngineEnabled;
 }
 
 export async function setFeedbackEngineEnabled(enabled: boolean): Promise<boolean> {
+  await ensureOptimizerHydrated();
   isFeedbackEngineEnabled = Boolean(enabled);
   await Promise.all([
     redis.set('optimizer:enabled', String(isFeedbackEngineEnabled)).catch(() => {}),
     backupRedis.set('optimizer:enabled', String(isFeedbackEngineEnabled)).catch(() => {}),
+    getOptimizerFirestoreDoc()
+      .set(
+        {
+          isFeedbackEngineEnabled,
+          updatedAt: Date.now(),
+        },
+        { merge: true }
+      )
+      .catch(() => {}),
   ]);
   console.log(`[StrategyOptimizer] Feedback Engine Master Switch set to: ${isFeedbackEngineEnabled}`);
   return isFeedbackEngineEnabled;

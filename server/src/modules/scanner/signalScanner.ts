@@ -628,6 +628,30 @@ export async function runScan(): Promise<void> {
                 continue;
               }
             }
+            if (
+              !userRawMode &&
+              Array.isArray(userCfg.allowedSymbols) &&
+              userCfg.allowedSymbols.length > 0
+            ) {
+              const symUpper = String(signal.symbol || '').trim().toUpperCase();
+              const allowedUpper = userCfg.allowedSymbols.map((s) => String(s).toUpperCase());
+              if (!allowedUpper.includes(symUpper)) {
+                continue;
+              }
+            }
+            if (
+              !userRawMode &&
+              Array.isArray(userCfg.disabledStrategies) &&
+              userCfg.disabledStrategies.length > 0
+            ) {
+              const stratNorm = String(signal.strategyId || '')
+                .trim()
+                .toLowerCase()
+                .replace(/[\s-]+/g, '_');
+              if (userCfg.disabledStrategies.includes(stratNorm)) {
+                continue;
+              }
+            }
 
             try {
               const cfg = toGuardrailConfig(userCfg);

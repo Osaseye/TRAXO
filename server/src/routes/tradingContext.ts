@@ -30,6 +30,7 @@ function toApiTradingContext(cfg: UserPaperSettingsRow) {
     autoTradeEnabled: cfg.autoTradeEnabled,
     autoTradeGuardrailsEnabled: cfg.guardrailsEnabled,
     autoTradeMinConfidence: cfg.minConfidence,
+    autoTradeMidTfMinConfidence: cfg.midTimeframeMinConfidence,
     autoTradeMinRR: cfg.minRR,
     autoTradeMaxPositions: cfg.maxPositions,
     autoTradeSpreadCapPips: cfg.spreadCapPips,
@@ -38,6 +39,8 @@ function toApiTradingContext(cfg: UserPaperSettingsRow) {
     autoTradeNewsFilter: cfg.newsFilter,
     autoTradeCooldownOnLoss: cfg.cooldownOnLoss,
     autoTradeAllowedCategories: [...cfg.allowedCategories],
+    autoTradeAllowedSymbols: [...cfg.allowedSymbols],
+    autoTradeDisabledStrategies: [...cfg.disabledStrategies],
     autoSyncBrokerBalance: cfg.autoSyncBrokerBalance,
     updatedAt: cfg.updatedAt,
   };
@@ -89,6 +92,11 @@ router.post('/', async (req: any, res: any) => {
     const minConfidence = optNum(body.autoTradeMinConfidence ?? body.minConfidence);
     if (minConfidence !== undefined) patch.minConfidence = minConfidence;
 
+    const midTfMinConfidence = optNum(
+      body.autoTradeMidTfMinConfidence ?? body.midTimeframeMinConfidence
+    );
+    if (midTfMinConfidence !== undefined) patch.midTimeframeMinConfidence = midTfMinConfidence;
+
     const minRR = optNum(body.autoTradeMinRR ?? body.minRR);
     if (minRR !== undefined) patch.minRR = minRR;
 
@@ -101,6 +109,7 @@ router.post('/', async (req: any, res: any) => {
     const rawSession = body.autoTradeSessionFilter ?? body.sessionFilter;
     if (
       rawSession === 'all' ||
+      rawSession === 'london_ny_clean' ||
       rawSession === 'london_ny' ||
       rawSession === 'ny_only' ||
       rawSession === 'london_only'
@@ -131,6 +140,20 @@ router.post('/', async (req: any, res: any) => {
     if (Array.isArray(rawCategories)) {
       patch.allowedCategories = rawCategories
         .map((c: any) => String(c || '').trim().toLowerCase())
+        .filter(Boolean);
+    }
+
+    const rawSymbols = body.autoTradeAllowedSymbols ?? body.allowedSymbols;
+    if (Array.isArray(rawSymbols)) {
+      patch.allowedSymbols = rawSymbols
+        .map((s: any) => String(s || '').trim().toUpperCase())
+        .filter(Boolean);
+    }
+
+    const rawDisabledStrats = body.autoTradeDisabledStrategies ?? body.disabledStrategies;
+    if (Array.isArray(rawDisabledStrats)) {
+      patch.disabledStrategies = rawDisabledStrats
+        .map((s: any) => String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_'))
         .filter(Boolean);
     }
 

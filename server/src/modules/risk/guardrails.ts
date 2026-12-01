@@ -9,11 +9,20 @@ import redis, { backupRedis } from '../market-data/redisClient';
 
 export type GuardrailCode = 'A.1' | 'A.2' | 'B.4' | 'B.7' | 'C.9' | 'C.10' | 'D.1' | 'D.2' | 'D.3';
 
-export type SessionWindowFilter = 'all' | 'london_ny' | 'ny_only' | 'london_only';
+export type SessionWindowFilter = 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only';
+
+export const DEFAULT_ALLOWED_SYMBOLS: readonly string[] = ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD'];
+export const DEFAULT_DISABLED_STRATEGIES: readonly string[] = [
+  'wick_rejection',
+  'traxo_macro_vector',
+  'traxo_aurum_sweep',
+];
+export const DEFAULT_MID_TF_MIN_CONFIDENCE = 70;
 
 export interface GuardrailConfig {
   guardrailsEnabled: boolean;       // Master switch — when false, bypasses all 9 guardrails (Raw Signal Mode)
   minConfidence: number;            // A.1
+  midTimeframeMinConfidence: number;// A.1 tighter threshold for 5m / 15m
   minRR: number;                    // A.2
   maxPositions: number;             // B.4
   correlationEnabled: boolean;      // B.7
@@ -29,6 +38,8 @@ export interface GuardrailConfig {
   newsFreezeAfterMinutes: number;   // D.3
   riskAmountUsd: number;
   accountBalance: number;
+  allowedSymbols?: string[];
+  disabledStrategies?: string[];
 }
 
 export interface GuardrailSignalInput {
@@ -99,12 +110,13 @@ export interface RiskRuntimeState {
 export const DEFAULT_GUARDRAIL_CONFIG: GuardrailConfig = {
   guardrailsEnabled: true,
   minConfidence: 60,
+  midTimeframeMinConfidence: DEFAULT_MID_TF_MIN_CONFIDENCE,
   minRR: 1.5,
   maxPositions: 5,
   correlationEnabled: true,
   maxCorrelatedUsdPositions: 2,
   maxSpreadPips: 3.5,
-  sessionFilter: 'all',
+  sessionFilter: 'london_ny_clean',
   maxDailyLossPct: 6.0,
   cooldownEnabled: true,
   maxConsecutiveLosses: 3,
@@ -114,6 +126,8 @@ export const DEFAULT_GUARDRAIL_CONFIG: GuardrailConfig = {
   newsFreezeAfterMinutes: 15,
   riskAmountUsd: 50,
   accountBalance: 10000,
+  allowedSymbols: [...DEFAULT_ALLOWED_SYMBOLS],
+  disabledStrategies: [...DEFAULT_DISABLED_STRATEGIES],
 };
 
 let runtimeGuardrailOverrides: Partial<GuardrailConfig> = {};
@@ -169,12 +183,45 @@ export function checkCorrelationShield(
   };
 }
 
+/**
+ * Detects major US/UK bank holidays & thin-liquidity holiday sessions
+ * (Thanksgiving, Black Friday afternoon, Christmas Eve/Day, Boxing Day, New Year's Eve/Day, July 4).
+ */
+export function getMajorMarketHolidayReasonUtc(now: Date = new Date()): string | null {
+  const month = now.getUTCMonth() + 1; // 1..12
+  const day = now.getUTCDate(); // 1..31
+  const dow = now.getUTCDay(); // 0=Sun..6=Sat
+  const hour = now.getUTCHours();
+
+  if (month === 1 && day === 1) return "New Year's Day holiday liquidity pause";
+  if (month === 7 && day === 4) return 'US Independence Day holiday liquidity pause';
+  if (month === 12 && day === 24 && hour >= 15) return 'Christmas Eve afternoon holiday liquidity pause';
+  if (month === 12 && day === 25) return 'Christmas Day holiday liquidity pause';
+  if (month === 12 && day === 26) return 'Boxing Day holiday liquidity pause';
+  if (month === 12 && day === 31 && hour >= 15) return "New Year's Eve afternoon holiday liquidity pause";
+
+  // US Thanksgiving = 4th Thursday of November (day 22..28, dow === 4)
+  if (month === 11 && dow === 4 && day >= 22 && day <= 28) {
+    return 'US Thanksgiving holiday liquidity pause';
+  }
+  // Black Friday afternoon = Friday immediately after 4th Thursday (day 23..29, dow === 5, >= 15:00 UTC)
+  if (month === 11 && dow === 5 && day >= 23 && day <= 29 && hour >= 15) {
+    return 'US Black Friday afternoon holiday liquidity pause';
+  }
+
+  return null;
+}
+
 export function checkSessionWindow(
   sessionFilter: SessionWindowFilter = 'all',
   now: Date = new Date()
 ): boolean {
   if (!sessionFilter || sessionFilter === 'all') return true;
   const hour = now.getUTCHours();
+  // Clean Institutional Window: 07:00-20:59 UTC excluding NY chop hours 15:00 UTC and 19:00 UTC
+  if (sessionFilter === 'london_ny_clean') {
+    return hour >= 7 && hour < 21 && hour !== 15 && hour !== 19;
+  }
   if (sessionFilter === 'london_ny') return hour >= 7 && hour < 20;
   if (sessionFilter === 'ny_only') return hour >= 12 && hour < 21;
   if (sessionFilter === 'london_only') return hour >= 7 && hour < 16;
@@ -237,15 +284,27 @@ export function evaluatePreTradeGuardrails(
 
   const checks: GuardrailCheckResult[] = [];
 
-  // A.1 Min Confidence threshold
-  const passA1 = normConf >= cfg.minConfidence;
+  // A.1 Min Confidence threshold (tighter threshold for 5m / 15m mid-timeframes)
+  const tfNorm = String(input.signal.timeframe || '').trim().toLowerCase();
+  const isMidTimeframe = tfNorm === '5m' || tfNorm === '15m';
+  const effectiveMinConf = isMidTimeframe
+    ? Math.max(
+        cfg.minConfidence,
+        Number.isFinite(Number(cfg.midTimeframeMinConfidence))
+          ? Number(cfg.midTimeframeMinConfidence)
+          : DEFAULT_MID_TF_MIN_CONFIDENCE
+      )
+    : cfg.minConfidence;
+  const passA1 = normConf >= effectiveMinConf;
   checks.push({
     code: 'A.1',
     name: 'Min Confidence',
     passed: passA1,
     actual: normConf,
-    limit: cfg.minConfidence,
-    reason: passA1 ? undefined : `[A.1] Confidence ${normConf}% below minimum ${cfg.minConfidence}%`,
+    limit: effectiveMinConf,
+    reason: passA1
+      ? undefined
+      : `[A.1] Confidence ${normConf}% below minimum ${effectiveMinConf}%${isMidTimeframe ? ` (${tfNorm} floor)` : ''}`,
   });
 
   // A.2 Min Risk:Reward ratio
@@ -310,23 +369,30 @@ export function evaluatePreTradeGuardrails(
       : `[C.9] Live spread ${spreadPips?.toFixed(2)} pips exceeds cap ${effectiveSpreadCap} pips`,
   });
 
-  // C.10 Session Window (+ XAUUSD 21:00-23:00 UTC Rollover Quarantine)
+  // C.10 Session Window (+ XAUUSD 21:00-23:00 UTC Rollover Quarantine + Major Holiday Pause)
   const utcHour = now.getUTCHours();
   const inGoldRolloverQuarantine =
     spec.symbol === 'XAUUSD' && utcHour >= 21 && utcHour < 23;
+  const holidayReason = getMajorMarketHolidayReasonUtc(now);
   const passSessionFilter = checkSessionWindow(cfg.sessionFilter, now);
-  const passC10 = passSessionFilter && !inGoldRolloverQuarantine;
+  const passC10 = passSessionFilter && !inGoldRolloverQuarantine && !holidayReason;
   checks.push({
     code: 'C.10',
     name: 'Session Window',
     passed: passC10,
     actual: `${utcHour}:00 UTC`,
-    limit: inGoldRolloverQuarantine ? 'XAUUSD rollover quarantine (21:00-23:00 UTC)' : cfg.sessionFilter,
+    limit: holidayReason
+      ? holidayReason
+      : inGoldRolloverQuarantine
+        ? 'XAUUSD rollover quarantine (21:00-23:00 UTC)'
+        : cfg.sessionFilter,
     reason: passC10
       ? undefined
-      : inGoldRolloverQuarantine
-        ? `[C.10] XAUUSD rollover quarantine active (21:00-23:00 UTC) at ${utcHour}:00 UTC`
-        : `[C.10] Outside allowed trading session (${cfg.sessionFilter}) at ${utcHour}:00 UTC`,
+      : holidayReason
+        ? `[C.10] ${holidayReason}`
+        : inGoldRolloverQuarantine
+          ? `[C.10] XAUUSD rollover quarantine active (21:00-23:00 UTC) at ${utcHour}:00 UTC`
+          : `[C.10] Outside allowed trading session (${cfg.sessionFilter}) at ${utcHour}:00 UTC`,
   });
 
   // D.1 Daily Loss Cap
