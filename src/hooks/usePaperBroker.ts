@@ -683,7 +683,7 @@ export function usePaperBroker() {
       void fetchAccount();
       void fetchPositions();
       void fetchOrders();
-    }, 30_000);
+    }, 60_000);
 
     let tradeRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -832,7 +832,7 @@ export function useLiveQuotes(enabled = true) {
       if (cancelled) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       void fetchQuotes(true);
-    }, 12_000);
+    }, 30_000);
 
     const unsubCandle = webSocketService.subscribe(
       'new-candle',

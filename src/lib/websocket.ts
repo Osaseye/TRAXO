@@ -14,11 +14,11 @@ class WebSocketService {
   constructor() {
     this.socket = io(SOCKET_URL, {
       autoConnect: false,
-      transports: ['polling', 'websocket'],
+      transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
+      reconnectionDelay: 2000,
+      reconnectionDelayMax: 15000,
     });
 
     this.socket.on('connect', () => {

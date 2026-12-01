@@ -5,6 +5,10 @@ import { queryActiveLiveSignals, querySignals } from '../modules/storage/sqliteD
 
 const router = express.Router();
 
+// Short-TTL in-memory cache for /historical default queries (cuts Firestore reads & improves ETag 304 hit rate)
+const HISTORICAL_CACHE_TTL_MS = 15_000;
+const historicalCache = new Map<number, { expiresAt: number; payload: { signals: any[]; lastVisible: string | null } }>();
+
 function signalStatusRank(status: unknown): number {
   const s = String(status || '').trim().toUpperCase();
   if (
@@ -78,6 +82,14 @@ router.get('/historical', async (req: any, res: any) => {
         ? Math.min(2000, Math.max(1, Math.floor(rawLimit)))
         : 500;
 
+    if (!lastVisible) {
+      const cached = historicalCache.get(limit);
+      if (cached && cached.expiresAt > Date.now()) {
+        res.setHeader('Cache-Control', 'private, max-age=15');
+        return res.json(cached.payload);
+      }
+    }
+
     let fsSignals: any[] = [];
     let nextLastVisible: string | null = null;
 
@@ -128,10 +140,20 @@ router.get('/historical', async (req: any, res: any) => {
       .sort((a, b) => toSortableMs(b) - toSortableMs(a))
       .slice(0, limit);
 
-    res.json({
+    const payload = {
       signals,
       lastVisible: nextLastVisible,
-    });
+    };
+
+    if (!lastVisible) {
+      historicalCache.set(limit, {
+        expiresAt: Date.now() + HISTORICAL_CACHE_TTL_MS,
+        payload,
+      });
+      res.setHeader('Cache-Control', 'private, max-age=15');
+    }
+
+    res.json(payload);
   } catch (error) {
     console.error('Error fetching historical signals:', error);
     res.status(500).json({ error: 'Failed to retrieve historical signals.' });

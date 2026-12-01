@@ -606,9 +606,11 @@ export default function Dashboard() {
     const initialTimer = setTimeout(() => {
       void fetchLiveQuote()
     }, 0)
+    // WebSocket new-candle + liveQuotes board keep prices live; poll every 30s only when tab is visible
     const timer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
       void fetchLiveQuote()
-    }, 5000)
+    }, 30_000)
     return () => {
       clearTimeout(initialTimer)
       clearInterval(timer)

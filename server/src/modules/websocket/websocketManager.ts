@@ -10,6 +10,11 @@ export function initWebSocketServer(server: http.Server): Server {
       origin: resolveCorsOrigin(env.allowedOrigins),
       methods: ['GET', 'POST'],
     },
+    perMessageDeflate: {
+      threshold: 512,
+    },
+    pingInterval: 30_000,
+    pingTimeout: 20_000,
   });
 
   io.on('connection', (socket) => {
@@ -52,7 +57,7 @@ export function broadcast(message: BroadcastMessage): void {
   }
 
   const EVENT_MAP: Record<string, string[]> = {
-    NEW_SIGNAL: ['new-signal', 'signal'],
+    NEW_SIGNAL: ['new-signal'],
     NEW_CANDLE: ['new-candle'],
     SIGNAL_UPDATED: ['signal-updated'],
     NEWS_FREEZE_ENTER: ['news-freeze-enter'],
@@ -76,8 +81,10 @@ export function broadcast(message: BroadcastMessage): void {
       const p = message.payload;
       console.log(`📊 Signal update sent → ${p?.symbol} ${p?.timeframe} resolved as ${p?.status}`);
     }
+    if (clients === 0) return;
     events.forEach((event) => io!.emit(event, message.payload));
   } else {
+    if ((io.engine?.clientsCount ?? 0) === 0) return;
     io.emit(message.type, message.payload ?? message);
   }
 }

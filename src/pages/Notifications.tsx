@@ -686,10 +686,10 @@ export default function Notifications() {
       }
     })
     const telemetryInterval = setInterval(() => {
-      if (!cancelled) {
-        void fetchTelemetry(true)
-      }
-    }, 10_000)
+      if (cancelled) return
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+      void fetchTelemetry(true)
+    }, 30_000)
     return () => {
       cancelled = true
       clearInterval(telemetryInterval)

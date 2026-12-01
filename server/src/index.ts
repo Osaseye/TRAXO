@@ -14,7 +14,7 @@ import { registerRoutes } from './routes';
 
 export function createApp() {
   const app = express();
-  app.use(cors({ origin: resolveCorsOrigin(env.allowedOrigins) }));
+  app.use(cors({ origin: resolveCorsOrigin(env.allowedOrigins), exposedHeaders: ['ETag'] }));
   app.use(express.json());
   app.use(gzipMiddleware);
   registerRoutes(app);
