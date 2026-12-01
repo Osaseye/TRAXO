@@ -173,13 +173,22 @@ export function runAllStrategies(
     accountBalance: extra.accountBalance,
   });
 
-  const runners: Array<{ id: string; run: () => any }> = [
-    { id: 'breakout', run: () => analyzeBreakout(liveCtx.toBreakoutContext()) },
-    { id: 'order_block', run: () => analyzeOrderBlock(liveCtx.toOrderBlockContext()) },
-    { id: 'supply_demand', run: () => analyzeSupplyDemand(liveCtx.toSupplyDemandContext()) },
-    { id: 'trend_following', run: () => analyzeTrendFollowing(liveCtx.toTrendFollowingContext()) },
-    { id: 'wick_rejection', run: () => analyzeWickRejection(liveCtx.toWickRejectionContext()) },
-  ];
+  const isFuturesInstrument = getInstrumentSpec(canonicalSymbol).assetType === 'FUTURES';
+  const latestBarUtcDate = new Date(lastTime * 1000);
+  const barUtcMinutes =
+    latestBarUtcDate.getUTCHours() * 60 + latestBarUtcDate.getUTCMinutes();
+  // NY Cash / CME Equity Futures prime liquidity window: 14:30 - 20:00 UTC (9:30 AM - 3:00 PM EST)
+  const inFuturesNyCashSession = barUtcMinutes >= 14 * 60 + 30 && barUtcMinutes < 20 * 60;
+
+  const runners: Array<{ id: string; run: () => any }> = isFuturesInstrument
+    ? []
+    : [
+        { id: 'breakout', run: () => analyzeBreakout(liveCtx.toBreakoutContext()) },
+        { id: 'order_block', run: () => analyzeOrderBlock(liveCtx.toOrderBlockContext()) },
+        { id: 'supply_demand', run: () => analyzeSupplyDemand(liveCtx.toSupplyDemandContext()) },
+        { id: 'trend_following', run: () => analyzeTrendFollowing(liveCtx.toTrendFollowingContext()) },
+        { id: 'wick_rejection', run: () => analyzeWickRejection(liveCtx.toWickRejectionContext()) },
+      ];
 
   const signals: any[] = [];
   const rejects: Record<string, string[]> = {};
@@ -264,7 +273,15 @@ export function runAllStrategies(
 
   // TRAXO Proprietary Tri-Market Strategy Engines (Forex, Gold, Futures)
   const traxoCtx: TraxoStrategyContext = liveCtx.toTraxoContext();
-  const applicableTraxoStrategies = getTraxoStrategiesForSymbol(canonicalSymbol);
+  const applicableTraxoStrategies =
+    isFuturesInstrument && !inFuturesNyCashSession
+      ? []
+      : getTraxoStrategiesForSymbol(canonicalSymbol);
+  if (isFuturesInstrument && !inFuturesNyCashSession) {
+    rejects['futures_ny_session'] = [
+      'MNQ futures restricted to NY Cash session (14:30–20:00 UTC)',
+    ];
+  }
 
   for (const strategy of applicableTraxoStrategies) {
     try {
