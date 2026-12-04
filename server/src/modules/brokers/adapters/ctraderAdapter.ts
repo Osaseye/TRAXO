@@ -14,10 +14,15 @@ const PT = {
   ACCOUNT_AUTH_REQ: 2102,
   ACCOUNT_AUTH_RES: 2103,
   NEW_ORDER_REQ: 2106,
+  CANCEL_ORDER_REQ: 2108,
   AMEND_POSITION_SLTP_REQ: 2110,
   CLOSE_POSITION_REQ: 2111,
   SYMBOLS_LIST_REQ: 2114,
   SYMBOLS_LIST_RES: 2115,
+  TRADER_REQ: 2121,
+  TRADER_RES: 2122,
+  RECONCILE_REQ: 2124,
+  RECONCILE_RES: 2125,
   EXECUTION_EVENT: 2126,
   ORDER_ERROR_EVENT: 2132,
   ERROR_RES: 2142,
@@ -466,6 +471,348 @@ export async function dispatchCTraderOrder(
       latencyMs: Date.now() - startedAt,
       error: err?.message || 'cTrader order dispatch failed',
     };
+  }
+}
+
+export interface CTraderLiveSnapshot {
+  account: Record<string, any>;
+  positions: Array<Record<string, any>>;
+  orders: Array<Record<string, any>>;
+  fetchedAt: number;
+}
+
+const SNAPSHOT_CACHE_TTL_MS = 15_000;
+const snapshotCacheByUid = new Map<string, CTraderLiveSnapshot>();
+
+export function invalidateCTraderSnapshotCache(uid: string): void {
+  snapshotCacheByUid.delete(uid);
+}
+
+function brokerSymbolToCanonical(rawName: string): string {
+  const cleaned = normalizeSymbolForMatch(rawName);
+  if (cleaned === 'GOLD' || cleaned.startsWith('XAUUSD')) return 'XAUUSD';
+  for (const base of ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD', 'EURJPY', 'GBPJPY', 'EURGBP']) {
+    if (cleaned.startsWith(base)) return base;
+  }
+  return cleaned || rawName;
+}
+
+function ctraderVolumeCentsToLots(symbol: string, volumeCents: number): number {
+  const spec = getInstrumentSpec(symbol);
+  const contractUnits = spec.contractSize || 100_000;
+  const units = Number(volumeCents || 0) / 100;
+  return Number(Math.max(0.01, units / contractUnits).toFixed(2));
+}
+
+/**
+ * Fetches live cTrader balance, equity, margin, open positions, and pending orders.
+ * Cached for 15s per user to keep UI responsive and bandwidth low.
+ */
+export async function fetchCTraderLiveSnapshot(
+  rec: UserOAuthBrokerRecord,
+  options?: { forceRefresh?: boolean; quoteLookup?: (symbol: string) => Promise<{ bid?: number; ask?: number } | null> }
+): Promise<CTraderLiveSnapshot> {
+  const cached = snapshotCacheByUid.get(rec.uid);
+  if (!options?.forceRefresh && cached && Date.now() - cached.fetchedAt < SNAPSHOT_CACHE_TTL_MS) {
+    return cached;
+  }
+
+  const { clientId, clientSecret } = getCTraderAppCreds();
+  if (!clientId || !clientSecret) {
+    throw new Error('CTRADER_CLIENT_ID and CTRADER_CLIENT_SECRET are not configured on the server.');
+  }
+  const { accessToken, record: freshRec } = await refreshCTraderTokenIfNeeded(rec);
+  if (!accessToken) {
+    throw new Error('Missing cTrader OAuth access token.');
+  }
+
+  const snapshot = await withCTraderSocket(freshRec.environment, async (sendAndWait) => {
+    await sendAndWait(
+      PT.APPLICATION_AUTH_REQ,
+      { clientId, clientSecret },
+      [PT.APPLICATION_AUTH_RES]
+    );
+
+    let ctidAccountId = freshRec.accountId ? Number(freshRec.accountId) : 0;
+    let depositCurrency = 'USD';
+    let brokerShortName = 'cTrader';
+    let traderLoginStr = freshRec.accountId || '';
+
+    if (!ctidAccountId) {
+      const acctRes = await sendAndWait(
+        PT.GET_ACCOUNTS_BY_TOKEN_REQ,
+        { accessToken },
+        [PT.GET_ACCOUNTS_BY_TOKEN_RES]
+      );
+      const list = Array.isArray(acctRes?.payload?.ctidTraderAccount)
+        ? acctRes.payload.ctidTraderAccount
+        : [];
+      const matchEnv =
+        list.find((a: any) => Boolean(a.isLive) === (freshRec.environment === 'live')) || list[0];
+      if (!matchEnv?.ctidTraderAccountId) {
+        throw new Error('No cTrader trading account found on this cTrader ID.');
+      }
+      ctidAccountId = Number(matchEnv.ctidTraderAccountId);
+      depositCurrency = matchEnv.depositCurrency || 'USD';
+      brokerShortName = matchEnv.brokerTitleShort || matchEnv.brokerName || 'cTrader';
+      traderLoginStr = String(matchEnv.traderLogin || ctidAccountId);
+      await saveOAuthRecordDirect({
+        ...freshRec,
+        accountId: String(ctidAccountId),
+        accountLabel: `${brokerShortName} #${traderLoginStr} (${freshRec.environment.toUpperCase()})`,
+        updatedAt: Date.now(),
+      });
+    }
+
+    await sendAndWait(
+      PT.ACCOUNT_AUTH_REQ,
+      { ctidTraderAccountId: ctidAccountId, accessToken },
+      [PT.ACCOUNT_AUTH_RES]
+    );
+
+    const [traderRes, reconcileRes, symRes] = await Promise.all([
+      sendAndWait(PT.TRADER_REQ, { ctidTraderAccountId: ctidAccountId }, [PT.TRADER_RES]),
+      sendAndWait(PT.RECONCILE_REQ, { ctidTraderAccountId: ctidAccountId }, [PT.RECONCILE_RES]),
+      sendAndWait(
+        PT.SYMBOLS_LIST_REQ,
+        { ctidTraderAccountId: ctidAccountId, includeArchivedSymbols: false },
+        [PT.SYMBOLS_LIST_RES]
+      ),
+    ]);
+
+    const trader = traderRes?.payload?.trader || {};
+    const moneyDigits = Number.isFinite(Number(trader.moneyDigits)) ? Number(trader.moneyDigits) : 2;
+    const divisor = Math.pow(10, moneyDigits);
+    const balance = Number((Number(trader.balance || 0) / divisor).toFixed(2));
+    const leverage = trader.leverageInCents ? Math.round(Number(trader.leverageInCents) / 100) : 100;
+    const login = trader.traderLogin ? String(trader.traderLogin) : traderLoginStr;
+
+    const symbolById = new Map<number, string>();
+    const rawSymbols = Array.isArray(symRes?.payload?.symbol) ? symRes.payload.symbol : [];
+    for (const s of rawSymbols) {
+      if (s?.symbolId != null && s?.symbolName) {
+        symbolById.set(Number(s.symbolId), brokerSymbolToCanonical(String(s.symbolName)));
+      }
+    }
+
+    const rawPositions = Array.isArray(reconcileRes?.payload?.position)
+      ? reconcileRes.payload.position
+      : [];
+    const rawOrders = Array.isArray(reconcileRes?.payload?.order)
+      ? reconcileRes.payload.order
+      : [];
+
+    let totalFloatingPnl = 0;
+    let totalUsedMargin = 0;
+    const positions: Array<Record<string, any>> = [];
+
+    for (const p of rawPositions) {
+      const td = p.tradeData || {};
+      const sym = symbolById.get(Number(td.symbolId)) || `SYM_${td.symbolId}`;
+      const isSell = Number(td.tradeSide) === 2;
+      const side = isSell ? 'SELL' : 'BUY';
+      const volumeCents = Number(td.volume || 0);
+      const lots = ctraderVolumeCentsToLots(sym, volumeCents);
+      const openPrice = Number(p.price || 0);
+      const usedMargin = Number((Number(p.usedMargin || 0) / divisor).toFixed(2));
+      totalUsedMargin += usedMargin;
+
+      let currentPrice = openPrice;
+      if (options?.quoteLookup) {
+        const q = await options.quoteLookup(sym).catch(() => null);
+        if (q) {
+          currentPrice = isSell
+            ? Number(q.ask ?? q.bid ?? openPrice)
+            : Number(q.bid ?? q.ask ?? openPrice);
+        }
+      }
+
+      const spec = getInstrumentSpec(sym);
+      const priceDiff = isSell ? openPrice - currentPrice : currentPrice - openPrice;
+      const swap = Number(p.swap || 0) / divisor;
+      const comm = (Number(p.commission || 0) * 2) / divisor;
+      const rawProfit = priceDiff * lots * (spec.riskPerUnitFactor || 100_000) + swap + comm;
+      const profit = Number(rawProfit.toFixed(2));
+      totalFloatingPnl += profit;
+
+      positions.push({
+        id: String(p.positionId),
+        symbol: sym,
+        type: isSell ? 'POSITION_TYPE_SELL' : 'POSITION_TYPE_BUY',
+        side,
+        volume: lots,
+        volumeCents,
+        openPrice,
+        currentPrice,
+        stopLoss: p.stopLoss != null ? Number(p.stopLoss) : null,
+        takeProfit: p.takeProfit != null ? Number(p.takeProfit) : null,
+        profit,
+        unrealizedProfit: profit,
+        swap: Number(swap.toFixed(2)),
+        commission: Number(comm.toFixed(2)),
+        margin: usedMargin,
+        time: td.openTimestamp ? new Date(Number(td.openTimestamp)).toISOString() : new Date().toISOString(),
+        comment: td.comment || 'cTrader',
+        broker: 'ctrader',
+      });
+    }
+
+    const orders: Array<Record<string, any>> = rawOrders.map((o: any) => {
+      const td = o.tradeData || {};
+      const sym = symbolById.get(Number(td.symbolId)) || `SYM_${td.symbolId}`;
+      const isSell = Number(td.tradeSide) === 2;
+      const lots = ctraderVolumeCentsToLots(sym, Number(td.volume || 0));
+      return {
+        id: String(o.orderId),
+        symbol: sym,
+        type: isSell ? 'ORDER_TYPE_SELL_LIMIT' : 'ORDER_TYPE_BUY_LIMIT',
+        side: isSell ? 'SELL' : 'BUY',
+        volume: lots,
+        openPrice: Number(o.limitPrice || o.stopPrice || 0),
+        stopLoss: o.stopLoss != null ? Number(o.stopLoss) : null,
+        takeProfit: o.takeProfit != null ? Number(o.takeProfit) : null,
+        time: o.utcLastUpdateTimestamp
+          ? new Date(Number(o.utcLastUpdateTimestamp)).toISOString()
+          : new Date().toISOString(),
+        broker: 'ctrader',
+      };
+    });
+
+    const equity = Number((balance + totalFloatingPnl).toFixed(2));
+    const freeMargin = Number(Math.max(0, equity - totalUsedMargin).toFixed(2));
+    const marginLevel = totalUsedMargin > 0 ? Number(((equity / totalUsedMargin) * 100).toFixed(2)) : 0;
+    const envLabel = freshRec.environment === 'live' ? 'LIVE' : 'DEMO';
+
+    return {
+      account: {
+        connected: true,
+        mode: 'ctrader',
+        broker: 'ctrader',
+        brokerEnvironment: freshRec.environment,
+        state: 'CONNECTED',
+        platform: `cTrader ${envLabel}`,
+        accountId: String(ctidAccountId),
+        login,
+        accountLabel: freshRec.accountLabel || `${brokerShortName} #${login} (${envLabel})`,
+        currency: depositCurrency,
+        leverage,
+        startingBalance: balance,
+        balance,
+        equity,
+        margin: Number(totalUsedMargin.toFixed(2)),
+        usedMargin: Number(totalUsedMargin.toFixed(2)),
+        freeMargin,
+        marginLevel,
+        floatingPnl: Number(totalFloatingPnl.toFixed(2)),
+        realizedPnl: 0,
+        openPositionsCount: positions.length,
+        openOrdersCount: orders.length,
+      },
+      positions,
+      orders,
+      fetchedAt: Date.now(),
+    };
+  });
+
+  snapshotCacheByUid.set(rec.uid, snapshot);
+  return snapshot;
+}
+
+/**
+ * Closes an open position directly on the user's connected cTrader account.
+ */
+export async function closeCTraderPosition(
+  rec: UserOAuthBrokerRecord,
+  positionId: string,
+  volumeCents?: number
+): Promise<{ success: boolean; positionId: string; error?: string }> {
+  const { clientId, clientSecret } = getCTraderAppCreds();
+  if (!clientId || !clientSecret) {
+    return { success: false, positionId, error: 'cTrader credentials not configured on server' };
+  }
+  const { accessToken, record: freshRec } = await refreshCTraderTokenIfNeeded(rec);
+  if (!accessToken) {
+    return { success: false, positionId, error: 'Missing cTrader access token' };
+  }
+
+  let resolvedVol = volumeCents && volumeCents > 0 ? Math.round(volumeCents) : 0;
+  if (!resolvedVol) {
+    const snap = await fetchCTraderLiveSnapshot(freshRec, { forceRefresh: true });
+    const pos = snap.positions.find((p) => String(p.id) === String(positionId));
+    if (!pos) {
+      return { success: false, positionId, error: `cTrader position ${positionId} not found` };
+    }
+    resolvedVol = Number(pos.volumeCents || lotsToCTraderVolumeCents(pos.symbol, pos.volume));
+  }
+
+  try {
+    await withCTraderSocket(freshRec.environment, async (sendAndWait) => {
+      await sendAndWait(
+        PT.APPLICATION_AUTH_REQ,
+        { clientId, clientSecret },
+        [PT.APPLICATION_AUTH_RES]
+      );
+      await sendAndWait(
+        PT.ACCOUNT_AUTH_REQ,
+        { ctidTraderAccountId: Number(freshRec.accountId), accessToken },
+        [PT.ACCOUNT_AUTH_RES]
+      );
+      await sendAndWait(
+        PT.CLOSE_POSITION_REQ,
+        {
+          ctidTraderAccountId: Number(freshRec.accountId),
+          positionId: Number(positionId),
+          volume: resolvedVol,
+        },
+        [PT.EXECUTION_EVENT],
+        15_000
+      );
+    });
+    invalidateCTraderSnapshotCache(freshRec.uid);
+    return { success: true, positionId };
+  } catch (err: any) {
+    return { success: false, positionId, error: err?.message || 'Failed to close cTrader position' };
+  }
+}
+
+/**
+ * Cancels a pending order directly on the user's connected cTrader account.
+ */
+export async function cancelCTraderOrder(
+  rec: UserOAuthBrokerRecord,
+  orderId: string
+): Promise<{ success: boolean; orderId: string; error?: string }> {
+  const { clientId, clientSecret } = getCTraderAppCreds();
+  if (!clientId || !clientSecret || !rec.accountId) {
+    return { success: false, orderId, error: 'Missing cTrader credentials or accountId' };
+  }
+  const { accessToken, record: freshRec } = await refreshCTraderTokenIfNeeded(rec);
+  try {
+    await withCTraderSocket(freshRec.environment, async (sendAndWait) => {
+      await sendAndWait(
+        PT.APPLICATION_AUTH_REQ,
+        { clientId, clientSecret },
+        [PT.APPLICATION_AUTH_RES]
+      );
+      await sendAndWait(
+        PT.ACCOUNT_AUTH_REQ,
+        { ctidTraderAccountId: Number(freshRec.accountId), accessToken },
+        [PT.ACCOUNT_AUTH_RES]
+      );
+      await sendAndWait(
+        PT.CANCEL_ORDER_REQ,
+        {
+          ctidTraderAccountId: Number(freshRec.accountId),
+          orderId: Number(orderId),
+        },
+        [PT.EXECUTION_EVENT],
+        12_000
+      );
+    });
+    invalidateCTraderSnapshotCache(freshRec.uid);
+    return { success: true, orderId };
+  } catch (err: any) {
+    return { success: false, orderId, error: err?.message || 'Failed to cancel cTrader order' };
   }
 }
 

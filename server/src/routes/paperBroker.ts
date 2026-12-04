@@ -8,12 +8,35 @@ import {
 import { paperBrokerService } from '../modules/execution/paperBrokerService';
 import { notifyExternalBrokersOnExecution } from '../modules/brokers/brokerRouter';
 import {
+  cancelCTraderOrder,
+  closeCTraderPosition,
+  dispatchCTraderOrder,
+  fetchCTraderLiveSnapshot,
+  invalidateCTraderSnapshotCache,
+} from '../modules/brokers/adapters/ctraderAdapter';
+import {
+  recordOAuthExecutionLog,
+  registerLiveManagedPosition,
+} from '../modules/brokers/liveTradeManager';
+import { getUserOAuthRecord } from '../modules/brokers/oauthBrokerService';
+import {
   ensureUserPaperHydrated,
   getPaperBackupStatus,
   syncPaperStateToCloudBackup,
 } from '../modules/storage/paperCloudBackup';
 
 const router = express.Router();
+
+async function getActiveCTraderForUid(uid: string) {
+  const rec = await getUserOAuthRecord(uid, 'ctrader').catch(() => null);
+  if (rec && rec.enabled && rec.accessTokenEncrypted) return rec;
+  return null;
+}
+
+const quoteLookupForCTrader = async (sym: string) => {
+  const q = await paperBrokerService.getSymbolQuote(sym).catch(() => null);
+  return q && q.ok ? { bid: q.bid, ask: q.ask } : null;
+};
 
 router.get('/mode', (_req: any, res: any) => {
   res.json({ mode: 'paper' });
@@ -51,6 +74,21 @@ router.get('/account', async (req: any, res: any) => {
   try {
     const uid = await requireAuthenticatedUid(req, res);
     if (!uid) return;
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const snap = await fetchCTraderLiveSnapshot(activeCTrader, {
+        quoteLookup: quoteLookupForCTrader,
+      });
+      // Sync live cTrader balance into Risk Engine config so % risk & daily loss caps use real broker balance
+      if (snap.account.balance > 0) {
+        const cfg = await getUserTradingConfig(uid).catch(() => null);
+        if (cfg && Math.abs((cfg.accountBalance || 0) - snap.account.balance) > 0.5) {
+          void saveUserTradingConfig(uid, { accountBalance: snap.account.balance }).catch(() => {});
+        }
+      }
+      res.json(snap.account);
+      return;
+    }
     await ensureUserPaperHydrated(uid);
     const info = await paperBrokerService.getAccountInfo(uid);
     res.json(info);
@@ -63,6 +101,14 @@ router.get('/positions', async (req: any, res: any) => {
   try {
     const uid = await requireAuthenticatedUid(req, res);
     if (!uid) return;
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const snap = await fetchCTraderLiveSnapshot(activeCTrader, {
+        quoteLookup: quoteLookupForCTrader,
+      });
+      res.json({ positions: snap.positions, broker: 'ctrader' });
+      return;
+    }
     await ensureUserPaperHydrated(uid);
     const positions = await paperBrokerService.getOpenPositions(uid);
     res.json({ positions });
@@ -75,6 +121,14 @@ router.get('/orders', async (req: any, res: any) => {
   try {
     const uid = await requireAuthenticatedUid(req, res);
     if (!uid) return;
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const snap = await fetchCTraderLiveSnapshot(activeCTrader, {
+        quoteLookup: quoteLookupForCTrader,
+      });
+      res.json({ ok: true, orders: snap.orders, broker: 'ctrader' });
+      return;
+    }
     await ensureUserPaperHydrated(uid);
     const orders = await paperBrokerService.getOpenOrders(uid);
     res.json({ ok: true, orders });
@@ -92,6 +146,12 @@ router.post('/orders/cancel', async (req: any, res: any) => {
       res.status(400).json({ ok: false, error: 'Missing orderId' });
       return;
     }
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const result = await cancelCTraderOrder(activeCTrader, String(orderId));
+      res.json({ ok: result.success, ...result, broker: 'ctrader' });
+      return;
+    }
     const result = await paperBrokerService.cancelOrder(String(orderId), uid);
     res.json({ ok: result.success, ...result });
   } catch (error: any) {
@@ -106,6 +166,12 @@ router.delete('/orders/:orderId', async (req: any, res: any) => {
     const { orderId } = req.params;
     if (!orderId) {
       res.status(400).json({ ok: false, error: 'Missing orderId' });
+      return;
+    }
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const result = await cancelCTraderOrder(activeCTrader, String(orderId));
+      res.json({ ok: result.success, ...result, broker: 'ctrader' });
       return;
     }
     const result = await paperBrokerService.cancelOrder(String(orderId), uid);
@@ -189,6 +255,89 @@ router.post('/execute', async (req: any, res: any) => {
       return;
     }
 
+    // Active Broker Mode: when cTrader is connected with Routing ON, execute EXCLUSIVELY on cTrader (bypass Paper Engine)
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const actionUpper: 'BUY' | 'SELL' =
+        String(action || '').toUpperCase() === 'SELL' ? 'SELL' : 'BUY';
+      const entryUpper: 'MARKET' | 'LIMIT' | 'STOP' =
+        entryType === 'limit' ? 'LIMIT' : entryType === 'stop' ? 'STOP' : 'MARKET';
+      const lots = volume ? Number(volume) : 0.01;
+      const numericPrice = Number(price ?? openPrice ?? limitPrice ?? referencePrice ?? 0);
+      const slNum = sl ? Number(sl) : undefined;
+      const tpNum = tp ? Number(tp) : undefined;
+      const tp2Num = tp2 != null ? Number(tp2) : undefined;
+
+      const execRes = await dispatchCTraderOrder(activeCTrader, {
+        signalId: signalId ? String(signalId) : undefined,
+        symbol: String(symbol).toUpperCase(),
+        action: actionUpper,
+        entryType: entryUpper,
+        price: numericPrice,
+        sl: slNum,
+        tp1: tpNum,
+        tp2: tp2Num,
+        volume: lots,
+        riskAmountUsd: riskAmountUsd != null ? Number(riskAmountUsd) : undefined,
+        timeframe: timeframe ? String(timeframe) : undefined,
+        strategyId: strategyId ? String(strategyId) : undefined,
+        strategyLabel: strategyLabel ? String(strategyLabel) : undefined,
+        confidence: confidence != null ? Number(confidence) : undefined,
+        rr: rr != null ? Number(rr) : undefined,
+        triggerSource: 'manual',
+      });
+
+      recordOAuthExecutionLog({
+        uid,
+        provider: 'ctrader',
+        eventType: 'ORDER',
+        symbol: String(symbol).toUpperCase(),
+        action: actionUpper,
+        volume: lots,
+        price: execRes.executedPrice ?? numericPrice,
+        sl: slNum ?? null,
+        tp: tpNum ?? null,
+        brokerOrderId: execRes.brokerOrderId,
+        brokerPositionId: execRes.brokerPositionId,
+        ok: execRes.ok,
+        latencyMs: execRes.latencyMs,
+        error: execRes.error,
+      });
+
+      if (execRes.ok) {
+        invalidateCTraderSnapshotCache(uid);
+        if (execRes.brokerPositionId && slNum) {
+          registerLiveManagedPosition({
+            uid,
+            provider: 'ctrader',
+            brokerPositionId: execRes.brokerPositionId,
+            symbol: String(symbol).toUpperCase(),
+            action: actionUpper,
+            entryPrice: execRes.executedPrice ?? numericPrice,
+            initialSl: slNum,
+            tp1: tpNum ?? null,
+            tp2: tp2Num ?? null,
+            volume: lots,
+          });
+        }
+      }
+
+      res.status(execRes.ok ? 200 : 400).json({
+        success: execRes.ok,
+        broker: 'ctrader',
+        tradeId: execRes.brokerPositionId || execRes.brokerOrderId || undefined,
+        orderId: execRes.brokerOrderId || undefined,
+        symbol: String(symbol).toUpperCase(),
+        action: actionUpper,
+        volume: lots,
+        price: execRes.executedPrice ?? numericPrice,
+        sl: slNum,
+        tp: tpNum,
+        error: execRes.error || undefined,
+      });
+      return;
+    }
+
     const result = await paperBrokerService.executeTrade({
       uid,
       symbol,
@@ -254,6 +403,12 @@ router.post('/close', async (req: any, res: any) => {
     const { positionId } = req.body || {};
     if (!positionId) {
       res.status(400).json({ error: 'Missing positionId' });
+      return;
+    }
+    const activeCTrader = await getActiveCTraderForUid(uid);
+    if (activeCTrader) {
+      const result = await closeCTraderPosition(activeCTrader, String(positionId));
+      res.status(result.success ? 200 : 400).json({ ...result, broker: 'ctrader' });
       return;
     }
     const result = await paperBrokerService.closePosition(String(positionId), undefined, uid);

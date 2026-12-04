@@ -309,9 +309,11 @@ export default function Dashboard() {
     loading: brokerLoading,
   } = usePaperBroker()
 
+  const isCTraderMode = account?.mode === 'ctrader'
+  const ctraderShortLabel = account?.platform || 'cTrader DEMO'
   const executionMode = 'paper' as const
-  const executionVenueLabel = 'TRAXO Paper Engine'
-  const executionDeskBadge = 'TRAXO Paper'
+  const executionVenueLabel = isCTraderMode ? ctraderShortLabel : 'TRAXO Paper Engine'
+  const executionDeskBadge = isCTraderMode ? ctraderShortLabel : 'TRAXO Paper'
 
   // Terminal UI states
   const [inspectorOpen, setInspectorOpen] = useState(true)
@@ -1827,10 +1829,16 @@ export default function Dashboard() {
             <span
               className={cn(
                 'w-1.5 h-1.5 rounded-full shrink-0',
-                account?.connected ? 'bg-[#34D399]' : 'bg-[#71717A]'
+                account?.connected
+                  ? isCTraderMode
+                    ? 'bg-[#38BDF8]'
+                    : 'bg-[#34D399]'
+                  : 'bg-[#71717A]'
               )}
             />
-            <span>Paper</span>
+            <span className={isCTraderMode ? 'text-[#38BDF8] font-medium' : undefined}>
+              {isCTraderMode ? ctraderShortLabel : 'Paper'}
+            </span>
           </div>
         </div>
 
@@ -2579,12 +2587,16 @@ export default function Dashboard() {
                     )}
                     <span>
                       {isPlannerJustPlaced
-                        ? 'Paper Order Placed'
+                        ? isCTraderMode
+                          ? `${ctraderShortLabel} Order Placed`
+                          : 'Paper Order Placed'
                         : executingTrade
-                        ? 'Placing Paper Order...'
+                        ? isCTraderMode
+                          ? `Placing ${ctraderShortLabel} Order...`
+                          : 'Placing Paper Order...'
                         : `Execute ${manualPlanner.entryType === 'limit' ? 'Limit' : 'Market'} ${
                             manualPlanner.action === 'BUY' ? 'Buy' : 'Sell'
-                          } (Paper)`}
+                          } (${isCTraderMode ? ctraderShortLabel : 'Paper'})`}
                     </span>
                     {!executingTrade && !isPlannerJustPlaced && (
                       <span className="font-mono tabular-nums text-[12px] opacity-85">

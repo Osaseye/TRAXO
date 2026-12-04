@@ -17,7 +17,19 @@ import { getAvailableCount } from '../market-data/keyRotator';
 import { newsServiceClient } from '../../services/news/NewsServiceClient';
 import { backupRedis } from '../market-data/redisClient';
 import { broadcast } from '../websocket/websocketManager';
-import { evaluateLiveManagedPositionsForSymbol } from '../brokers/liveTradeManager';
+import {
+  dispatchCTraderOrder,
+  fetchCTraderLiveSnapshot,
+  invalidateCTraderSnapshotCache,
+} from '../brokers/adapters/ctraderAdapter';
+import {
+  evaluateLiveManagedPositionsForSymbol,
+  recordOAuthExecutionLog,
+  registerLiveManagedPosition,
+} from '../brokers/liveTradeManager';
+import { getUserOAuthRecord } from '../brokers/oauthBrokerService';
+
+const ctraderDispatchedSignalKeys = new Set<string>();
 import { buildLiveStrategyContext, normalizeCandle, type RawCandleInput } from '../algorithms/contextBuilder';
 import {
   applySlPaddingWithRRPreservation,
@@ -676,10 +688,36 @@ export async function runScan(): Promise<void> {
 
             try {
               const cfg = toGuardrailConfig(userCfg);
-              const [openPositions, quote] = await Promise.all([
-                paperBrokerService.getOpenPositions(userCfg.uid),
-                paperBrokerService.getSymbolQuote(signal.symbol, latestCandle.close),
-              ]);
+              const activeCTrader = await getUserOAuthRecord(userCfg.uid, 'ctrader').catch(() => null);
+              const useLiveCTrader = Boolean(
+                activeCTrader && activeCTrader.enabled && activeCTrader.accessTokenEncrypted
+              );
+
+              if (useLiveCTrader) {
+                const dedupeKey = `${userCfg.uid}::${signal.id}`;
+                if (ctraderDispatchedSignalKeys.has(dedupeKey)) {
+                  continue;
+                }
+              }
+
+              const quote = await paperBrokerService.getSymbolQuote(signal.symbol, latestCandle.close);
+              let openPositions: any[] = [];
+              if (useLiveCTrader && activeCTrader) {
+                const snap = await fetchCTraderLiveSnapshot(activeCTrader);
+                openPositions = snap.positions;
+                if (snap.account.balance > 0) {
+                  cfg.accountBalance = snap.account.balance;
+                  if (userCfg.riskMode === 'percentage') {
+                    const pct = Number(userCfg.riskPerTradePct) || 0.5;
+                    cfg.riskAmountUsd = Math.max(
+                      1,
+                      Number(((snap.account.balance * pct) / 100).toFixed(2))
+                    );
+                  }
+                }
+              } else {
+                openPositions = await paperBrokerService.getOpenPositions(userCfg.uid);
+              }
 
               const userDailyLoss =
                 userCfg.dailyLossDate === todayUtc ? Number(userCfg.dailyLossUsd) || 0 : 0;
@@ -717,6 +755,68 @@ export async function runScan(): Promise<void> {
                   entryType = 'market';
                   execPrice = undefined;
                 }
+              }
+
+              // Active Broker Mode: when cTrader is connected + Routing ON, dispatch EXCLUSIVELY to cTrader (bypass Paper Engine)
+              if (useLiveCTrader && activeCTrader) {
+                console.log(
+                  `[AutoTrader:${userCfg.uid}:cTrader-${activeCTrader.environment.toUpperCase()}] Executing ${signal.direction} (${entryType.toUpperCase()}) on ${signal.symbol} (${dynamicLots} Lots, $${riskUsd} Risk on $${cfg.accountBalance} bal)...`
+                );
+                const ctRes = await dispatchCTraderOrder(activeCTrader, {
+                  signalId: signal.id,
+                  symbol: signal.symbol,
+                  action: signal.direction,
+                  entryType: entryType === 'limit' ? 'LIMIT' : 'MARKET',
+                  price: execPrice ?? signal.entry,
+                  sl: signal.sl,
+                  tp1: signal.tp,
+                  tp2: signal.tp2 ?? undefined,
+                  volume: dynamicLots,
+                  riskAmountUsd: riskUsd,
+                  timeframe: signal.timeframe,
+                  strategyId: signal.strategyId,
+                  strategyLabel: signal.strategyLabel,
+                  confidence: signal.confidence,
+                  rr: signal.rr,
+                  triggerSource: 'auto',
+                });
+
+                recordOAuthExecutionLog({
+                  uid: userCfg.uid,
+                  provider: 'ctrader',
+                  eventType: 'ORDER',
+                  symbol: signal.symbol,
+                  action: signal.direction,
+                  volume: dynamicLots,
+                  price: ctRes.executedPrice ?? execPrice ?? signal.entry,
+                  sl: signal.sl ?? null,
+                  tp: signal.tp ?? null,
+                  brokerOrderId: ctRes.brokerOrderId,
+                  brokerPositionId: ctRes.brokerPositionId,
+                  ok: ctRes.ok,
+                  latencyMs: ctRes.latencyMs,
+                  error: ctRes.error,
+                });
+
+                if (ctRes.ok) {
+                  ctraderDispatchedSignalKeys.add(`${userCfg.uid}::${signal.id}`);
+                  invalidateCTraderSnapshotCache(userCfg.uid);
+                  if (ctRes.brokerPositionId && signal.sl) {
+                    registerLiveManagedPosition({
+                      uid: userCfg.uid,
+                      provider: 'ctrader',
+                      brokerPositionId: ctRes.brokerPositionId,
+                      symbol: signal.symbol,
+                      action: signal.direction,
+                      entryPrice: ctRes.executedPrice ?? execPrice ?? signal.entry,
+                      initialSl: signal.sl,
+                      tp1: signal.tp ?? null,
+                      tp2: signal.tp2 ?? null,
+                      volume: dynamicLots,
+                    });
+                  }
+                }
+                continue;
               }
 
               console.log(

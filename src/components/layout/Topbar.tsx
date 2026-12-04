@@ -70,6 +70,8 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
 
   const wsConnected = useSyncExternalStore(subscribeWs, getWsSnapshot, () => false)
   const [paperConnected, setPaperConnected] = useState<boolean>(false)
+  const [brokerBadgeLabel, setBrokerBadgeLabel] = useState<string>('Paper')
+  const [isLiveCTrader, setIsLiveCTrader] = useState<boolean>(false)
   const [paperBalance, setPaperBalance] = useState<TopbarPaperBalance | null>(null)
 
   useEffect(() => {
@@ -94,8 +96,20 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
         const res = await apiFetch(`/api/paper/account?uid=${encodeURIComponent(uid)}`)
         if (!active) return
         if (res.ok) {
-          const data = (await res.json()) as TopbarAccountPayload
+          const data = (await res.json()) as TopbarAccountPayload & {
+            mode?: string
+            platform?: string
+            brokerEnvironment?: string
+          }
           setPaperConnected(Boolean(data?.connected))
+          if (data?.mode === 'ctrader') {
+            const envTag = data?.brokerEnvironment === 'live' ? 'LIVE' : 'DEMO'
+            setBrokerBadgeLabel(data?.platform || `cTrader ${envTag}`)
+            setIsLiveCTrader(true)
+          } else {
+            setBrokerBadgeLabel('Paper')
+            setIsLiveCTrader(false)
+          }
           if (typeof data?.balance === 'number' && Number.isFinite(data.balance)) {
             const nextBalance = data.balance
             const nextEquity =
@@ -231,20 +245,29 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
 
         <span className="hidden md:block w-px h-3.5 bg-white/[0.08]" aria-hidden="true" />
 
-        {/* Paper Engine & WebSocket Connection Status Dots */}
+        {/* Active Broker (cTrader / Paper) & WebSocket Connection Status Dots */}
         <div className="flex items-center gap-2.5 sm:gap-3 px-1">
           <span
             className="flex items-center gap-1.5"
-            title={paperConnected ? 'TRAXO Paper Engine Active' : 'Paper Engine Standby'}
+            title={paperConnected ? `${brokerBadgeLabel} Active` : `${brokerBadgeLabel} Standby`}
           >
             <span
               className={cn(
                 'w-1.5 h-1.5 rounded-full shrink-0',
-                paperConnected ? 'bg-[#34D399]' : 'bg-[#52525B]',
+                paperConnected
+                  ? isLiveCTrader
+                    ? 'bg-[#38BDF8]'
+                    : 'bg-[#34D399]'
+                  : 'bg-[#52525B]',
               )}
             />
-            <span className="text-[11.5px] sm:text-[12px] font-medium text-[#A1A1AA]">
-              Paper
+            <span
+              className={cn(
+                'text-[11.5px] sm:text-[12px] font-medium',
+                isLiveCTrader ? 'text-[#38BDF8]' : 'text-[#A1A1AA]',
+              )}
+            >
+              {brokerBadgeLabel}
             </span>
           </span>
 
