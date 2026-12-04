@@ -1,9 +1,16 @@
 import { isValidUserUid, sanitizeUid } from '../auth/requestAuth';
 import { admin } from '../market-data/firebaseAdmin';
 import { getDb } from '../storage/sqliteDb';
+import { dispatchCTraderOrder } from './adapters/ctraderAdapter';
 import { dispatchWebhookRequest, validateWebhookUrl } from './adapters/webhookAdapter';
 import { encryptSecret, maskSecret } from './credentialVault';
-import { listUserOAuthBrokerSummaries } from './oauthBrokerService';
+import {
+  listOAuthExecutionLogs,
+  recordOAuthExecutionLog,
+  registerLiveManagedPosition,
+  type OAuthExecutionLogRecord,
+} from './liveTradeManager';
+import { getUserOAuthRecord, listUserOAuthBrokerSummaries } from './oauthBrokerService';
 import type {
   ExternalTradeDispatchPayload,
   PublicOAuthBrokerSummary,
@@ -221,6 +228,7 @@ export async function getUserBrokerOverview(uid: string): Promise<{
   webhook: PublicWebhookConfig;
   deliveries: WebhookDeliveryLogRecord[];
   oauthConnections: PublicOAuthBrokerSummary[];
+  oauthExecutions: OAuthExecutionLogRecord[];
   venues: Array<{
     id: 'paper' | 'webhook' | 'ctrader' | 'tradovate';
     name: string;
@@ -249,6 +257,7 @@ export async function getUserBrokerOverview(uid: string): Promise<{
     webhook: publicWebhook,
     deliveries,
     oauthConnections,
+    oauthExecutions: listOAuthExecutionLogs(cleanUid, 20),
     venues: [
       {
         id: 'paper',
@@ -420,20 +429,62 @@ export async function notifyExternalBrokersOnExecution(
   uid: string,
   payload: ExternalTradeDispatchPayload
 ): Promise<void> {
+  // 1. Outbound Webhook Fan-Out
   try {
     const config = await getUserWebhookConfigRecord(uid);
-    if (!config || !config.enabled || !config.url) return;
+    if (config && config.enabled && config.url) {
+      const triggerAllowed =
+        config.triggerMode === 'both' ||
+        (config.triggerMode === 'auto' && payload.triggerSource === 'auto') ||
+        (config.triggerMode === 'manual' && payload.triggerSource === 'manual');
 
-    const triggerAllowed =
-      config.triggerMode === 'both' ||
-      (config.triggerMode === 'auto' && payload.triggerSource === 'auto') ||
-      (config.triggerMode === 'manual' && payload.triggerSource === 'manual');
-
-    if (!triggerAllowed) return;
-
-    const delivery = await dispatchWebhookRequest(config, payload);
-    recordDeliveryLog(delivery);
+      if (triggerAllowed) {
+        const delivery = await dispatchWebhookRequest(config, payload);
+        recordDeliveryLog(delivery);
+      }
+    }
   } catch (err: any) {
-    console.warn(`[Brokers] External dispatch error for uid=${uid}:`, err?.message || err);
+    console.warn(`[Brokers] Webhook dispatch error for uid=${uid}:`, err?.message || err);
+  }
+
+  // 2. Phase 2B: Native cTrader Open API Live Execution + Dynamic BE/Trailing Registration
+  try {
+    const ctraderRec = await getUserOAuthRecord(uid, 'ctrader');
+    if (ctraderRec && ctraderRec.enabled && ctraderRec.accessTokenEncrypted) {
+      const result = await dispatchCTraderOrder(ctraderRec, payload);
+      recordOAuthExecutionLog({
+        uid,
+        provider: 'ctrader',
+        eventType: 'ORDER',
+        symbol: payload.symbol,
+        action: payload.action,
+        volume: payload.volume,
+        price: result.executedPrice ?? payload.price,
+        sl: payload.sl ?? null,
+        tp: payload.tp1 ?? null,
+        brokerOrderId: result.brokerOrderId,
+        brokerPositionId: result.brokerPositionId,
+        ok: result.ok,
+        latencyMs: result.latencyMs,
+        error: result.error,
+      });
+
+      if (result.ok && result.brokerPositionId && payload.sl) {
+        registerLiveManagedPosition({
+          uid,
+          provider: 'ctrader',
+          brokerPositionId: result.brokerPositionId,
+          symbol: payload.symbol,
+          action: payload.action,
+          entryPrice: result.executedPrice ?? payload.price,
+          initialSl: payload.sl,
+          tp1: payload.tp1 ?? null,
+          tp2: payload.tp2 ?? null,
+          volume: payload.volume,
+        });
+      }
+    }
+  } catch (err: any) {
+    console.warn(`[Brokers] cTrader dispatch error for uid=${uid}:`, err?.message || err);
   }
 }

@@ -9,10 +9,13 @@ import {
 import {
   completeOAuthBrokerCallback,
   disconnectOAuthBroker,
+  getUserOAuthRecord,
   isValidOAuthProvider,
+  selectOAuthBrokerAccount,
   startOAuthBrokerFlow,
   toggleOAuthBrokerEnabled,
 } from '../modules/brokers/oauthBrokerService';
+import { discoverCTraderAccounts } from '../modules/brokers/adapters/ctraderAdapter';
 
 const router = express.Router();
 
@@ -131,6 +134,43 @@ router.post('/oauth/:provider/toggle', async (req: any, res: any) => {
     res.json({ ok: true, connection });
   } catch (err: any) {
     res.status(400).json({ ok: false, error: err?.message || 'Failed to update broker connection' });
+  }
+});
+
+router.post('/oauth/ctrader/discover-accounts', async (req: any, res: any) => {
+  try {
+    const uid = await requireAuthenticatedUid(req, res);
+    if (!uid) return;
+    const rec = await getUserOAuthRecord(uid, 'ctrader');
+    if (!rec || !rec.accessTokenEncrypted) {
+      res.status(400).json({ ok: false, error: 'Connect cTrader via OAuth first.' });
+      return;
+    }
+    const accounts = await discoverCTraderAccounts(rec);
+    res.json({ ok: true, accounts });
+  } catch (err: any) {
+    res.status(400).json({ ok: false, error: err?.message || 'Failed to discover cTrader accounts' });
+  }
+});
+
+router.post('/oauth/:provider/select-account', async (req: any, res: any) => {
+  try {
+    const uid = await requireAuthenticatedUid(req, res);
+    if (!uid) return;
+    const provider = String(req.params?.provider || '').toLowerCase();
+    if (!isValidOAuthProvider(provider)) {
+      res.status(400).json({ ok: false, error: `Unsupported provider: ${provider}` });
+      return;
+    }
+    const connection = await selectOAuthBrokerAccount(
+      uid,
+      provider,
+      String(req.body?.accountId || ''),
+      typeof req.body?.accountLabel === 'string' ? req.body.accountLabel : undefined
+    );
+    res.json({ ok: true, connection });
+  } catch (err: any) {
+    res.status(400).json({ ok: false, error: err?.message || 'Failed to select broker account' });
   }
 });
 

@@ -17,6 +17,7 @@ import { getAvailableCount } from '../market-data/keyRotator';
 import { newsServiceClient } from '../../services/news/NewsServiceClient';
 import { backupRedis } from '../market-data/redisClient';
 import { broadcast } from '../websocket/websocketManager';
+import { evaluateLiveManagedPositionsForSymbol } from '../brokers/liveTradeManager';
 import { buildLiveStrategyContext, normalizeCandle, type RawCandleInput } from '../algorithms/contextBuilder';
 import {
   applySlPaddingWithRRPreservation,
@@ -371,6 +372,9 @@ async function resolveActiveSignalsForCandle(
   latestCandle: marketDataService.MarketCandle
 ): Promise<void> {
   const resolvedSignalIds = new Set<string>();
+
+  // 0. Dynamic Break-Even (+1R) & Trailing Stop (+1.5R/+2.0R) management for live cTrader positions
+  void evaluateLiveManagedPositionsForSymbol(frontSymbol, latestCandle.close).catch(() => {});
 
   // 1. Resolve all open/pending Internal Paper Broker trades deterministically across archived bars
   try {

@@ -183,6 +183,7 @@ export default function Settings() {
   const autoTradeDisabledStrategies = useTradingContextStore((s) => s.autoTradeDisabledStrategies)
   const toggleAutoTradeDisabledStrategy = useTradingContextStore((s) => s.toggleAutoTradeDisabledStrategy)
   const resetAutoTradeGuardrailsToDefault = useTradingContextStore((s) => s.resetAutoTradeGuardrailsToDefault)
+  const applySmallAccountSafePreset = useTradingContextStore((s) => s.applySmallAccountSafePreset)
   const autoTradeCooldownOnLoss = useTradingContextStore((s) => s.autoTradeCooldownOnLoss)
   const setAutoTradeCooldownOnLoss = useTradingContextStore((s) => s.setAutoTradeCooldownOnLoss)
   const autoTradeCorrelationShield = useTradingContextStore((s) => s.autoTradeCorrelationShield)
@@ -1467,30 +1468,46 @@ export default function Settings() {
               </div>
             </div>
 
-            {/* Reset Guardrails to Default */}
+            {/* Reset Guardrails / $100 Live Safe Preset */}
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#141418]/40">
               <div className="space-y-0.5">
                 <div className="text-[13px] font-medium text-[#FAFAFA]">
-                  Restore Recommended Guardrail Defaults
+                  Quick Guardrail Presets
                 </div>
                 <div className="text-[12px] text-[#71717A]">
-                  Resets session window, 5m/15m floor (55%), min R:R (1.5), max positions (12), core symbols, and strategy filters.
+                  Apply calibrated standard defaults ($1k–$10k) or the $100 Live Safe Preset (FX-Only USDJPY/EURUSD/GBPUSD, $1.50 risk, max 4 pos).
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  resetAutoTradeGuardrailsToDefault()
-                  showToast(
-                    'Guardrails Reset to Default',
-                    'Calibrated defaults restored: 50%/55% conf, 1.5R, max 12 pos, core symbols & drag strategies filtered.',
-                    'success'
-                  )
-                }}
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#18181B] border border-white/[0.1] text-[12px] font-medium text-[#FAFAFA] hover:bg-[#27272A] transition-colors"
-              >
-                Reset to Default
-              </button>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    applySmallAccountSafePreset()
+                    showToast(
+                      '$100 Live Safe Preset Applied',
+                      'FX-Only (USDJPY, EURUSD, GBPUSD) · $1.50 risk · Max 4 pos · Gold/MNQ min-lot traps blocked.',
+                      'success'
+                    )
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-[12px] font-semibold text-[#34D399] hover:bg-[#34D399]/25 transition-colors"
+                >
+                  $100 Live Safe Preset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetAutoTradeGuardrailsToDefault()
+                    showToast(
+                      'Guardrails Reset to Default',
+                      'Calibrated defaults restored: 50%/55% conf, 1.5R, max 12 pos, core symbols & drag strategies filtered.',
+                      'success'
+                    )
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#18181B] border border-white/[0.1] text-[12px] font-medium text-[#FAFAFA] hover:bg-[#27272A] transition-colors"
+                >
+                  Reset to Default
+                </button>
+              </div>
             </div>
             </div>
           </div>

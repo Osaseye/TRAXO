@@ -156,6 +156,7 @@ export interface TradingContextState {
   setAutoTradeDisabledStrategies: (strategyIds: string[]) => void
   toggleAutoTradeDisabledStrategy: (strategyId: string) => void
   resetAutoTradeGuardrailsToDefault: () => void
+  applySmallAccountSafePreset: () => void
   setAutoTradeCooldownOnLoss: (v: boolean) => void
   setAutoTradeCorrelationShield: (v: boolean) => void
   setAutoTradeNewsFilter: (v: boolean) => void
@@ -347,6 +348,27 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
     }
     postTradingContext(defaults).catch(() => {})
     set(defaults)
+  },
+  applySmallAccountSafePreset: () => {
+    const preset = {
+      riskMode: 'fixedAmount' as const,
+      fixedRiskAmount: 1.5,
+      autoTradeGuardrailsEnabled: true,
+      autoTradeMinConfidence: 50,
+      autoTradeMidTfMinConfidence: 55,
+      autoTradeMaxPositions: 4,
+      autoTradeMinRR: 1.5,
+      autoTradeSessionFilter: 'london_ny_clean' as AutoTradeSessionFilter,
+      autoTradeAllowedCategories: ['forex'],
+      autoTradeAllowedSymbols: ['USDJPY', 'EURUSD', 'GBPUSD'],
+      autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
+      autoTradeCooldownOnLoss: true,
+      autoTradeCorrelationShield: true,
+      autoTradeNewsFilter: true,
+      autoTradeSpreadCapPips: 3.5,
+    }
+    postTradingContext(preset).catch(() => {})
+    set(preset)
   },
   autoTradeCorrelationShield: true,
   autoTradeNewsFilter: true,

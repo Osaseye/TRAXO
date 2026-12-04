@@ -567,6 +567,36 @@ export async function disconnectOAuthBroker(
   }
 }
 
+export async function saveOAuthRecordDirect(rec: UserOAuthBrokerRecord): Promise<void> {
+  await saveOAuthRecord(rec);
+}
+
+export async function selectOAuthBrokerAccount(
+  uid: string,
+  provider: OAuthBrokerProvider,
+  accountId: string,
+  accountLabel?: string
+): Promise<PublicOAuthBrokerSummary> {
+  const existing = await getUserOAuthRecord(uid, provider);
+  if (!existing || !existing.accessTokenEncrypted) {
+    throw new Error(`Connect ${provider} via OAuth before selecting an account.`);
+  }
+  const cleanId = String(accountId || '').trim();
+  if (!cleanId) {
+    throw new Error('Valid accountId is required.');
+  }
+  await saveOAuthRecord({
+    ...existing,
+    accountId: cleanId,
+    accountLabel: accountLabel?.trim() || `${provider.toUpperCase()} #${cleanId}`,
+    updatedAt: Date.now(),
+  });
+  const all = await listUserOAuthBrokerSummaries(uid);
+  const found = all.find((item) => item.provider === provider);
+  if (!found) throw new Error('Unable to load updated broker connection.');
+  return found;
+}
+
 export function getDecryptedOAuthAccessToken(rec: UserOAuthBrokerRecord): string {
   return rec.accessTokenEncrypted ? decryptSecret(rec.accessTokenEncrypted) : '';
 }
