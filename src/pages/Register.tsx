@@ -11,6 +11,7 @@ import {
   PiShieldCheck,
 } from 'react-icons/pi'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { requestLoginAccessCode } from '@/lib/api'
 import { getFirebaseErrorMessage } from '@/lib/utils'
 
 function calcStrength(pw: string): number {
@@ -35,16 +36,40 @@ export default function Register() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [accessCode, setAccessCode] = useState('')
+  const [requestingCode, setRequestingCode] = useState(false)
+  const [codeMessage, setCodeMessage] = useState<string | null>(null)
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const nameId = useId()
   const emailId = useId()
   const passwordId = useId()
+  const accessCodeId = useId()
   const termsId = useId()
   const signUp = useAuthStore((s) => s.signUp)
   const isLoading = useAuthStore((s) => s.isLoading)
 
   const strength = calcStrength(password)
+  const isAdminBypass = email.trim().toLowerCase() === 'wavecrest@gmail.com'
+
+  const handleRequestCode = async () => {
+    const cleanEmail = email.trim()
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Enter your email address first so we can send an access code request to the admin.')
+      return
+    }
+    setError(null)
+    setCodeMessage(null)
+    setRequestingCode(true)
+    try {
+      const res = (await requestLoginAccessCode(cleanEmail)) as { message?: string }
+      setCodeMessage(res?.message || 'Access code request sent to admin. Enter the 5-digit code once received.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send access code request.')
+    } finally {
+      setRequestingCode(false)
+    }
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -52,8 +77,12 @@ export default function Register() {
       setError('You must accept the terms to deploy terminal access.')
       return
     }
+    if (!isAdminBypass && !/^\d{5}$/.test(accessCode.trim())) {
+      setError('Enter the 5-digit access code from the admin to create your account.')
+      return
+    }
     setError(null)
-    signUp(name, email, password)
+    signUp(name, email, password, accessCode.trim())
       .then(() => {
         navigate('/onboarding')
       })
@@ -240,6 +269,46 @@ export default function Register() {
               )}
             </div>
 
+            {/* 5-Digit Admin Access Code Gate */}
+            {!isAdminBypass && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor={accessCodeId}
+                  className="text-[12px] font-medium text-[#A1A1AA] flex items-center justify-between"
+                >
+                  <span>5-Digit Admin Access Code</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleRequestCode()}
+                    disabled={requestingCode}
+                    className="text-[11px] text-[#34D399] hover:underline font-medium disabled:opacity-50"
+                  >
+                    {requestingCode ? 'Sending request…' : 'Request code from admin'}
+                  </button>
+                </label>
+                <div className="relative flex items-center group">
+                  <PiShieldCheck
+                    className="absolute left-3.5 text-[#71717A] group-focus-within:text-[#34D399] transition-colors"
+                    size={17}
+                  />
+                  <input
+                    id={accessCodeId}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={5}
+                    value={accessCode}
+                    onChange={(e) => setAccessCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
+                    placeholder="Enter 5-digit code"
+                    required
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] text-[14px] font-mono tracking-[0.28em] text-[#FAFAFA] placeholder:text-[#52525B] placeholder:tracking-normal focus:outline-none focus:border-[#34D399]/50 focus:bg-white/[0.05] transition-all"
+                  />
+                </div>
+                {codeMessage && (
+                  <p className="text-[11.5px] text-[#34D399] pt-0.5">{codeMessage}</p>
+                )}
+              </div>
+            )}
+
             {/* Terms Checkbox */}
             <div className="pt-1">
               <label htmlFor={termsId} className="flex items-start gap-2.5 cursor-pointer text-[12px] text-[#71717A] leading-relaxed">
@@ -259,7 +328,7 @@ export default function Register() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isLoading || !agreed}
+              disabled={isLoading || !agreed || (!isAdminBypass && !/^\d{5}$/.test(accessCode.trim()))}
               className="w-full h-11 mt-2 rounded-xl bg-[#FAFAFA] hover:bg-[#E4E4E7] active:scale-[0.99] text-[#09090B] text-[13px] font-semibold flex items-center justify-center gap-2 transition-all shadow-[0_0_24px_rgba(255,255,255,0.08)] cursor-pointer disabled:opacity-50"
             >
               {isLoading ? (

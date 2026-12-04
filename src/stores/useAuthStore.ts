@@ -26,7 +26,7 @@ interface AuthState {
   setUser: (user: User | null) => void
   setLoading: (loading: boolean) => void
   setOnboardingComplete: (v: boolean) => void
-  signUp: (name: string, email: string, password: string) => Promise<void>
+  signUp: (name: string, email: string, password: string, accessCode?: string) => Promise<void>
   signIn: (email: string, password: string, accessCode?: string) => Promise<void>
   signInWithGoogle: (accessCode?: string) => Promise<void>
   updateProfile: (data: Partial<User>) => Promise<void>
@@ -127,10 +127,24 @@ export const useAuthStore = create<AuthState>((set, get) => {
     setUser: (user) => set({ user, isAuthenticated: !!user }),
     setLoading: (isLoading) => set({ isLoading }),
     setOnboardingComplete: (onboardingComplete) => set({ onboardingComplete }),
-    signUp: async (name: string, email: string, password: string) => {
+    signUp: async (name: string, email: string, password: string, accessCode?: string) => {
       set({ isLoading: true })
+      const cleanEmail = email.trim()
+      const cleanCode = String(accessCode || '').trim()
+      const requiresCode = !isAdminEmail(cleanEmail)
+      if (requiresCode && !/^\d{5}$/.test(cleanCode)) {
+        set({ isLoading: false })
+        throw new Error('A valid 5-digit access code from the admin is required to create an account.')
+      }
+
+      accessCodeVerificationInFlight = true
       try {
-        const res = await createUserWithEmailAndPassword(auth, email, password)
+        // Verify and consume the admin-issued 5-digit code BEFORE creating the Firebase Auth user
+        if (requiresCode) {
+          await verifyLoginAccessCode(cleanEmail, cleanCode)
+        }
+
+        const res = await createUserWithEmailAndPassword(auth, cleanEmail, password)
         const fu = res.user
         const token = await fu.getIdToken()
         try {
@@ -143,6 +157,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
               email: fu.email,
               createdAt: serverTimestamp(),
               plan: 'free',
+              accessCodeVerified: true,
             })
           }
         } catch (err) {
@@ -155,6 +170,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } catch (error) {
         set({ isLoading: false })
         throw error
+      } finally {
+        accessCodeVerificationInFlight = false
       }
     },
     updateProfile: async (data: Partial<User>) => {
