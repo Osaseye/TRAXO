@@ -16,8 +16,10 @@ export const DEFAULT_DISABLED_STRATEGIES: readonly string[] = [
   'wick_rejection',
   'traxo_macro_vector',
   'traxo_aurum_sweep',
+  'traxo_barrier_grid',
+  'traxo_london_apex',
 ];
-export const DEFAULT_MID_TF_MIN_CONFIDENCE = 70;
+export const DEFAULT_MID_TF_MIN_CONFIDENCE = 55;
 
 export interface GuardrailConfig {
   guardrailsEnabled: boolean;       // Master switch — when false, bypasses all 9 guardrails (Raw Signal Mode)
@@ -109,18 +111,18 @@ export interface RiskRuntimeState {
 
 export const DEFAULT_GUARDRAIL_CONFIG: GuardrailConfig = {
   guardrailsEnabled: true,
-  minConfidence: 60,
+  minConfidence: 50,
   midTimeframeMinConfidence: DEFAULT_MID_TF_MIN_CONFIDENCE,
   minRR: 1.5,
-  maxPositions: 5,
+  maxPositions: 12,
   correlationEnabled: true,
-  maxCorrelatedUsdPositions: 2,
+  maxCorrelatedUsdPositions: 4,
   maxSpreadPips: 3.5,
   sessionFilter: 'london_ny_clean',
   maxDailyLossPct: 6.0,
   cooldownEnabled: true,
-  maxConsecutiveLosses: 3,
-  cooldownMinutes: 60,
+  maxConsecutiveLosses: 5,
+  cooldownMinutes: 30,
   newsFilterEnabled: true,
   newsFreezeBeforeMinutes: 30,
   newsFreezeAfterMinutes: 15,

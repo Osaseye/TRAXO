@@ -69,12 +69,12 @@ export function createDefaultUserPaperSettings(uid: string): UserPaperSettingsRo
     riskMode: 'fixedAmount',
     fixedRiskAmount: 50,
     riskPerTradePct: 0.5,
-    maxDailyLossPct: 4.0,
-    maxConsecutiveLossCap: 3,
-    minConfidence: 60,
+    maxDailyLossPct: 6.0,
+    maxConsecutiveLossCap: 5,
+    minConfidence: 50,
     midTimeframeMinConfidence: DEFAULT_MID_TF_MIN_CONFIDENCE,
-    minRR: 1.8,
-    maxPositions: 5,
+    minRR: 1.5,
+    maxPositions: 12,
     spreadCapPips: 3.5,
     sessionFilter: 'london_ny_clean',
     correlationShield: true,
@@ -354,6 +354,49 @@ export async function hydrateAllActiveTraders(): Promise<string[]> {
   return hydratedUids;
 }
 
+export async function resetUserRiskRuntime(uid: string): Promise<void> {
+  if (!isValidUserUid(uid)) return;
+  const today = todayUtcKey();
+  const now = Date.now();
+  try {
+    updateUserRiskRuntime(uid, {
+      dailyLossUsd: 0,
+      dailyLossDate: today,
+      consecutiveLosses: 0,
+      cooldownUntil: null,
+    });
+  } catch {}
+
+  const existing = memorySettingsByUid.get(uid);
+  if (existing) {
+    memorySettingsByUid.set(uid, {
+      ...existing,
+      dailyLossUsd: 0,
+      dailyLossDate: today,
+      consecutiveLosses: 0,
+      cooldownUntil: null,
+      updatedAt: now,
+    });
+  }
+
+  await firestore
+    .collection('users')
+    .doc(uid)
+    .collection('settings')
+    .doc('paperContextV2')
+    .set(
+      {
+        dailyLossUsd: 0,
+        dailyLossDate: today,
+        consecutiveLosses: 0,
+        cooldownUntil: null,
+        updatedAt: now,
+      },
+      { merge: true }
+    )
+    .catch(() => {});
+}
+
 export async function recordUserTradeResolutionForRisk(
   uid: string,
   outcome: 'WIN' | 'LOSS',
@@ -365,19 +408,22 @@ export async function recordUserTradeResolutionForRisk(
   const today = todayUtcKey();
   const baseDailyLoss = cfg.dailyLossDate === today ? Number(cfg.dailyLossUsd) || 0 : 0;
 
-  const lossIncrement = Math.abs(pnlDeltaUsd || cfg.fixedRiskAmount || 50);
+  // Track TRUE NET daily drawdown: losses increase dailyLossUsd, wins reduce it cleanly down to 0
+  const deltaMag = Math.abs(pnlDeltaUsd || cfg.fixedRiskAmount || 50);
   const nextDailyLoss =
-    outcome === 'LOSS' ? Number((baseDailyLoss + lossIncrement).toFixed(2)) : baseDailyLoss;
+    outcome === 'LOSS'
+      ? Number((baseDailyLoss + deltaMag).toFixed(2))
+      : Number(Math.max(0, baseDailyLoss - deltaMag).toFixed(2));
 
   const nextConsec = outcome === 'LOSS' ? (Number(cfg.consecutiveLosses) || 0) + 1 : 0;
   const now = Date.now();
-  const lossCap = Number(cfg.maxConsecutiveLossCap) > 0 ? Number(cfg.maxConsecutiveLossCap) : 3;
+  const lossCap = Number(cfg.maxConsecutiveLossCap) > 0 ? Number(cfg.maxConsecutiveLossCap) : 5;
 
   let nextCooldown: number | null = cfg.cooldownUntil ?? null;
   if (outcome === 'WIN') {
     nextCooldown = null;
   } else if (nextConsec >= lossCap) {
-    nextCooldown = now + 60 * 60 * 1000;
+    nextCooldown = now + 30 * 60 * 1000;
   }
 
   try {

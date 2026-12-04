@@ -993,7 +993,13 @@ export interface UserPaperSettingsRow {
 }
 
 const DEFAULT_ALLOWED_SYMBOLS_SQL = ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD'];
-const DEFAULT_DISABLED_STRATEGIES_SQL = ['wick_rejection', 'traxo_macro_vector', 'traxo_aurum_sweep'];
+const DEFAULT_DISABLED_STRATEGIES_SQL = [
+  'wick_rejection',
+  'traxo_macro_vector',
+  'traxo_aurum_sweep',
+  'traxo_barrier_grid',
+  'traxo_london_apex',
+];
 const VALID_SESSION_FILTERS = new Set(['all', 'london_ny_clean', 'london_ny', 'ny_only', 'london_only']);
 
 function normalizeSessionFilter(

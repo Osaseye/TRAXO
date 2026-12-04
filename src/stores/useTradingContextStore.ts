@@ -42,8 +42,10 @@ export const DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES: readonly string[] = [
   'wick_rejection',
   'traxo_macro_vector',
   'traxo_aurum_sweep',
+  'traxo_barrier_grid',
+  'traxo_london_apex',
 ]
-export const DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE = 70
+export const DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE = 55
 
 const VALID_ALLOWED_CATEGORIES = ['forex', 'metals', 'indices'] as const
 
@@ -240,10 +242,10 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
 
   // --- Auto-Trade Defaults & Guardrails ---
   autoTradeGuardrailsEnabled: true,
-  autoTradeMinConfidence: 60,
+  autoTradeMinConfidence: 50,
   autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
-  autoTradeMaxPositions: 5,
-  autoTradeMinRR: 1.8,
+  autoTradeMaxPositions: 12,
+  autoTradeMinRR: 1.5,
   autoTradeSessionFilter: 'london_ny_clean',
   autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
   autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
@@ -330,10 +332,10 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
   resetAutoTradeGuardrailsToDefault: () => {
     const defaults = {
       autoTradeGuardrailsEnabled: true,
-      autoTradeMinConfidence: 60,
+      autoTradeMinConfidence: 50,
       autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
-      autoTradeMaxPositions: 5,
-      autoTradeMinRR: 1.8,
+      autoTradeMaxPositions: 12,
+      autoTradeMinRR: 1.5,
       autoTradeSessionFilter: 'london_ny_clean' as AutoTradeSessionFilter,
       autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
       autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],

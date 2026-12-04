@@ -1114,12 +1114,12 @@ export default function Settings() {
                   5m / 15m Confidence Floor
                 </div>
                 <div className="text-[13px] text-[#71717A]">
-                  Higher conviction floor for 5m &amp; 15m setups (keeps 1m fast while filtering chop). Default 70%.
+                  Conviction floor for 5m &amp; 15m setups (calibrated to 55% so valid scalps are not choked).
                 </div>
               </div>
               <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
                 <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5">
-                  {[50, 60, 70, 75, 80].map((v) => (
+                  {[50, 55, 60, 65, 70].map((v) => (
                     <button
                       key={v}
                       type="button"
@@ -1474,7 +1474,7 @@ export default function Settings() {
                   Restore Recommended Guardrail Defaults
                 </div>
                 <div className="text-[12px] text-[#71717A]">
-                  Resets session window, 5m/15m confidence floor (70%), symbols, and strategy filters to TRAXO defaults.
+                  Resets session window, 5m/15m floor (55%), min R:R (1.5), max positions (12), core symbols, and strategy filters.
                 </div>
               </div>
               <button
@@ -1483,7 +1483,7 @@ export default function Settings() {
                   resetAutoTradeGuardrailsToDefault()
                   showToast(
                     'Guardrails Reset to Default',
-                    'Session, 5m/15m confidence (70%), core symbols, and strategy filters restored.',
+                    'Calibrated defaults restored: 50%/55% conf, 1.5R, max 12 pos, core symbols & drag strategies filtered.',
                     'success'
                   )
                 }}

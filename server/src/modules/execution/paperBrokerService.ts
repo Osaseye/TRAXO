@@ -291,6 +291,13 @@ export class PaperBrokerService implements IExecutionBroker {
       );
     } catch {}
 
+    // Clear stale Rule D.1 daily loss & Rule D.2 consecutive loss streak on paper balance reset
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const { resetUserRiskRuntime } = require('./paperAutoTraderRegistry');
+      await resetUserRiskRuntime(resolvedUid);
+    } catch {}
+
     const rec = this.recalculateAccountMetrics(resolvedUid);
     this.broadcastAccountUpdate(rec);
     schedulePaperCloudBackup(resolvedUid);
