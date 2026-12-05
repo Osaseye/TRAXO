@@ -18,6 +18,8 @@ interface AccessCodeRecord {
   code: string
   targetEmail: string | null
   status: 'ACTIVE' | 'USED' | 'REVOKED' | 'EXPIRED'
+  isLifetime?: boolean
+  useCount?: number
   createdBy: string
   createdAt: number
   expiresAt: number
@@ -51,7 +53,12 @@ export function AccessCodeManagerPanel() {
   const [loading, setLoading] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [targetEmail, setTargetEmail] = useState('')
-  const [latestCode, setLatestCode] = useState<{ code: string; email: string | null } | null>(null)
+  const [isLifetimeMode, setIsLifetimeMode] = useState(false)
+  const [latestCode, setLatestCode] = useState<{
+    code: string
+    email: string | null
+    isLifetime: boolean
+  } | null>(null)
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -89,17 +96,31 @@ export function AccessCodeManagerPanel() {
     setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000)
   }
 
-  const handleGenerate = async (opts?: { email?: string; requestId?: string }) => {
+  const handleGenerate = async (opts?: {
+    email?: string
+    requestId?: string
+    isLifetime?: boolean
+  }) => {
+    const emailToUse = opts?.email !== undefined ? opts.email : targetEmail.trim()
+    const useLifetime = opts?.isLifetime !== undefined ? opts.isLifetime : isLifetimeMode
+    if (useLifetime && (!emailToUse || !emailToUse.includes('@'))) {
+      setError('Enter a valid user email address to create a Lifetime access code.')
+      return
+    }
     setGenerating(true)
     setError(null)
     try {
-      const emailToUse = opts?.email !== undefined ? opts.email : targetEmail.trim()
       const res = (await generateAdminAccessCode({
         targetEmail: emailToUse || undefined,
         requestId: opts?.requestId,
+        isLifetime: useLifetime,
       })) as { ok?: boolean; code?: string; record?: AccessCodeRecord }
       if (res?.code) {
-        setLatestCode({ code: res.code, email: emailToUse || null })
+        setLatestCode({
+          code: res.code,
+          email: emailToUse || null,
+          isLifetime: Boolean(res.record?.isLifetime ?? useLifetime),
+        })
         if (opts?.email === undefined) setTargetEmail('')
         await loadData()
       }
@@ -157,45 +178,102 @@ export function AccessCodeManagerPanel() {
       )}
 
       {/* Quick 5-Digit Generator Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        <input
-          type="email"
-          value={targetEmail}
-          onChange={(e) => setTargetEmail(e.target.value)}
-          placeholder="Optional: lock code to specific user email (or leave blank for any user)"
-          className="flex-1 h-10 px-3.5 rounded-xl bg-[#161619] border border-white/[0.08] focus:border-[#34D399]/50 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
-        />
-        <button
-          type="button"
-          disabled={generating}
-          onClick={() => void handleGenerate()}
-          className="h-10 px-4 rounded-xl bg-[#FAFAFA] hover:bg-[#E4E4E7] disabled:opacity-50 text-[#09090B] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
-        >
-          <PiPlus className="h-4 w-4" />
-          <span>{generating ? 'Generating...' : 'Generate 5-Digit Code'}</span>
-        </button>
+      <div className="space-y-2.5">
+        <div className="inline-flex rounded-xl bg-[#161619] p-1 border border-white/[0.07]">
+          <button
+            type="button"
+            onClick={() => setIsLifetimeMode(false)}
+            className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
+              !isLifetimeMode
+                ? 'bg-[#FAFAFA] text-[#09090B]'
+                : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+            }`}
+          >
+            Single-Use (24h)
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsLifetimeMode(true)}
+            className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
+              isLifetimeMode
+                ? 'bg-[#38BDF8] text-[#09090B] font-semibold'
+                : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+            }`}
+          >
+            Lifetime (Email-Locked)
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <input
+            type="email"
+            value={targetEmail}
+            onChange={(e) => setTargetEmail(e.target.value)}
+            placeholder={
+              isLifetimeMode
+                ? 'Required: user email to permanently lock this Lifetime code to'
+                : 'Optional: lock code to specific user email (or leave blank for any user)'
+            }
+            className="flex-1 h-10 px-3.5 rounded-xl bg-[#161619] border border-white/[0.08] focus:border-[#34D399]/50 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
+          />
+          <button
+            type="button"
+            disabled={generating || (isLifetimeMode && !targetEmail.trim().includes('@'))}
+            onClick={() => void handleGenerate()}
+            className={`h-10 px-4 rounded-xl disabled:opacity-50 text-[#09090B] text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+              isLifetimeMode
+                ? 'bg-[#38BDF8] hover:bg-[#0EA5E9]'
+                : 'bg-[#FAFAFA] hover:bg-[#E4E4E7]'
+            }`}
+          >
+            <PiPlus className="h-4 w-4" />
+            <span>
+              {generating
+                ? 'Generating...'
+                : isLifetimeMode
+                  ? 'Generate Lifetime Code'
+                  : 'Generate 5-Digit Code'}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Freshly Generated Code Banner */}
       {latestCode && (
-        <div className="rounded-xl bg-[#34D399]/10 border border-[#34D399]/30 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div
+          className={`rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${
+            latestCode.isLifetime
+              ? 'bg-[#38BDF8]/10 border-[#38BDF8]/30'
+              : 'bg-[#34D399]/10 border-[#34D399]/30'
+          }`}
+        >
           <div>
-            <div className="text-[11.5px] font-medium uppercase tracking-wider text-[#34D399]">
-              New Single-Use Login Code Ready
+            <div
+              className={`text-[11.5px] font-medium uppercase tracking-wider ${
+                latestCode.isLifetime ? 'text-[#38BDF8]' : 'text-[#34D399]'
+              }`}
+            >
+              {latestCode.isLifetime
+                ? 'New Lifetime Email-Locked Code Ready (Never Expires · Reusable)'
+                : 'New Single-Use Login Code Ready'}
             </div>
             <div className="flex items-center gap-3 mt-1">
               <span className="font-mono text-[26px] font-bold tracking-[0.24em] text-[#FAFAFA] tabular-nums">
                 {latestCode.code}
               </span>
               <span className="text-[12px] text-[#A1A1AA]">
-                {latestCode.email ? `For ${latestCode.email}` : 'Valid for any user'}
+                {latestCode.email ? `Locked to ${latestCode.email}` : 'Valid for any user'}
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={() => handleCopy(latestCode.code)}
-            className="h-9 px-3.5 rounded-xl bg-[#34D399] text-[#09090B] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-[#2EC48D] transition-colors shrink-0"
+            className={`h-9 px-3.5 rounded-xl text-[#09090B] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 ${
+              latestCode.isLifetime
+                ? 'bg-[#38BDF8] hover:bg-[#0EA5E9]'
+                : 'bg-[#34D399] hover:bg-[#2EC48D]'
+            }`}
           >
             {copiedCode === latestCode.code ? <PiCheck size={15} /> : <PiCopy size={15} />}
             <span>{copiedCode === latestCode.code ? 'Copied' : 'Copy Code'}</span>
@@ -226,15 +304,38 @@ export function AccessCodeManagerPanel() {
                     {formatTime(req.requestedAt)}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  disabled={generating}
-                  onClick={() => void handleGenerate({ email: req.email, requestId: req.id })}
-                  className="h-8 px-3 rounded-lg bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/30 text-[#34D399] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
-                >
-                  <PiKey size={13} />
-                  <span>Generate Code</span>
-                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() =>
+                      void handleGenerate({
+                        email: req.email,
+                        requestId: req.id,
+                        isLifetime: false,
+                      })
+                    }
+                    className="h-8 px-3 rounded-lg bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/30 text-[#34D399] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <PiKey size={13} />
+                    <span>1-Time</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={() =>
+                      void handleGenerate({
+                        email: req.email,
+                        requestId: req.id,
+                        isLifetime: true,
+                      })
+                    }
+                    className="h-8 px-3 rounded-lg bg-[#38BDF8]/15 hover:bg-[#38BDF8]/25 border border-[#38BDF8]/30 text-[#38BDF8] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <PiKey size={13} />
+                    <span>Lifetime</span>
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -269,17 +370,24 @@ export function AccessCodeManagerPanel() {
                       {item.code}
                     </td>
                     <td className="py-2.5 px-3">
-                      <span
-                        className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
-                          item.status === 'ACTIVE'
-                            ? 'bg-[#34D399]/15 text-[#34D399]'
-                            : item.status === 'USED'
-                              ? 'bg-white/[0.08] text-[#A1A1AA]'
-                              : 'bg-[#F87171]/15 text-[#F87171]'
-                        }`}
-                      >
-                        {item.status}
-                      </span>
+                      <div className="inline-flex items-center gap-1.5 flex-wrap">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            item.status === 'ACTIVE'
+                              ? 'bg-[#34D399]/15 text-[#34D399]'
+                              : item.status === 'USED'
+                                ? 'bg-white/[0.08] text-[#A1A1AA]'
+                                : 'bg-[#F87171]/15 text-[#F87171]'
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                        {item.isLifetime && (
+                          <span className="inline-flex px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#38BDF8]/15 text-[#38BDF8]">
+                            LIFETIME{item.useCount ? ` · ${item.useCount}×` : ''}
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-2.5 px-3 text-[#A1A1AA] truncate max-w-[220px]">
                       {item.usedByEmail || item.targetEmail || 'Any user'}

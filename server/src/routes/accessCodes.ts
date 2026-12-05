@@ -115,11 +115,13 @@ router.post('/admin/generate', async (req: any, res: any) => {
     const targetEmail = req.body?.targetEmail ? String(req.body.targetEmail).trim() : null;
     const requestId = req.body?.requestId ? String(req.body.requestId).trim() : null;
     const ttlHours = req.body?.ttlHours ? Number(req.body.ttlHours) : 24;
+    const isLifetime = Boolean(req.body?.isLifetime);
     const record = await generateLoginAccessCode({
       targetEmail,
       requestId,
       createdBy: adminEmail,
       ttlHours,
+      isLifetime,
     });
     res.json({ ok: true, code: record.code, record });
   } catch (err: any) {

@@ -193,6 +193,7 @@ export const generateAdminAccessCode = (payload: {
   targetEmail?: string;
   requestId?: string;
   ttlHours?: number;
+  isLifetime?: boolean;
 }) => {
   return request('/api/access-codes/admin/generate', {
     method: 'POST',

@@ -19,6 +19,8 @@ export interface AccessCodeRecord {
   code: string;
   targetEmail: string | null;
   status: 'ACTIVE' | 'USED' | 'REVOKED' | 'EXPIRED';
+  isLifetime: boolean;
+  useCount: number;
   createdBy: string;
   createdAt: number;
   expiresAt: number;
@@ -54,6 +56,8 @@ function ensureTables(): void {
       code TEXT PRIMARY KEY,
       target_email TEXT,
       status TEXT NOT NULL DEFAULT 'ACTIVE',
+      is_lifetime INTEGER NOT NULL DEFAULT 0,
+      use_count INTEGER NOT NULL DEFAULT 0,
       created_by TEXT NOT NULL,
       created_at INTEGER NOT NULL,
       expires_at INTEGER NOT NULL,
@@ -74,20 +78,33 @@ function ensureTables(): void {
     CREATE INDEX IF NOT EXISTS idx_login_code_requests_status
       ON login_code_requests(status, requested_at DESC);
   `);
+  // Safe SQLite migration for existing databases
+  try {
+    const cols = db.prepare('PRAGMA table_info(login_access_codes)').all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === 'is_lifetime')) {
+      db.exec('ALTER TABLE login_access_codes ADD COLUMN is_lifetime INTEGER NOT NULL DEFAULT 0;');
+    }
+    if (!cols.some((c) => c.name === 'use_count')) {
+      db.exec('ALTER TABLE login_access_codes ADD COLUMN use_count INTEGER NOT NULL DEFAULT 0;');
+    }
+  } catch {}
   tablesReady = true;
 }
 
 function mapCodeRow(row: any): AccessCodeRecord {
   const now = Date.now();
+  const isLifetime = Boolean(Number(row.is_lifetime || 0));
   let status = String(row.status || 'ACTIVE') as AccessCodeRecord['status'];
-  const expiresAt = Number(row.expires_at || 0);
-  if (status === 'ACTIVE' && expiresAt > 0 && now > expiresAt) {
+  const expiresAt = isLifetime ? 0 : Number(row.expires_at || 0);
+  if (!isLifetime && status === 'ACTIVE' && expiresAt > 0 && now > expiresAt) {
     status = 'EXPIRED';
   }
   return {
     code: String(row.code),
     targetEmail: row.target_email ? String(row.target_email) : null,
     status,
+    isLifetime,
+    useCount: Number(row.use_count || 0),
     createdBy: String(row.created_by || ADMIN_EMAIL),
     createdAt: Number(row.created_at || 0),
     expiresAt,
@@ -121,18 +138,21 @@ async function hydrateFromFirestoreIfNeeded(): Promise<void> {
     if (Array.isArray(data.codes)) {
       const insertCode = db.prepare(`
         INSERT OR IGNORE INTO login_access_codes
-          (code, target_email, status, created_by, created_at, expires_at, used_by_email, used_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          (code, target_email, status, is_lifetime, use_count, created_by, created_at, expires_at, used_by_email, used_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `);
       for (const c of data.codes) {
         if (!c?.code) continue;
+        const isLt = Boolean(c.isLifetime);
         insertCode.run(
           String(c.code),
           c.targetEmail ? normalizeEmail(c.targetEmail) : null,
           String(c.status || 'ACTIVE'),
+          isLt ? 1 : 0,
+          Number(c.useCount || 0),
           String(c.createdBy || ADMIN_EMAIL),
           Number(c.createdAt || Date.now()),
-          Number(c.expiresAt || Date.now() + DEFAULT_TTL_HOURS * 3600_000),
+          isLt ? 0 : Number(c.expiresAt || Date.now() + DEFAULT_TTL_HOURS * 3600_000),
           c.usedByEmail ? normalizeEmail(c.usedByEmail) : null,
           c.usedAt != null ? Number(c.usedAt) : null
         );
@@ -242,12 +262,14 @@ export async function generateLoginAccessCode(opts: {
   requestId?: string | null;
   createdBy?: string;
   ttlHours?: number;
+  isLifetime?: boolean;
 }): Promise<AccessCodeRecord> {
   await hydrateFromFirestoreIfNeeded();
   const db = getDb();
   const now = Date.now();
+  const isLifetime = Boolean(opts.isLifetime);
   const ttlHours = Math.max(1, Math.min(168, Number(opts.ttlHours) || DEFAULT_TTL_HOURS));
-  const expiresAt = now + ttlHours * 3600_000;
+  const expiresAt = isLifetime ? 0 : now + ttlHours * 3600_000;
   let targetEmail = opts.targetEmail ? normalizeEmail(opts.targetEmail) : null;
 
   if (opts.requestId) {
@@ -259,14 +281,18 @@ export async function generateLoginAccessCode(opts: {
     }
   }
 
+  if (isLifetime && (!targetEmail || !targetEmail.includes('@'))) {
+    throw new Error('Lifetime access codes must be locked to a specific user email address.');
+  }
+
   const code = generateUnique5DigitCode();
   const createdBy = normalizeEmail(opts.createdBy || ADMIN_EMAIL) || ADMIN_EMAIL;
 
   db.prepare(
     `INSERT INTO login_access_codes
-       (code, target_email, status, created_by, created_at, expires_at, used_by_email, used_at)
-     VALUES (?, ?, 'ACTIVE', ?, ?, ?, NULL, NULL)`
-  ).run(code, targetEmail || null, createdBy, now, expiresAt);
+       (code, target_email, status, is_lifetime, use_count, created_by, created_at, expires_at, used_by_email, used_at)
+     VALUES (?, ?, 'ACTIVE', ?, 0, ?, ?, ?, NULL, NULL)`
+  ).run(code, targetEmail || null, isLifetime ? 1 : 0, createdBy, now, expiresAt);
 
   if (opts.requestId) {
     db.prepare(
@@ -331,6 +357,23 @@ export async function verifyAndConsumeLoginAccessCode(
     };
   }
 
+  if (rec.isLifetime) {
+    if (!rec.targetEmail || !cleanEmail || rec.targetEmail !== cleanEmail) {
+      return {
+        ok: false,
+        error: 'This lifetime access code is locked to a different email address.',
+      };
+    }
+    const now = Date.now();
+    db.prepare(
+      `UPDATE login_access_codes
+         SET used_by_email = ?, used_at = ?, use_count = COALESCE(use_count, 0) + 1
+       WHERE code = ?`
+    ).run(cleanEmail, now, code);
+    void syncToFirestore();
+    return { ok: true };
+  }
+
   if (rec.targetEmail && cleanEmail && rec.targetEmail !== cleanEmail) {
     return {
       ok: false,
@@ -340,7 +383,9 @@ export async function verifyAndConsumeLoginAccessCode(
 
   const now = Date.now();
   db.prepare(
-    `UPDATE login_access_codes SET status = 'USED', used_by_email = ?, used_at = ? WHERE code = ?`
+    `UPDATE login_access_codes
+       SET status = 'USED', used_by_email = ?, used_at = ?, use_count = COALESCE(use_count, 0) + 1
+     WHERE code = ?`
   ).run(cleanEmail || 'unknown', now, code);
 
   void syncToFirestore();
