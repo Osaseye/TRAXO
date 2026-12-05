@@ -6,6 +6,41 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function getCurrencySymbol(currency?: string | null): string {
+  const code = String(currency || 'USD').trim().toUpperCase()
+  switch (code) {
+    case 'EUR':
+      return '€'
+    case 'GBP':
+      return '£'
+    case 'JPY':
+      return '¥'
+    case 'CHF':
+      return 'CHF '
+    case 'AUD':
+      return 'A$'
+    case 'CAD':
+      return 'C$'
+    case 'NZD':
+      return 'NZ$'
+    case 'NGN':
+      return '₦'
+    case 'USD':
+    default:
+      return '$'
+  }
+}
+
+export function formatAccountCurrency(value: number, currency?: string | null): string {
+  const sym = getCurrencySymbol(currency)
+  const sign = value < 0 ? '-' : ''
+  const abs = Math.abs(Number.isFinite(value) ? value : 0)
+  return `${sign}${sym}${abs.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
+}
+
 export function formatPrice(value: number, decimals?: number, symbol?: string): string {
   let targetDecimals = decimals
   if (targetDecimals === undefined) {

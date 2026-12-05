@@ -27,13 +27,10 @@ import { BrokerIntegrationsSection } from '@/components/settings/BrokerIntegrati
 import { getTradingContext, postTradingContext } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { showToast } from '@/stores/useToastStore'
-import { cn } from '@/lib/utils'
+import { cn, formatAccountCurrency } from '@/lib/utils'
 
-function formatCurrency(value: number) {
-  return `$${value.toLocaleString(undefined, {
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 2,
-  })}`
+function formatCurrency(value: number, currency?: string) {
+  return formatAccountCurrency(value, currency)
 }
 
 const NOTIF_SYMBOL_GROUPS: Array<{ label: string; symbols: ChartSymbol[] }> = [
@@ -701,14 +698,14 @@ export default function Settings() {
                   <div className="rounded-lg bg-[#161619] px-2.5 py-1.5 sm:bg-transparent sm:p-0">
                     <span className="block sm:inline text-[11px] sm:text-[13px] text-[#71717A]">Balance </span>
                     <span className="font-mono tabular-nums text-[#FAFAFA] sm:text-[#A1A1AA]">
-                      {formatCurrency(paperAccount?.balance ?? 0)}
+                      {formatCurrency(paperAccount?.balance ?? 0, paperAccount?.currency)}
                     </span>
                   </div>
                   <span className="hidden sm:inline">·</span>
                   <div className="rounded-lg bg-[#161619] px-2.5 py-1.5 sm:bg-transparent sm:p-0">
                     <span className="block sm:inline text-[11px] sm:text-[13px] text-[#71717A]">Equity </span>
                     <span className="font-mono tabular-nums text-[#FAFAFA] sm:text-[#A1A1AA]">
-                      {formatCurrency(paperAccount?.equity ?? 0)}
+                      {formatCurrency(paperAccount?.equity ?? 0, paperAccount?.currency)}
                     </span>
                   </div>
                   <span className="hidden sm:inline">·</span>
@@ -971,7 +968,7 @@ export default function Settings() {
                         onClick={() => setAccountBalance(Number(paperAccount.balance?.toFixed(2)))}
                         className="text-[#34D399] hover:underline font-medium"
                       >
-                        Sync {formatCurrency(paperAccount.balance)}
+                        Sync {formatCurrency(paperAccount.balance, paperAccount.currency)}
                       </button>
                     </>
                   )}

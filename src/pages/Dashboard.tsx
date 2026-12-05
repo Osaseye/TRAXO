@@ -45,6 +45,7 @@ import { auth } from '@/lib/firebase'
 import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
 import { getCandles, getOlderCandles, type Candle } from '@/lib/marketData'
 import { getMarketRiskContext } from '@/lib/marketRisk'
+import { formatAccountCurrency } from '@/lib/utils'
 import {
   formatEntryTypeBadge,
   formatShortEngineTag,
@@ -1917,7 +1918,7 @@ export default function Dashboard() {
                 liveEquity < liveBalance ? 'text-[#F87171]' : 'text-[#FAFAFA]'
               )}
             >
-              ${liveEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatAccountCurrency(liveEquity, account?.currency)}
             </span>
           </div>
         </div>
@@ -2077,7 +2078,7 @@ export default function Dashboard() {
                 liveEquity < liveBalance ? 'text-[#F87171]' : 'text-[#FAFAFA]'
               )}
             >
-              ${liveEquity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {formatAccountCurrency(liveEquity, account?.currency)}
             </span>
           </div>
 

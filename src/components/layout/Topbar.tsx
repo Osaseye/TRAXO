@@ -11,7 +11,7 @@ import {
 import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
 import { apiFetch } from '@/lib/api'
 import webSocketService from '@/lib/websocket'
-import { cn } from '@/lib/utils'
+import { cn, formatAccountCurrency } from '@/lib/utils'
 
 interface TopbarProps {
   title: string
@@ -23,6 +23,7 @@ interface TopbarPaperBalance {
   balance: number
   equity: number
   startingBalance: number
+  currency: string
 }
 
 interface TopbarAccountPayload {
@@ -31,6 +32,7 @@ interface TopbarAccountPayload {
   balance?: number
   equity?: number
   startingBalance?: number
+  currency?: string
 }
 
 function subscribeWs(callback: () => void) {
@@ -124,6 +126,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
               balance: nextBalance,
               equity: nextEquity,
               startingBalance: nextStarting,
+              currency: typeof data.currency === 'string' && data.currency.trim() ? data.currency.trim().toUpperCase() : 'USD',
             })
           }
         } else {
@@ -175,6 +178,10 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
             balance: nextBalance,
             equity: nextEquity,
             startingBalance: nextStarting,
+            currency:
+              typeof payload.currency === 'string' && payload.currency.trim()
+                ? payload.currency.trim().toUpperCase()
+                : prev?.currency || 'USD',
           }
         })
       },
@@ -282,19 +289,9 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
                   ? 'text-[#F87171]'
                   : 'text-[#E4E4E7]',
               )}
-              title={`Balance: $${paperBalance.balance.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })} · Equity: $${paperBalance.equity.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}`}
+              title={`Balance: ${formatAccountCurrency(paperBalance.balance, paperBalance.currency)} · Equity: ${formatAccountCurrency(paperBalance.equity, paperBalance.currency)} (${paperBalance.currency})`}
             >
-              $
-              {paperBalance.balance.toLocaleString('en-US', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
+              {formatAccountCurrency(paperBalance.balance, paperBalance.currency)}
             </Link>
           )}
 

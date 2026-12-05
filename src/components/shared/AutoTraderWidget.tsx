@@ -12,6 +12,7 @@ import {
   PiX,
 } from 'react-icons/pi';
 import { usePaperBroker } from '@/hooks/usePaperBroker';
+import { formatAccountCurrency } from '@/lib/utils';
 
 export function AutoTraderWidget() {
   const {
@@ -185,10 +186,7 @@ export function AutoTraderWidget() {
             <p className="text-[12px] font-medium text-[#71717A]">Balance</p>
             <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
               {isConnected && typeof account?.balance === 'number'
-                ? `$${account.balance.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`
+                ? formatAccountCurrency(account.balance, account.currency)
                 : '—'}
             </p>
           </div>
@@ -197,10 +195,7 @@ export function AutoTraderWidget() {
             <p className="text-[12px] font-medium text-[#71717A]">Equity</p>
             <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
               {isConnected && typeof account?.equity === 'number'
-                ? `$${account.equity.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`
+                ? formatAccountCurrency(account.equity, account.currency)
                 : '—'}
             </p>
           </div>
@@ -209,10 +204,7 @@ export function AutoTraderWidget() {
             <p className="text-[12px] font-medium text-[#71717A]">Free margin</p>
             <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
               {isConnected && typeof account?.freeMargin === 'number'
-                ? `$${account.freeMargin.toLocaleString('en-US', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}`
+                ? formatAccountCurrency(account.freeMargin, account.currency)
                 : '—'}
             </p>
           </div>
