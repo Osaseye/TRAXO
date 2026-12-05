@@ -46,21 +46,6 @@ export function Loading({
               />
             </div>
 
-            {/* Top-Center Floating Glassmorphic Pill */}
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1, duration: 0.3 }}
-              className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#111113]/90 backdrop-blur-md border border-white/[0.08] shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-              <span className="text-[11px] font-medium tracking-wider uppercase text-[#FAFAFA]">
-                TRAXO TERMINAL
-              </span>
-              <span className="text-white/20">·</span>
-              <span className="text-[11px] text-[#A1A1AA]">INITIALIZING</span>
-            </motion.div>
-
             {/* Subtle Coordinate Grid in Background */}
             <div
               className="absolute inset-0 opacity-[0.10] pointer-events-none"
