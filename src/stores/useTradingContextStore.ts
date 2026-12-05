@@ -35,7 +35,68 @@ export function isValidChartSymbol(value: unknown): value is ChartSymbol {
   return typeof value === 'string' && (VALID_CHART_SYMBOLS as readonly string[]).includes(value)
 }
 
-export type AutoTradeSessionFilter = 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only'
+export type AutoTradeSessionFilter =
+  | 'no_rollover'
+  | 'all'
+  | 'london_ny_clean'
+  | 'london_ny'
+  | 'ny_only'
+  | 'london_only'
+
+export type AccountTierMode = 'auto' | 'micro' | 'standard' | 'prop_funded' | 'cent'
+
+export function resolveClientAccountTier(mode: AccountTierMode, balance: number): {
+  tier: Exclude<AccountTierMode, 'auto'>
+  label: string
+  maxPositions: number
+  maxDailyLossPct: number
+  minLotRiskCapPct: number
+} {
+  const effective: Exclude<AccountTierMode, 'auto'> =
+    mode !== 'auto'
+      ? mode
+      : balance < 1000
+        ? 'micro'
+        : balance < 5000
+          ? 'standard'
+          : 'prop_funded'
+
+  switch (effective) {
+    case 'micro':
+      return {
+        tier: 'micro',
+        label: 'Micro (< $1k)',
+        maxPositions: 4,
+        maxDailyLossPct: 10,
+        minLotRiskCapPct: 5,
+      }
+    case 'cent':
+      return {
+        tier: 'cent',
+        label: 'Exness Cent',
+        maxPositions: 10,
+        maxDailyLossPct: 8,
+        minLotRiskCapPct: 4,
+      }
+    case 'standard':
+      return {
+        tier: 'standard',
+        label: 'Standard ($1k–$5k)',
+        maxPositions: 10,
+        maxDailyLossPct: 8,
+        minLotRiskCapPct: 4,
+      }
+    case 'prop_funded':
+    default:
+      return {
+        tier: 'prop_funded',
+        label: 'Prop / Funded ($5k+)',
+        maxPositions: 25,
+        maxDailyLossPct: 4.5,
+        minLotRiskCapPct: 3,
+      }
+  }
+}
 
 export const DEFAULT_AUTO_TRADE_SYMBOLS: readonly string[] = ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD']
 export const DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES: readonly string[] = [
@@ -45,7 +106,7 @@ export const DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES: readonly string[] = [
   'traxo_barrier_grid',
   'traxo_london_apex',
 ]
-export const DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE = 55
+export const DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE = 50
 
 const VALID_ALLOWED_CATEGORIES = ['forex', 'metals', 'indices'] as const
 
@@ -131,6 +192,7 @@ export interface TradingContextState {
 
   // --- Auto-Trade Guardrails & Execution Rules ---
   autoTradeGuardrailsEnabled: boolean
+  autoTradeAccountTier: AccountTierMode
   autoTradeMinConfidence: number
   autoTradeMidTfMinConfidence: number
   autoTradeMaxPositions: number
@@ -144,6 +206,7 @@ export interface TradingContextState {
   autoTradeNewsFilter: boolean
   autoTradeSpreadCapPips: number
   setAutoTradeGuardrailsEnabled: (v: boolean) => void
+  setAutoTradeAccountTier: (v: AccountTierMode) => void
   setAutoTradeMinConfidence: (v: number) => void
   setAutoTradeMidTfMinConfidence: (v: number) => void
   setAutoTradeMaxPositions: (v: number) => void
@@ -236,28 +299,40 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
   fixedRiskAmount: 50,
   autoSyncBrokerBalance: true,
   riskPerTradePct: 0.5,
-  maxDailyLossPct: 6,
+  maxDailyLossPct: 4.5,
   chartSymbol: 'EURUSD',
   chartTimeframe: '4H',
   journal: [],
 
-  // --- Auto-Trade Defaults & Guardrails ---
+  // --- Auto-Trade Defaults & Guardrails (Noise-Filter + Account-Tier-Aware) ---
   autoTradeGuardrailsEnabled: true,
+  autoTradeAccountTier: 'auto',
   autoTradeMinConfidence: 50,
   autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
-  autoTradeMaxPositions: 12,
-  autoTradeMinRR: 1.5,
-  autoTradeSessionFilter: 'london_ny_clean',
+  autoTradeMaxPositions: 25,
+  autoTradeMinRR: 1.2,
+  autoTradeSessionFilter: 'no_rollover',
   autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
   autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
   autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
-  autoTradeCooldownOnLoss: true,
+  autoTradeCooldownOnLoss: false,
 
   setAutoTradeGuardrailsEnabled: (v) => {
     const enabled = Boolean(v)
     postTradingContext({ autoTradeGuardrailsEnabled: enabled }).catch(() => {})
     set({ autoTradeGuardrailsEnabled: enabled })
   },
+  setAutoTradeAccountTier: (v) =>
+    set((state) => {
+      const profile = resolveClientAccountTier(v, state.accountBalance)
+      const patch = {
+        autoTradeAccountTier: v,
+        autoTradeMaxPositions: profile.maxPositions,
+        maxDailyLossPct: profile.maxDailyLossPct,
+      }
+      postTradingContext(patch).catch(() => {})
+      return patch
+    }),
   setAutoTradeMinConfidence: (v) => {
     const val = Math.max(50, Math.min(95, Number(v) || 60))
     postTradingContext({ autoTradeMinConfidence: val }).catch(() => {})
@@ -330,47 +405,53 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
       postTradingContext({ autoTradeDisabledStrategies: next }).catch(() => {})
       return { autoTradeDisabledStrategies: next }
     }),
-  resetAutoTradeGuardrailsToDefault: () => {
-    const defaults = {
-      autoTradeGuardrailsEnabled: true,
-      autoTradeMinConfidence: 50,
-      autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
-      autoTradeMaxPositions: 12,
-      autoTradeMinRR: 1.5,
-      autoTradeSessionFilter: 'london_ny_clean' as AutoTradeSessionFilter,
-      autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
-      autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
-      autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
-      autoTradeCooldownOnLoss: true,
-      autoTradeCorrelationShield: true,
-      autoTradeNewsFilter: true,
-      autoTradeSpreadCapPips: 3.5,
-    }
-    postTradingContext(defaults).catch(() => {})
-    set(defaults)
-  },
+  resetAutoTradeGuardrailsToDefault: () =>
+    set((state) => {
+      const profile = resolveClientAccountTier('auto', state.accountBalance)
+      const defaults = {
+        autoTradeGuardrailsEnabled: true,
+        autoTradeAccountTier: 'auto' as AccountTierMode,
+        autoTradeMinConfidence: 50,
+        autoTradeMidTfMinConfidence: DEFAULT_AUTO_TRADE_MID_TF_MIN_CONFIDENCE,
+        autoTradeMaxPositions: profile.maxPositions,
+        maxDailyLossPct: profile.maxDailyLossPct,
+        autoTradeMinRR: 1.2,
+        autoTradeSessionFilter: 'no_rollover' as AutoTradeSessionFilter,
+        autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+        autoTradeAllowedSymbols: [...DEFAULT_AUTO_TRADE_SYMBOLS],
+        autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
+        autoTradeCooldownOnLoss: false,
+        autoTradeCorrelationShield: false,
+        autoTradeNewsFilter: true,
+        autoTradeSpreadCapPips: 3.5,
+      }
+      postTradingContext(defaults).catch(() => {})
+      return defaults
+    }),
   applySmallAccountSafePreset: () => {
     const preset = {
       riskMode: 'fixedAmount' as const,
       fixedRiskAmount: 1.5,
       autoTradeGuardrailsEnabled: true,
+      autoTradeAccountTier: 'micro' as AccountTierMode,
       autoTradeMinConfidence: 50,
-      autoTradeMidTfMinConfidence: 55,
+      autoTradeMidTfMinConfidence: 50,
       autoTradeMaxPositions: 4,
-      autoTradeMinRR: 1.5,
-      autoTradeSessionFilter: 'london_ny_clean' as AutoTradeSessionFilter,
+      maxDailyLossPct: 10,
+      autoTradeMinRR: 1.2,
+      autoTradeSessionFilter: 'no_rollover' as AutoTradeSessionFilter,
       autoTradeAllowedCategories: ['forex'],
       autoTradeAllowedSymbols: ['USDJPY', 'EURUSD', 'GBPUSD'],
       autoTradeDisabledStrategies: [...DEFAULT_AUTO_TRADE_DISABLED_STRATEGIES],
-      autoTradeCooldownOnLoss: true,
-      autoTradeCorrelationShield: true,
+      autoTradeCooldownOnLoss: false,
+      autoTradeCorrelationShield: false,
       autoTradeNewsFilter: true,
       autoTradeSpreadCapPips: 3.5,
     }
     postTradingContext(preset).catch(() => {})
     set(preset)
   },
-  autoTradeCorrelationShield: true,
+  autoTradeCorrelationShield: false,
   autoTradeNewsFilter: true,
   autoTradeSpreadCapPips: 3.5,
 
@@ -595,11 +676,15 @@ export const useTradingContextStore = create<TradingContextState>()(persist((set
     autoSyncBrokerBalance: state.autoSyncBrokerBalance,
     maxDailyLossPct: state.maxDailyLossPct,
     autoTradeGuardrailsEnabled: state.autoTradeGuardrailsEnabled,
+    autoTradeAccountTier: state.autoTradeAccountTier,
     autoTradeMinConfidence: state.autoTradeMinConfidence,
+    autoTradeMidTfMinConfidence: state.autoTradeMidTfMinConfidence,
     autoTradeMaxPositions: state.autoTradeMaxPositions,
     autoTradeMinRR: state.autoTradeMinRR,
     autoTradeSessionFilter: state.autoTradeSessionFilter,
     autoTradeAllowedCategories: state.autoTradeAllowedCategories,
+    autoTradeAllowedSymbols: state.autoTradeAllowedSymbols,
+    autoTradeDisabledStrategies: state.autoTradeDisabledStrategies,
     autoTradeCooldownOnLoss: state.autoTradeCooldownOnLoss,
     autoTradeCorrelationShield: state.autoTradeCorrelationShield,
     autoTradeNewsFilter: state.autoTradeNewsFilter,

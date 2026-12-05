@@ -15,7 +15,10 @@ import {
   useOnboardingStore,
 } from '@/stores/useOnboardingStore'
 import {
+  resolveClientAccountTier,
   useTradingContextStore,
+  type AccountTierMode,
+  type AutoTradeSessionFilter,
   type ChartSymbol,
   type ChartTimeframe,
 } from '@/stores/useTradingContextStore'
@@ -166,6 +169,8 @@ export default function Settings() {
   const setMaxDailyLossPct = useTradingContextStore((s) => s.setMaxDailyLossPct)
 
   const autoTradeGuardrailsEnabled = useTradingContextStore((s) => s.autoTradeGuardrailsEnabled)
+  const autoTradeAccountTier = useTradingContextStore((s) => s.autoTradeAccountTier)
+  const setAutoTradeAccountTier = useTradingContextStore((s) => s.setAutoTradeAccountTier)
   const autoTradeMinConfidence = useTradingContextStore((s) => s.autoTradeMinConfidence)
   const setAutoTradeMinConfidence = useTradingContextStore((s) => s.setAutoTradeMinConfidence)
   const autoTradeMidTfMinConfidence = useTradingContextStore((s) => s.autoTradeMidTfMinConfidence)
@@ -277,6 +282,7 @@ export default function Settings() {
           patch.autoTradeSpreadCapPips = ctx.autoTradeSpreadCapPips
         }
         if (
+          ctx.autoTradeSessionFilter === 'no_rollover' ||
           ctx.autoTradeSessionFilter === 'all' ||
           ctx.autoTradeSessionFilter === 'london_ny_clean' ||
           ctx.autoTradeSessionFilter === 'london_ny' ||
@@ -284,6 +290,15 @@ export default function Settings() {
           ctx.autoTradeSessionFilter === 'london_only'
         ) {
           patch.autoTradeSessionFilter = ctx.autoTradeSessionFilter
+        }
+        if (
+          ctx.autoTradeAccountTier === 'auto' ||
+          ctx.autoTradeAccountTier === 'micro' ||
+          ctx.autoTradeAccountTier === 'standard' ||
+          ctx.autoTradeAccountTier === 'prop_funded' ||
+          ctx.autoTradeAccountTier === 'cent'
+        ) {
+          patch.autoTradeAccountTier = ctx.autoTradeAccountTier
         }
         if (Array.isArray(ctx.autoTradeAllowedSymbols)) {
           patch.autoTradeAllowedSymbols = ctx.autoTradeAllowedSymbols.map((s) => String(s).toUpperCase())
@@ -369,6 +384,7 @@ export default function Settings() {
         maxDailyLossPct,
         maxConsecutiveLossCap,
         autoTradeGuardrailsEnabled,
+        autoTradeAccountTier,
         autoTradeMinConfidence,
         autoTradeMidTfMinConfidence,
         autoTradeMinRR,
@@ -1040,6 +1056,37 @@ export default function Settings() {
             )}
 
             <div className={cn('divide-y divide-white/[0.06] transition-opacity', !autoTradeGuardrailsEnabled && 'opacity-45')}>
+            {/* Account-Tier Auto-Awareness Profile */}
+            <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[14px] font-medium text-[#FAFAFA]">
+                    Account Tier Profile
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#34D399]/10 text-[#34D399]">
+                    {autoTradeAccountTier === 'auto'
+                      ? `Auto → ${resolveClientAccountTier('auto', accountBalance).label}`
+                      : resolveClientAccountTier(autoTradeAccountTier, accountBalance).label}
+                  </span>
+                </div>
+                <div className="text-[13px] text-[#71717A]">
+                  Auto-scales max positions, net daily loss cap, and min-lot risk protection ({resolveClientAccountTier(autoTradeAccountTier, accountBalance).minLotRiskCapPct}% max SL per min-lot) to your account size.
+                </div>
+              </div>
+              <select
+                value={autoTradeAccountTier}
+                onChange={(e) => setAutoTradeAccountTier(e.target.value as AccountTierMode)}
+                aria-label="Account Tier Profile"
+                className="w-full sm:w-80 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] text-[#FAFAFA] outline-none focus:border-white/[0.2]"
+              >
+                <option value="auto">Auto-Detect from Balance (Recommended)</option>
+                <option value="micro">Micro (&lt; $1,000) · Max 4 Pos · 5% Min-Lot Cap · -10% D.1</option>
+                <option value="standard">Standard ($1k–$4,999) · Max 10 Pos · 4% Cap · -8% D.1</option>
+                <option value="prop_funded">Prop Firm / Funded ($5k+) · Max 25 Pos · -4.5% D.1</option>
+                <option value="cent">Exness Cent Account · Max 10 Pos · 4% Cap · -8% D.1</option>
+              </select>
+            </div>
+
             {/* Rule D.1 Daily Loss Cap */}
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div className="space-y-0.5">
@@ -1089,7 +1136,7 @@ export default function Settings() {
                   <span className="text-[13px] font-mono text-[#71717A] shrink-0">%</span>
                 </div>
                 <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5">
-                  {[55, 60, 65, 75, 85].map((v) => (
+                  {[50, 55, 60, 70, 80].map((v) => (
                     <button
                       key={v}
                       type="button"
@@ -1115,7 +1162,7 @@ export default function Settings() {
                   5m / 15m Confidence Floor
                 </div>
                 <div className="text-[13px] text-[#71717A]">
-                  Conviction floor for 5m &amp; 15m setups (calibrated to 55% so valid scalps are not choked).
+                  Conviction floor for 5m &amp; 15m setups (default 50% — no artificial choke on high-expectancy intraday scalps).
                 </div>
               </div>
               <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
@@ -1163,7 +1210,7 @@ export default function Settings() {
                   <span className="text-[13px] font-mono text-[#71717A] shrink-0">R</span>
                 </div>
                 <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5">
-                  {[1.5, 1.8, 2.0, 2.5, 3.0].map((v) => (
+                  {[1.2, 1.5, 1.8, 2.0, 2.5].map((v) => (
                     <button
                       key={v}
                       type="button"
@@ -1205,7 +1252,7 @@ export default function Settings() {
                   className="w-full sm:w-24 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] font-mono tabular-nums text-[#FAFAFA] text-right outline-none focus:border-white/[0.2]"
                 />
                 <div className="grid grid-cols-5 sm:flex sm:flex-wrap gap-1.5">
-                  {[1, 3, 5, 10, 15].map((pos) => (
+                  {[4, 10, 15, 25, 50].map((pos) => (
                     <button
                       key={pos}
                       type="button"
@@ -1280,13 +1327,12 @@ export default function Settings() {
               <select
                 value={autoTradeSessionFilter}
                 onChange={(e) =>
-                  setAutoTradeSessionFilter(
-                    e.target.value as 'all' | 'london_ny_clean' | 'london_ny' | 'ny_only' | 'london_only'
-                  )
+                  setAutoTradeSessionFilter(e.target.value as AutoTradeSessionFilter)
                 }
                 aria-label="Session Window"
-                className="w-full sm:w-72 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] text-[#FAFAFA] outline-none focus:border-white/[0.2]"
+                className="w-full sm:w-80 min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] text-[13px] text-[#FAFAFA] outline-none focus:border-white/[0.2]"
               >
+                <option value="no_rollover">24/5 Open · Block Dead Rollover (21–24 UTC) + Holidays</option>
                 <option value="london_ny_clean">Clean Institutional (07–21 UTC · Excl. 15 &amp; 19 NY Chop + Holidays)</option>
                 <option value="london_ny">London + NY (07–20 UTC)</option>
                 <option value="ny_only">New York Only (12–21 UTC)</option>
@@ -1442,7 +1488,7 @@ export default function Settings() {
                     Auto-Trade Strategy Filter
                   </div>
                   <div className="text-[13px] text-[#71717A]">
-                    Consistent drag strategies (Wick Rejection, Macro Vector, Aurum Sweep) are paused by default — click any strategy to toggle ON/OFF.
+                    Consistent drag strategies (Wick Rejection, Macro Vector, Aurum Sweep, Barrier Grid, London Apex) are paused by default — click any strategy to toggle ON/OFF.
                   </div>
                 </div>
               </div>
@@ -1499,7 +1545,7 @@ export default function Settings() {
                     resetAutoTradeGuardrailsToDefault()
                     showToast(
                       'Guardrails Reset to Default',
-                      'Calibrated defaults restored: 50%/55% conf, 1.5R, max 12 pos, core symbols & drag strategies filtered.',
+                      'Noise-Filter + Account-Tier defaults restored: 50%/50% conf, 1.2R, 24/5 (no rollover), core symbols & drag strategies filtered.',
                       'success'
                     )
                   }}
