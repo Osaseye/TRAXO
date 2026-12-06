@@ -1,6 +1,5 @@
-import { useState, useId } from 'react'
+import { memo, useState, useId } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { motion } from 'framer-motion'
 import {
   PiEye,
   PiEyeSlash,
@@ -15,6 +14,37 @@ import { useAuthStore } from '@/stores/useAuthStore'
 import { requestLoginAccessCode } from '@/lib/api'
 import { isAdminEmail } from '@/lib/userSignalScope'
 import { getFirebaseErrorMessage } from '@/lib/utils'
+
+const LoginAmbientBackdrop = memo(function LoginAmbientBackdrop() {
+  return (
+    <div
+      className="fixed inset-0 pointer-events-none overflow-hidden"
+      style={{
+        backgroundImage:
+          'radial-gradient(600px 320px at 50% 22%, rgba(52,211,153,0.08), transparent 70%), radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)',
+        backgroundSize: '100% 100%, 32px 32px',
+      }}
+    >
+      {/* Ambient floating ticker telemetry badges */}
+      <div className="absolute top-8 left-8 hidden md:flex items-center gap-4 text-[11px] font-sans text-[#71717A]">
+        <span className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
+          SYS.ONLINE · 14ms
+        </span>
+        <span className="text-white/10">/</span>
+        <span>EURUSD 1.0842 ▲</span>
+        <span className="text-white/10">/</span>
+        <span>XAUUSD 2742.80 ▼</span>
+      </div>
+
+      <div className="absolute top-8 right-8 hidden md:flex items-center gap-3 text-[11px] font-sans text-[#71717A]">
+        <span>ORCHESTRATOR v4.2</span>
+        <span className="w-1 h-1 rounded-full bg-white/30" />
+        <span className="text-[#34D399]">QUANT ENGINE ACTIVE</span>
+      </div>
+    </div>
+  )
+})
 
 export default function Login() {
   const [showPw, setShowPw] = useState(false)
@@ -85,82 +115,8 @@ export default function Login() {
 
   return (
     <div className="relative min-h-[100dvh] w-full bg-[#09090B] text-[#FAFAFA] flex flex-col justify-between overflow-x-hidden select-none">
-      {/* ── Ambient Background Canvas: Candlestick Wicks & Market Grid ──────── */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        {/* Subtle coordinate dot grid */}
-        <div
-          className="absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.25) 1px, transparent 1px)',
-            backgroundSize: '32px 32px',
-          }}
-        />
-
-        {/* Ambient glow pulses */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[350px] bg-gradient-to-tr from-[#34D399]/10 via-white/[0.03] to-transparent blur-3xl rounded-full" />
-        <div className="absolute bottom-10 left-10 w-96 h-96 bg-white/[0.02] blur-3xl rounded-full" />
-
-        {/* Animated background candlestick wicks & price trajectories */}
-        <svg
-          className="absolute inset-0 w-full h-full opacity-20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {/* Subtle horizontal session bias lines */}
-          <line x1="0" y1="28%" x2="100%" y2="28%" stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
-          <line x1="0" y1="50%" x2="100%" y2="50%" stroke="rgba(52,211,153,0.12)" strokeDasharray="3 8" />
-          <line x1="0" y1="72%" x2="100%" y2="72%" stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
-
-          {/* Floating candlestick wicks */}
-          <g className="animate-pulse" style={{ animationDuration: '6s' }}>
-            {/* Candle 1 */}
-            <line x1="12%" y1="22%" x2="12%" y2="44%" stroke="#34D399" strokeWidth="1" />
-            <rect x="calc(12% - 3px)" y="27%" width="6" height="11%" fill="#34D399" rx="1" opacity="0.6" />
-            {/* Candle 2 */}
-            <line x1="24%" y1="40%" x2="24%" y2="62%" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
-            <rect x="calc(24% - 3px)" y="46%" width="6" height="8%" fill="#27272A" rx="1" />
-            {/* Candle 3 (Displacement wick) */}
-            <line x1="78%" y1="18%" x2="78%" y2="52%" stroke="#34D399" strokeWidth="1" />
-            <rect x="calc(78% - 3px)" y="25%" width="6" height="18%" fill="#34D399" rx="1" opacity="0.4" />
-            {/* Candle 4 */}
-            <line x1="88%" y1="54%" x2="88%" y2="78%" stroke="#F87171" strokeWidth="1" opacity="0.5" />
-            <rect x="calc(88% - 3px)" y="58%" width="6" height="12%" fill="#F87171" rx="1" opacity="0.3" />
-          </g>
-
-          {/* Vector trajectory curve */}
-          <path
-            d="M 50 320 Q 250 290 480 340 T 900 260 T 1400 210"
-            fill="none"
-            stroke="url(#chartGrad)"
-            strokeWidth="1.5"
-            strokeDasharray="6 6"
-          />
-          <defs>
-            <linearGradient id="chartGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="transparent" />
-              <stop offset="50%" stopColor="#34D399" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="transparent" />
-            </linearGradient>
-          </defs>
-        </svg>
-
-        {/* Ambient floating ticker telemetry badges */}
-        <div className="absolute top-8 left-8 hidden md:flex items-center gap-4 text-[11px] font-sans text-[#71717A]">
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-            SYS.ONLINE · 14ms
-          </span>
-          <span className="text-white/10">/</span>
-          <span>EURUSD 1.0842 ▲</span>
-          <span className="text-white/10">/</span>
-          <span>XAUUSD 2742.80 ▼</span>
-        </div>
-
-        <div className="absolute top-8 right-8 hidden md:flex items-center gap-3 text-[11px] font-sans text-[#71717A]">
-          <span>ORCHESTRATOR v4.2</span>
-          <span className="w-1 h-1 rounded-full bg-white/30" />
-          <span className="text-[#34D399]">QUANT ENGINE ACTIVE</span>
-        </div>
-      </div>
+      {/* ── Lightweight GPU-friendly Ambient Background ─────────────────────── */}
+      <LoginAmbientBackdrop />
 
       {/* ── Top Floating Wordmark ───────────────────────────────────────────── */}
       <header className="relative z-10 pt-8 sm:pt-12 px-6 flex justify-center">
@@ -177,12 +133,7 @@ export default function Login() {
 
       {/* ── Center Open-Canvas Terminal: No Boxed Cards ─────────────────────── */}
       <main className="relative z-10 flex-1 flex flex-col justify-center items-center px-6 py-10 w-full max-w-md mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full space-y-7"
-        >
+        <div className="w-full space-y-7">
           {/* Header Typography: Directly on canvas */}
           <div className="text-center space-y-2">
             <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-wider text-[#A1A1AA] uppercase">
@@ -192,30 +143,22 @@ export default function Login() {
               Sign in to your station
             </h1>
             <p className="text-[13px] text-[#71717A]">
-              Connect to institutional signals and direct MT5 trade execution
+              Connect to institutional signals and direct cTrader &amp; Paper execution
             </p>
           </div>
 
           {/* Session timeout notice */}
           {timedOutNotice && !error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="px-3.5 py-2.5 rounded-lg bg-[#FBBF24]/10 border border-[#FBBF24]/25 text-[12px] text-[#FBBF24] text-center"
-            >
+            <div className="px-3.5 py-2.5 rounded-lg bg-[#FBBF24]/10 border border-[#FBBF24]/25 text-[12px] text-[#FBBF24] text-center">
               {timedOutNotice}
-            </motion.div>
+            </div>
           )}
 
           {/* Error notice */}
           {error && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="px-3.5 py-2.5 rounded-lg bg-[#F87171]/10 border border-[#F87171]/20 text-[12px] text-[#F87171] text-center"
-            >
+            <div className="px-3.5 py-2.5 rounded-lg bg-[#F87171]/10 border border-[#F87171]/20 text-[12px] text-[#F87171] text-center">
               {error}
-            </motion.div>
+            </div>
           )}
 
           {/* Open-Canvas Form: borderless fields sitting on the dark canvas */}
@@ -377,7 +320,7 @@ export default function Login() {
               </Link>
             </p>
           </div>
-        </motion.div>
+        </div>
       </main>
 
       {/* ── Footer Telemetry ────────────────────────────────────────────────── */}

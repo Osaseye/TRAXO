@@ -99,7 +99,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         void useNotificationStore.getState().hydrateFromFirestore(fu.uid)
       } catch { /* non-fatal */ }
     } else {
+      const hadUser = get().user !== null || get().isAuthenticated
       set({ user: null, isAuthenticated: false, idToken: null, isLoading: false })
+      if (!hadUser) return
       await bindTradingContextOwner(null)
       try {
         const { useOnboardingStore } = await import('@/stores/useOnboardingStore')

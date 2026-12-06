@@ -26,18 +26,26 @@ import NotFound from '@/components/ui/NotFound'
 import Loading from '@/components/ui/Loading'
 import ProtectedRoute from '@/components/ui/ProtectedRoute'
 import AdminRoute from '@/components/ui/AdminRoute'
-import { AppLayout } from '@/components/layout/AppLayout'
-import { GlobalSignalMonitor } from '@/components/shared/GlobalSignalMonitor'
-import { SessionInactivityGuard } from '@/components/shared/SessionInactivityGuard'
-import { SignalToastStack } from '@/components/shared/SignalToastStack'
+import { useAuthStore } from '@/stores/useAuthStore'
+
+const AppLayout = lazy(() => import('@/components/layout/AppLayout').then((m) => ({ default: m.AppLayout })))
+const GlobalSignalMonitor = lazy(() => import('@/components/shared/GlobalSignalMonitor').then((m) => ({ default: m.GlobalSignalMonitor })))
+const SessionInactivityGuard = lazy(() => import('@/components/shared/SessionInactivityGuard').then((m) => ({ default: m.SessionInactivityGuard })))
+const SignalToastStack = lazy(() => import('@/components/shared/SignalToastStack').then((m) => ({ default: m.SignalToastStack })))
 
 export default function App() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+
   return (
     <ErrorBoundary>
       <ScrollToTop />
-      <GlobalSignalMonitor />
-      <SessionInactivityGuard />
-      <SignalToastStack />
+      {isAuthenticated && (
+        <Suspense fallback={null}>
+          <GlobalSignalMonitor />
+          <SessionInactivityGuard />
+          <SignalToastStack />
+        </Suspense>
+      )}
       <Suspense fallback={<Loading />}>
         <PageTransition>
           <Routes>
