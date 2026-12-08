@@ -1,7 +1,7 @@
 import { auth } from './firebase';
 import { useAuthStore } from '@/stores/useAuthStore';
 
-const DEFAULT_LIVE_API_URL = 'https://traxo-backend-1.onrender.com';
+const DEFAULT_LIVE_API_URL = 'https://traxo-backend-feft.onrender.com';
 
 const ENV_API_URL = ((import.meta.env.VITE_API_URL || import.meta.env.VITE_SERVER_URL) as string | undefined)
   ?.trim()
