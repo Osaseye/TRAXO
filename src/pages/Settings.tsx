@@ -32,7 +32,7 @@ import {
 } from '@/stores/useTradingContextStore'
 import { usePaperBroker } from '@/hooks/usePaperBroker'
 import { BrokerIntegrationsSection } from '@/components/settings/BrokerIntegrationsSection'
-import { getTradingContext, postTradingContext } from '@/lib/api'
+import { getBrokerConnections, getTradingContext, postTradingContext } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { showToast } from '@/stores/useToastStore'
 import { cn, formatAccountCurrency } from '@/lib/utils'
@@ -260,6 +260,7 @@ export default function Settings() {
   const [resettingPaper, setResettingPaper] = useState<boolean>(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsSavedState, setSettingsSavedState] = useState<'idle' | 'saved' | 'error'>('idle')
+  const [connectedBrokerLabel, setConnectedBrokerLabel] = useState<string | null>(null)
 
   const resolveInitialSection = (): SettingsSectionView => {
     const sec = searchParams.get('section')
@@ -297,6 +298,32 @@ export default function Settings() {
       return () => clearTimeout(t)
     }
   }, [])
+
+  useEffect(() => {
+    if (!activeUid) return
+    let active = true
+    getBrokerConnections()
+      .then((res) => {
+        if (!active || !res) return
+        const oauthList = Array.isArray(res.oauth) ? res.oauth : []
+        const activeOAuth = oauthList.find((b: any) => b?.connected)
+        if (activeOAuth) {
+          const envTag = activeOAuth.environment === 'live' ? 'LIVE' : 'DEMO'
+          const shortName = activeOAuth.provider === 'ctrader' ? 'cTrader' : activeOAuth.name || 'Broker'
+          setConnectedBrokerLabel(`${shortName} ${envTag}`)
+        } else if (res.webhook?.enabled && res.webhook?.url) {
+          setConnectedBrokerLabel('Webhook')
+        } else {
+          setConnectedBrokerLabel(null)
+        }
+      })
+      .catch(() => {
+        if (active) setConnectedBrokerLabel(null)
+      })
+    return () => {
+      active = false
+    }
+  }, [activeUid, activeSection])
 
   useEffect(() => {
     if (!activeUid) return
@@ -664,9 +691,13 @@ export default function Settings() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="hidden sm:inline text-[12px] text-[#A1A1AA]">
-                      {paperAccount?.connected ? 'Connected' : 'Manage'}
-                    </span>
+                    {connectedBrokerLabel ? (
+                      <span className="px-2 py-0.5 rounded-full bg-[#34D399]/15 text-[11.5px] font-medium text-[#34D399]">
+                        {connectedBrokerLabel}
+                      </span>
+                    ) : (
+                      <span className="text-[12px] text-[#71717A]">Not connected</span>
+                    )}
                     <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
                   </div>
                 </button>

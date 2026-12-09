@@ -6,6 +6,8 @@ import {
   PiSlidersHorizontal,
 } from 'react-icons/pi';
 import { useStrategyOptimizer } from '@/hooks/useStrategyOptimizer';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { isAdminEmail } from '@/lib/userSignalScope';
 
 export interface AdaptiveFeedbackWidgetProps {
   /** Optional strategy key (kebab-case or snake_case) to scope parameter readout */
@@ -56,6 +58,8 @@ function formatParamValue(val: number): string {
 
 export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetProps = {}) {
   const { status, loading, toggleFeedbackEngine, resetToFactory } = useStrategyOptimizer();
+  const userEmail = useAuthStore((s) => s.user?.email);
+  const isAdmin = isAdminEmail(userEmail);
   const [showAllStrategies, setShowAllStrategies] = useState(false);
 
   const isEnabled = status?.isFeedbackEngineEnabled ?? true;
@@ -143,39 +147,52 @@ export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetPro
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => void resetToFactory()}
-            disabled={loading}
-            title="Restore all optimizer parameters to factory defaults"
-            className="h-9 px-3 rounded-xl bg-[#18181B] border border-white/[0.08] hover:border-white/[0.16] text-[13px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
-          >
-            <PiArrowsClockwise size={14} />
-            Reset to defaults
-          </button>
+          {isAdmin ? (
+            <>
+              <button
+                type="button"
+                onClick={() => void resetToFactory()}
+                disabled={loading}
+                title="Restore all global optimizer parameters to factory defaults"
+                className="h-9 px-3 rounded-xl bg-[#18181B] border border-white/[0.08] hover:border-white/[0.16] text-[13px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                <PiArrowsClockwise size={14} />
+                Reset to defaults
+              </button>
 
-          <button
-            type="button"
-            onClick={() => void toggleFeedbackEngine(!isEnabled)}
-            disabled={loading}
-            className={`h-9 px-3.5 rounded-xl text-[13px] font-medium inline-flex items-center gap-1.5 border transition-colors disabled:opacity-50 ${
-              isEnabled
-                ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25 hover:bg-[#34D399]/15'
-                : 'bg-[#18181B] text-[#A1A1AA] border-white/[0.08] hover:text-[#FAFAFA] hover:border-white/[0.16]'
-            }`}
-          >
-            <PiPower size={14} />
-            {isEnabled ? 'Engine on' : 'Engine off'}
-          </button>
+              <button
+                type="button"
+                onClick={() => void toggleFeedbackEngine(!isEnabled)}
+                disabled={loading}
+                className={`h-9 px-3.5 rounded-xl text-[13px] font-medium inline-flex items-center gap-1.5 border transition-colors disabled:opacity-50 ${
+                  isEnabled
+                    ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25 hover:bg-[#34D399]/15'
+                    : 'bg-[#18181B] text-[#A1A1AA] border-white/[0.08] hover:text-[#FAFAFA] hover:border-white/[0.16]'
+                }`}
+              >
+                <PiPower size={14} />
+                {isEnabled ? 'Engine on' : 'Engine off'}
+              </button>
+            </>
+          ) : (
+            <span className="h-9 px-3 rounded-xl bg-[#18181B] border border-white/[0.07] text-[12px] font-medium text-[#A1A1AA] inline-flex items-center gap-1.5">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  isEnabled ? 'bg-[#34D399]' : 'bg-[#71717A]'
+                }`}
+              />
+              Global · {isEnabled ? 'Active' : 'Paused'}
+            </span>
+          )}
         </div>
       </div>
 
       <div className="p-6 space-y-5">
-        {/* Summary Metrics Row */}
-        <div className="rounded-xl bg-[#161619] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
-          <div className="p-4">
+        {/* Summary Metrics Row (Spacious 2x2 Grid) */}
+        <div className="rounded-xl overflow-hidden border border-white/[0.06] bg-white/[0.06] grid grid-cols-2 gap-px">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Outcomes analyzed</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {totalLosses + totalWins}
               <span className="text-[12px] text-[#71717A] font-normal ml-1.5">
                 ({totalWins}W / {totalLosses}L)
@@ -183,9 +200,9 @@ export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetPro
             </p>
           </div>
 
-          <div className="p-4 !border-t-0">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Calibrated params</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {modifiedCount}
               <span className="text-[12px] text-[#71717A] font-normal ml-1">
                 / {parameterRows.length}
@@ -193,14 +210,14 @@ export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetPro
             </p>
           </div>
 
-          <div className="p-4">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Adjustments logged</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {filteredHistory.length}
             </p>
           </div>
 
-          <div className="p-4">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Calibration scope</p>
             <p className="text-[14px] font-medium text-[#FAFAFA] mt-1 truncate">
               {targetKey && !showAllStrategies

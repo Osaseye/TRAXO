@@ -46,7 +46,7 @@ import {
 } from '@/stores/useAnalysisSignalStore'
 import { useNotificationStore } from '@/stores/useNotificationStore'
 import { useAuthStore } from '@/stores/useAuthStore'
-import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
+import { isAdminEmail, isTimestampVisibleForUser } from '@/lib/userSignalScope'
 import { ONBOARDING_STRATEGIES, useOnboardingStore } from '@/stores/useOnboardingStore'
 import {
   useTradingContextStore,
@@ -2146,32 +2146,38 @@ export default function Notifications() {
                       Loss-feedback engine dynamically tuning score, confidence, SL buffer, and cooldowns.
                     </p>
                   </div>
-                  <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
-                    <button
-                      type="button"
-                      disabled={optimizerLoading || !optimizerStatus}
-                      onClick={() =>
-                        optimizerStatus &&
-                        toggleFeedbackEngine(!optimizerStatus.isFeedbackEngineEnabled)
-                      }
-                      className={`min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-medium transition-colors ${
-                        optimizerStatus?.isFeedbackEngineEnabled
-                          ? 'bg-[#34D399]/10 text-[#34D399]'
-                          : 'bg-[#18181B] text-[#A1A1AA]'
-                      }`}
-                    >
-                      {optimizerStatus?.isFeedbackEngineEnabled ? 'Engine On' : 'Engine Off'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={optimizerLoading || !optimizerStatus}
-                      onClick={resetToFactory}
-                      className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[13px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
-                    >
-                      <PiArrowCounterClockwise className="h-4 w-4 shrink-0" />
-                      <span>Reset Defaults</span>
-                    </button>
-                  </div>
+                  {isAdminEmail(user?.email) ? (
+                    <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">
+                      <button
+                        type="button"
+                        disabled={optimizerLoading || !optimizerStatus}
+                        onClick={() =>
+                          optimizerStatus &&
+                          toggleFeedbackEngine(!optimizerStatus.isFeedbackEngineEnabled)
+                        }
+                        className={`min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-medium transition-colors ${
+                          optimizerStatus?.isFeedbackEngineEnabled
+                            ? 'bg-[#34D399]/10 text-[#34D399]'
+                            : 'bg-[#18181B] text-[#A1A1AA]'
+                        }`}
+                      >
+                        {optimizerStatus?.isFeedbackEngineEnabled ? 'Engine On' : 'Engine Off'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={optimizerLoading || !optimizerStatus}
+                        onClick={resetToFactory}
+                        className="min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[13px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
+                      >
+                        <PiArrowCounterClockwise className="h-4 w-4 shrink-0" />
+                        <span>Reset Defaults</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="self-start sm:self-center px-3 py-1.5 rounded-xl bg-[#18181B] border border-white/[0.07] text-[12px] font-medium text-[#A1A1AA]">
+                      Global · {optimizerStatus?.isFeedbackEngineEnabled ? 'Active' : 'Paused'}
+                    </span>
+                  )}
                 </div>
 
                 {optimizerStatus ? (
