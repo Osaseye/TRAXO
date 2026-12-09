@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { sendPasswordResetEmail } from 'firebase/auth'
 import {
+  PiArrowLeft,
   PiCalendarBlank,
+  PiCaretRight,
   PiCheck,
   PiCheckCircle,
   PiCopy,
@@ -11,7 +13,10 @@ import {
   PiKey,
   PiMapPin,
   PiGauge,
+  PiShieldCheck,
   PiSignOut,
+  PiSlidersHorizontal,
+  PiUser,
   PiWarningCircle,
 } from 'react-icons/pi'
 import { auth } from '@/lib/firebase'
@@ -59,14 +64,25 @@ const MARKET_INSTRUMENTS: Array<{ id: Instrument; label: string }> = [
   { id: 'futures', label: 'Futures (MNQ)' },
 ]
 
-type ProfileSectionTab = 'all' | 'identity' | 'terminal' | 'security'
+type ProfileSectionView = 'hub' | 'identity' | 'terminal' | 'security'
 
-const PROFILE_MOBILE_TABS: Array<{ id: ProfileSectionTab; label: string }> = [
-  { id: 'all', label: 'All' },
-  { id: 'identity', label: 'Identity' },
-  { id: 'terminal', label: 'Terminal Defaults' },
-  { id: 'security', label: 'Security' },
-]
+const PROFILE_SUBPAGE_META: Record<
+  Exclude<ProfileSectionView, 'hub'>,
+  { title: string; subtitle: string }
+> = {
+  identity: {
+    title: 'Personal Details',
+    subtitle: 'Update your display name, full name, country, and trader bio.',
+  },
+  terminal: {
+    title: 'Terminal & Chart Defaults',
+    subtitle: 'Set your default symbol, timeframe, experience tier, and preferred markets.',
+  },
+  security: {
+    title: 'Security & Access',
+    subtitle: 'Manage two-factor protection, password reset, and active session controls.',
+  },
+}
 
 function formatCurrency(value: number) {
   return `$${value.toLocaleString(undefined, {
@@ -128,7 +144,7 @@ export default function Profile() {
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [copiedUid, setCopiedUid] = useState(false)
-  const [mobileTab, setMobileTab] = useState<ProfileSectionTab>('all')
+  const [activeView, setActiveView] = useState<ProfileSectionView>('hub')
   const [resetState, setResetState] = useState<{
     status: 'idle' | 'sending' | 'sent' | 'error'
     message?: string
@@ -248,25 +264,42 @@ export default function Profile() {
     }
   }
 
-  const showSection = (section: Exclude<ProfileSectionTab, 'all'>) =>
-    mobileTab === 'all' || mobileTab === section
-
   return (
     <div className="min-h-full bg-[#09090B] text-[#FAFAFA] font-sans overflow-x-hidden">
-      <div className="max-w-4xl mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
-        {/* Page Header */}
-        <div className="space-y-1.5">
-          <p className="text-[12px] font-medium text-[#71717A]">Operator Profile</p>
-          <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight break-words">
-            {displayName}
-          </h1>
-          <p className="text-[13.5px] sm:text-[14px] text-[#A1A1AA]">
-            Personal operator identity, default chart configuration, and session security controls.
-          </p>
-        </div>
+      <div className="max-w-3xl mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-6">
+        {/* Page Header: Hub vs Focused Sub-Page */}
+        {activeView === 'hub' ? (
+          <div className="space-y-1">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+              Profile
+            </h1>
+            <p className="text-[13.5px] text-[#8E8E93]">
+              Your account identity, default chart preferences, and security settings.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setActiveView('hub')}
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors py-1"
+            >
+              <PiArrowLeft className="h-4 w-4" />
+              <span>Profile</span>
+            </button>
+            <div className="space-y-1">
+              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+                {PROFILE_SUBPAGE_META[activeView].title}
+              </h1>
+              <p className="text-[13.5px] text-[#8E8E93]">
+                {PROFILE_SUBPAGE_META[activeView].subtitle}
+              </p>
+            </div>
+          </div>
+        )}
 
-        {/* Operator Identity & Telemetry Card */}
-        <section className="rounded-2xl bg-[#111113] border border-white/[0.07] overflow-hidden">
+        {/* Operator Identity & Telemetry Card (Hub Only) */}
+        <section className={cn('rounded-2xl bg-[#111113] border border-white/[0.07] overflow-hidden', activeView !== 'hub' && 'hidden')}>
           <div className="p-4 sm:p-6 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
             <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
               <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#161619] flex items-center justify-center text-[16px] sm:text-[17px] font-semibold text-[#FAFAFA] shrink-0 font-mono">
@@ -407,38 +440,101 @@ export default function Profile() {
           </div>
         </section>
 
-        {/* Mobile Horizontally Scrollable Section Pill Tabs */}
-        <div className="md:hidden -mx-4 px-4 overflow-x-auto pb-1">
-          <div
-            role="tablist"
-            aria-label="Profile sections"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#111113] border border-white/[0.07] p-1"
-          >
-            {PROFILE_MOBILE_TABS.map((tab) => {
-              const active = mobileTab === tab.id
-              return (
+        {/* HUB NAVIGATION LIST */}
+        {activeView === 'hub' && (
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+                Account
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
                 <button
-                  key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setMobileTab(tab.id)}
-                  className={cn(
-                    'min-h-[44px] px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors',
-                    active
-                      ? 'bg-[#FAFAFA] text-[#09090B]'
-                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]',
-                  )}
+                  onClick={() => setActiveView('identity')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
-                  {tab.label}
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiUser className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">Personal Details</div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Display name, full name, country &amp; trader bio
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
                 </button>
-              )
-            })}
-          </div>
-        </div>
 
-        {/* 1. Operator Identity (Linear Preference List) */}
-        <section className={cn('space-y-3', !showSection('identity') && 'hidden md:block')}>
+                <button
+                  type="button"
+                  onClick={() => setActiveView('terminal')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiGauge className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Terminal &amp; Chart Defaults
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Default pair ({chartSymbol} · {chartTimeframe}) &amp; markets
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('security')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
+                      <PiShieldCheck className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Security &amp; Password
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Two-factor auth, password reset &amp; sign out
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+
+                <Link
+                  to="/settings"
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiSlidersHorizontal className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Trading &amp; Broker Settings
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        cTrader connection, risk guardrails &amp; strategy engines
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 1. Operator Identity (Dedicated Sub-Page) */}
+        <section className={cn('space-y-3', activeView !== 'identity' && 'hidden')}>
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -573,7 +669,7 @@ export default function Profile() {
         </section>
 
         {/* 2. Terminal Defaults */}
-        <section className={cn('space-y-3', !showSection('terminal') && 'hidden md:block')}>
+        <section className={cn('space-y-3', activeView !== 'terminal' && 'hidden')}>
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -733,7 +829,7 @@ export default function Profile() {
         </section>
 
         {/* 3. Security & Session */}
-        <section className={cn('space-y-3', !showSection('security') && 'hidden md:block')}>
+        <section className={cn('space-y-3', activeView !== 'security' && 'hidden')}>
           <div>
             <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
               Security &amp; Session

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  PiArrowLeft,
   PiArrowsClockwise,
   PiArrowUpRight,
+  PiCaretRight,
   PiCpu,
-  PiDatabase,
   PiHardDrives,
+  PiKey,
   PiPlay,
   PiGauge,
   PiShieldCheck,
@@ -41,7 +43,10 @@ interface HealthResponse {
   }
 }
 
+type AdminSectionView = 'hub' | 'codes' | 'health' | 'constants'
+
 export default function AdminPanel() {
+  const [activeView, setActiveView] = useState<AdminSectionView>('hub')
   const user = useAuthStore((s) => s.user)
   const journal = useTradingContextStore((s) => s.journal)
   const activeStrategies = useOnboardingStore((s) => s.selectedStrategyIds)
@@ -167,51 +172,65 @@ export default function AdminPanel() {
 
   return (
     <div className="min-h-full bg-[#09090B] text-[#FAFAFA] font-sans overflow-x-hidden">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-[12px] font-medium text-[#71717A]">System Diagnostics</p>
-            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
-              Operator Admin Desk
-            </h1>
-            <p className="text-[13.5px] sm:text-[14px] text-[#A1A1AA]">
-              Live runtime telemetry, engine thresholds, and unified console shortcuts.
-            </p>
-          </div>
+      <div className="max-w-4xl mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-6">
+        {/* Header: Hub vs Focused Sub-Page */}
+        {activeView === 'hub' ? (
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div className="space-y-1">
+              <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+                Admin Station
+              </h1>
+              <p className="text-[13.5px] text-[#8E8E93]">
+                Access codes, system health, and scanner operations.
+              </p>
+            </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={handleManualScan}
-              disabled={triggerBusy}
-              className="col-span-2 sm:col-span-1 sm:order-2 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] disabled:opacity-50 text-[13px] font-medium transition-colors"
-            >
-              <PiPlay className="h-4 w-4 shrink-0" />
-              <span>{triggerBusy ? 'Triggering...' : 'Manual Scan'}</span>
-            </button>
-            <Link
-              to="/notifications?tab=telemetry"
-              className="sm:order-1 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] transition-colors"
-            >
-              <PiCpu className="h-4 w-4 text-[#A1A1AA] shrink-0" />
-              <span className="truncate">Signals &amp; Ops</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                void fetchSystemDiagnostics()
-                void refreshAccount()
-                void refreshOptimizer()
-              }}
-              disabled={loading}
-              className="sm:order-3 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] transition-colors"
-            >
-              <PiArrowsClockwise className={`h-4 w-4 text-[#A1A1AA] shrink-0 ${loading ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleManualScan}
+                disabled={triggerBusy}
+                className="flex-1 sm:flex-none min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] disabled:opacity-50 text-[13px] font-semibold transition-colors"
+              >
+                <PiPlay className="h-4 w-4 shrink-0" />
+                <span>{triggerBusy ? 'Scanning...' : 'Run Scan'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void fetchSystemDiagnostics()
+                  void refreshAccount()
+                  void refreshOptimizer()
+                }}
+                disabled={loading}
+                className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] transition-colors"
+              >
+                <PiArrowsClockwise className={`h-4 w-4 text-[#A1A1AA] shrink-0 ${loading ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setActiveView('hub')}
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors py-1"
+            >
+              <PiArrowLeft className="h-4 w-4" />
+              <span>Admin Station</span>
+            </button>
+            <div className="space-y-1">
+              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+                {activeView === 'codes'
+                  ? 'Access Codes & Lifetime Keys'
+                  : activeView === 'health'
+                    ? 'System & Environment Health'
+                    : 'Algorithm Constants & Telemetry'}
+              </h1>
+            </div>
+          </div>
+        )}
 
         {triggerMessage && (
           <div className="px-4 py-3 rounded-2xl bg-[#111113] border border-white/[0.07] text-[13px] text-[#A1A1AA]">
@@ -219,103 +238,202 @@ export default function AdminPanel() {
           </div>
         )}
 
-        {/* Operator Identity Strip */}
-        <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-            <div className="h-11 w-11 rounded-xl bg-[#161619] flex items-center justify-center shrink-0">
-              <PiShieldCheck className="h-5 w-5 text-[#34D399]" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[12px] font-medium text-[#71717A]">Authorized Operator Session</div>
-              <div className="text-[15px] font-medium text-[#FAFAFA] mt-0.5 truncate">
-                {user?.displayName || 'Traxo Operator'}
+        {/* HUB VIEW */}
+        {activeView === 'hub' && (
+          <div className="space-y-6">
+            {/* Operator Identity Strip */}
+            <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="h-11 w-11 rounded-xl bg-[#34D399]/12 flex items-center justify-center shrink-0">
+                  <PiShieldCheck className="h-5 w-5 text-[#34D399]" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold text-[#FAFAFA] truncate">
+                    {user?.displayName || 'Traxo Admin'}
+                  </div>
+                  <div className="text-[12.5px] text-[#8E8E93] truncate">
+                    {user?.email || 'Admin Session'} · {activeStrategies.length} strategies active
+                  </div>
+                </div>
               </div>
-              <div className="text-[12.5px] font-normal text-[#71717A] break-all sm:break-normal mt-0.5">
-                {user?.email || 'No email'} ·{' '}
-                <span className="font-mono tabular-nums">{user?.id?.slice(0, 10) || '—'}</span>
+              <span className="self-start sm:self-center px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] text-[12px] font-medium shrink-0">
+                {health?.status === 'ok' ? 'Engine Online' : 'Checking...'}
+              </span>
+            </section>
+
+            {/* Quick Summary KPI Row */}
+            <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+                <div className="text-[12px] text-[#8E8E93]">TwelveData Pool</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
+                  {health?.twelvedata?.availableKeys ?? '—'} keys
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+                <div className="text-[12px] text-[#8E8E93]">Journal Win / Loss</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums">
+                  <span className="text-[#34D399]">{journalStats.wins}W</span>
+                  <span className="text-[#52525B] mx-1">/</span>
+                  <span className="text-[#F87171]">{journalStats.losses}L</span>
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+                <div className="text-[12px] text-[#8E8E93]">Taken Net P&amp;L</div>
+                <div
+                  className={`text-[20px] font-mono font-semibold tabular-nums ${
+                    journalStats.netUsd > 0
+                      ? 'text-[#34D399]'
+                      : journalStats.netUsd < 0
+                        ? 'text-[#F87171]'
+                        : 'text-[#FAFAFA]'
+                  }`}
+                >
+                  {journalStats.netUsd >= 0 ? '+' : '-'}${Math.abs(journalStats.netUsd).toFixed(2)}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+                <div className="text-[12px] text-[#8E8E93]">Feedback Engine</div>
+                <div
+                  className={`text-[17px] font-semibold mt-0.5 ${
+                    optimizerStatus?.isFeedbackEngineEnabled ? 'text-[#34D399]' : 'text-[#A1A1AA]'
+                  }`}
+                >
+                  {optimizerStatus
+                    ? optimizerStatus.isFeedbackEngineEnabled
+                      ? 'Active'
+                      : 'Paused'
+                    : '—'}
+                </div>
+              </div>
+            </section>
+
+            {/* Grouped Admin Navigation Rows */}
+            <div className="space-y-2">
+              <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+                Administration
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('codes')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
+                      <PiKey className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Access Codes &amp; Lifetime Keys
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Create 5-digit invites, email-bound lifetime keys &amp; revoke access
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('health')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiHardDrives className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        System &amp; Environment Health
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Express API, Redis cache, Firebase &amp; scanner heartbeat
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveView('constants')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiSlidersHorizontal className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Algorithm Constants
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Read-only scoring, SL buffer, slippage &amp; R:R baseline
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Links */}
+            <div className="space-y-2">
+              <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+                Operations Shortcuts
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+                {[
+                  {
+                    to: '/admin/signals',
+                    title: 'Signals & Rejects Archive',
+                    desc: 'Live & historical setups + Redis rejections',
+                    icon: PiGauge,
+                  },
+                  {
+                    to: '/notifications?tab=telemetry',
+                    title: 'Signals & System Status',
+                    desc: 'Real-time signal ledger & scanner diagnostics',
+                    icon: PiCpu,
+                  },
+                  {
+                    to: '/settings',
+                    title: 'Settings & Broker Connections',
+                    desc: 'Configure guardrails, brokers & active engines',
+                    icon: PiTerminalWindow,
+                  },
+                ].map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <Link
+                      key={item.to}
+                      to={item.to}
+                      className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#A1A1AA] group-hover:text-[#FAFAFA] flex items-center justify-center shrink-0">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[14.5px] font-medium text-[#FAFAFA]">{item.title}</div>
+                          <div className="text-[12.5px] text-[#8E8E93] truncate">{item.desc}</div>
+                        </div>
+                      </div>
+                      <PiArrowUpRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                    </Link>
+                  )
+                })}
               </div>
             </div>
           </div>
-          <div className="flex items-center justify-between sm:justify-end gap-2.5 text-[13px] text-[#A1A1AA] pt-3 sm:pt-0 border-t sm:border-t-0 border-white/[0.06] shrink-0">
-            <span>Active Strategies</span>
-            <span className="px-3 py-1 rounded-full bg-[#161619] text-[#FAFAFA] font-mono tabular-nums font-medium">
-              {activeStrategies.length}
-            </span>
-          </div>
-        </section>
+        )}
 
-        {/* Admin 5-Digit Login Access Code Gate */}
-        <AccessCodeManagerPanel />
+        {/* SUB-PAGE: ACCESS CODES */}
+        {activeView === 'codes' && <AccessCodeManagerPanel />}
 
-        {/* Unboxed 5-Metric Summary Strip */}
-        <section className="rounded-2xl bg-[#111113] border border-white/[0.07] grid grid-cols-2 lg:grid-cols-5">
-          <div className="p-4 sm:p-5 space-y-1 border-r border-b lg:border-b-0 border-white/[0.06]">
-            <div className="text-[12px] text-[#71717A]">Journal Entries</div>
-            <div className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
-              {journalStats.total}
-            </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#71717A]">
-              {journalStats.taken} taken · {journalStats.pending} pending
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1 border-b lg:border-b-0 lg:border-r border-white/[0.06]">
-            <div className="text-[12px] text-[#71717A]">Win / Loss</div>
-            <div className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums">
-              <span className="text-[#34D399]">{journalStats.wins}W</span>
-              <span className="text-[#71717A] mx-1">/</span>
-              <span className="text-[#F87171]">{journalStats.losses}L</span>
-            </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#71717A]">
-              {journalStats.breakeven} breakeven
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1 border-r border-b lg:border-b-0 border-white/[0.06]">
-            <div className="text-[12px] text-[#71717A]">Taken Net P&amp;L</div>
-            <div
-              className={`text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums ${
-                journalStats.netUsd > 0
-                  ? 'text-[#34D399]'
-                  : journalStats.netUsd < 0
-                    ? 'text-[#F87171]'
-                    : 'text-[#FAFAFA]'
-              }`}
-            >
-              {journalStats.netUsd >= 0 ? '+' : '-'}${Math.abs(journalStats.netUsd).toFixed(2)}
-            </div>
-            <div className="text-[12px] text-[#71717A]">Recorded risk P&amp;L</div>
-          </div>
-
-          <div className="p-4 sm:p-5 space-y-1 border-b lg:border-b-0 lg:border-r border-white/[0.06]">
-            <div className="text-[12px] text-[#71717A]">TwelveData Keys</div>
-            <div className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
-              {health?.twelvedata?.availableKeys ?? '—'}
-            </div>
-            <div className="text-[12px] text-[#71717A]">Active key pool</div>
-          </div>
-
-          <div className="col-span-2 lg:col-span-1 p-4 sm:p-5 space-y-1">
-            <div className="text-[12px] text-[#71717A]">Feedback Engine</div>
-            <div
-              className={`text-[18px] font-semibold mt-0.5 ${
-                optimizerStatus?.isFeedbackEngineEnabled ? 'text-[#34D399]' : 'text-[#A1A1AA]'
-              }`}
-            >
-              {optimizerStatus
-                ? optimizerStatus.isFeedbackEngineEnabled
-                  ? 'Active'
-                  : 'Paused'
-                : '—'}
-            </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#71717A]">
-              {optimizerStatus?.totalLossesAnalyzed ?? 0} losses analyzed
-            </div>
-          </div>
-        </section>
-
-        {/* Runtime Matrix + Algorithm Constants */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6">
+        {/* SUB-PAGE: SYSTEM HEALTH */}
+        {activeView === 'health' && (
           <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <div className="flex items-center gap-2.5">
@@ -360,7 +478,10 @@ export default function AdminPanel() {
               Scanner status: {scannerStatus?.message || '—'}
             </div>
           </section>
+        )}
 
+        {/* SUB-PAGE: ALGORITHM CONSTANTS */}
+        {activeView === 'constants' && (
           <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-6 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -417,53 +538,7 @@ export default function AdminPanel() {
               </div>
             </div>
           </section>
-        </div>
-
-        {/* Quick Route Matrix */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          {[
-            {
-              to: '/admin/signals',
-              title: 'Signals & Rejects Archive',
-              desc: 'Direct table view of live/historical setups & Redis rejections.',
-              icon: PiGauge,
-            },
-            {
-              to: '/notifications?tab=rejections',
-              title: 'Scanner Rejections Tab',
-              desc: 'Guardrail rejections sorted by symbol, rule, and spread.',
-              icon: PiDatabase,
-            },
-            {
-              to: '/dashboard',
-              title: 'Live Trading Terminal',
-              desc: 'Return to real-time execution desk and price action chart.',
-              icon: PiTerminalWindow,
-            },
-            {
-              to: '/settings',
-              title: 'Risk & MT5 Guardrails',
-              desc: 'Configure risk %, daily loss cap, session filter & MetaApi.',
-              icon: PiSlidersHorizontal,
-            },
-          ].map((card) => {
-            const Icon = card.icon
-            return (
-              <Link
-                key={card.to}
-                to={card.to}
-                className="group rounded-2xl bg-[#111113] border border-white/[0.07] hover:border-white/[0.16] p-4 sm:p-5 space-y-2 transition-colors"
-              >
-                <div className="flex items-center justify-between">
-                  <Icon className="h-5 w-5 text-[#A1A1AA] group-hover:text-[#FAFAFA]" />
-                  <PiArrowUpRight className="h-4 w-4 text-[#71717A] group-hover:text-[#FAFAFA]" />
-                </div>
-                <div className="text-[14px] font-medium text-[#FAFAFA]">{card.title}</div>
-                <p className="text-[13px] text-[#71717A]">{card.desc}</p>
-              </Link>
-            )
-          })}
-        </div>
+        )}
       </div>
     </div>
   )

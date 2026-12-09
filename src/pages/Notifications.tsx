@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   PiArrowCounterClockwise,
@@ -16,7 +16,6 @@ import {
   PiLightning,
   PiMagnifyingGlass,
   PiPlay,
-  PiPower,
   PiGauge,
   PiShieldCheck,
   PiSlidersHorizontal,
@@ -48,7 +47,6 @@ import {
 import { useNotificationStore } from '@/stores/useNotificationStore'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
-import { showToast } from '@/stores/useToastStore'
 import { ONBOARDING_STRATEGIES, useOnboardingStore } from '@/stores/useOnboardingStore'
 import {
   useTradingContextStore,
@@ -410,14 +408,10 @@ export default function Notifications() {
   const setChartTimeframe = useTradingContextStore((s) => s.setChartTimeframe)
   const fixedRiskAmount = useTradingContextStore((s) => s.fixedRiskAmount)
   const autoTradeGuardrailsEnabled = useTradingContextStore((s) => s.autoTradeGuardrailsEnabled)
-  const setAutoTradeGuardrailsEnabled = useTradingContextStore((s) => s.setAutoTradeGuardrailsEnabled)
   const activeStrategies = useOnboardingStore((s) => s.selectedStrategyIds)
 
   const {
     account: mt5Account,
-    positions: mt5Positions,
-    paperTrades,
-    paperSummary,
     autoTradeEnabled,
     loading: mt5Loading,
     toggleAutoTrade,
@@ -1076,23 +1070,19 @@ export default function Notifications() {
   const isHealthOk = healthData?.status === 'ok'
   const tdKeys = healthData?.twelvedata?.keys ?? []
   const tdAvailable = healthData?.twelvedata?.availableKeys ?? 0
-  const pendingOrdersCount =
-    paperSummary?.pendingCount ?? paperTrades.filter((t) => t.status === 'PENDING').length
-  const liveBrokerBalance = mt5Account?.balance ?? paperSummary?.account.balance ?? 10000
 
   return (
     <div className="min-h-full bg-[#09090B] text-[#FAFAFA] font-sans overflow-x-hidden">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+        {/* Clean Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="space-y-1.5">
-            <p className="text-[12px] font-medium text-[#71717A]">Signals &amp; Ops</p>
-            <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
-                Signal Ledger &amp; Engine Ops
+                Signals &amp; Activity
               </h1>
               <span
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#161619] text-[12px] text-[#A1A1AA]"
+                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#141417] border border-white/[0.06] text-[12px] text-[#A1A1AA]"
                 title={
                   effectiveLastAt
                     ? `Last scan: ${formatDateTime(normalizeTimestampMs(effectiveLastAt))}`
@@ -1103,82 +1093,35 @@ export default function Notifications() {
                 <span>
                   {effectiveRunning
                     ? `Scanning ${effectiveCurrent || '...'}`
-                    : 'Scanner Active · 1m Auto'}
+                    : 'Live · Scans every 1m'}
                 </span>
               </span>
               {unreadCount > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[12px] font-mono tabular-nums text-[#FAFAFA]">
-                  {unreadCount} unread
+                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[12px] font-mono tabular-nums text-[#34D399]">
+                  {unreadCount} new
                 </span>
               )}
             </div>
-            <p className="text-[13.5px] sm:text-[14px] text-[#A1A1AA]">
-              Setup ledger, guardrail rejections, and real-time scanner infrastructure health.
+            <p className="text-[13.5px] sm:text-[14px] text-[#8E8E93]">
+              Every trade setup detected by TRAXO, why setups were filtered, and live scanner status.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:justify-end">
-            <button
-              type="button"
-              onClick={() => void toggleAutoTrade(!autoTradeEnabled)}
-              disabled={mt5Loading}
-              className={`min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-colors disabled:opacity-50 ${
-                autoTradeEnabled
-                  ? 'bg-[#34D399]/15 text-[#34D399] hover:bg-[#34D399]/20'
-                  : 'bg-[#F87171]/15 text-[#F87171] hover:bg-[#F87171]/20'
-              }`}
-            >
-              <PiPower className="h-4 w-4 shrink-0" />
-              <span>Auto-Trade: {autoTradeEnabled ? 'ON' : 'OFF'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                const next = !autoTradeGuardrailsEnabled
-                setAutoTradeGuardrailsEnabled(next)
-                showToast(
-                  next ? 'Execution Guardrails ON' : 'Raw Signal Mode ON',
-                  next
-                    ? 'All 9 execution guardrails re-enabled.'
-                    : 'All 9 guardrails disabled — trading every incoming signal.',
-                  next ? 'info' : 'success'
-                )
-              }}
-              className={`min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[12.5px] font-medium transition-colors ${
-                !autoTradeGuardrailsEnabled
-                  ? 'bg-[#FBBF24]/15 text-[#FBBF24] hover:bg-[#FBBF24]/25'
-                  : 'bg-[#18181B] border border-white/[0.07] text-[#A1A1AA] hover:text-[#FAFAFA]'
-              }`}
-            >
-              <PiShieldCheck className="h-4 w-4 shrink-0" />
-              <span>
-                {!autoTradeGuardrailsEnabled ? 'Raw Mode: ON (All Signals)' : 'Guardrails: ON'}
-              </span>
-            </button>
-
-            <Link
-              to="/settings"
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[12.5px] font-mono font-medium text-[#FAFAFA] transition-colors"
-            >
-              <PiSlidersHorizontal className="h-4 w-4 text-[#A1A1AA] shrink-0" />
-              <span>Risk ${fixedRiskAmount || 50}</span>
-            </Link>
-
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handleTriggerManualScan}
               disabled={manualScanBusy}
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] disabled:opacity-50 text-[13px] font-medium transition-colors"
+              className="flex-1 sm:flex-none min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] hover:bg-[#E4E4E7] disabled:opacity-50 text-[13px] font-semibold transition-colors"
             >
               <PiPlay className="h-4 w-4 shrink-0" />
-              <span className="truncate">{manualScanBusy ? 'Triggering...' : 'Run Manual Scan'}</span>
+              <span>{manualScanBusy ? 'Scanning...' : 'Scan Now'}</span>
             </button>
             <button
               type="button"
               onClick={handleRefreshAll}
               disabled={ledgerLoading || rejectionsLoading || telemetryLoading}
-              className="min-h-[40px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] disabled:opacity-50 transition-colors"
+              className="min-h-[42px] sm:min-h-0 inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-[#18181B] border border-white/[0.07] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] disabled:opacity-50 transition-colors"
             >
               <PiArrowsClockwise
                 className={`h-4 w-4 text-[#A1A1AA] shrink-0 ${
@@ -1209,108 +1152,85 @@ export default function Notifications() {
           </div>
         )}
 
-        {/* Unboxed Summary Strip */}
-        <section className="rounded-2xl bg-[#111113] border border-white/[0.07] grid grid-cols-2 lg:grid-cols-4">
-          <div className="p-4 sm:p-5 space-y-1 border-r border-b lg:border-b-0 border-white/[0.06]">
-            <div className="flex items-center justify-between text-[12px] text-[#71717A]">
-              <span>Signal Ledger</span>
-              <PiBell className="h-4 w-4 shrink-0" />
-            </div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
+        {/* Plain-English Summary Strip */}
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+            <div className="text-[12px] text-[#8E8E93]">Total Signals</div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
                 {ledgerSummary.total}
               </span>
-              <span className="text-[12px] font-mono tabular-nums text-[#A1A1AA]">
-                {ledgerSummary.live} live
+              <span className="text-[12px] font-medium text-[#34D399]">
+                {ledgerSummary.live} active
               </span>
-            </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#71717A]">
-              {unreadCount} unread alerts
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1 border-b lg:border-b-0 lg:border-r border-white/[0.06]">
-            <div className="flex items-center justify-between text-[12px] text-[#71717A]">
-              <span>Resolved Win Rate</span>
-              <PiGauge className="h-4 w-4 shrink-0" />
-            </div>
-            <div className="flex items-baseline gap-2 flex-wrap">
+          <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+            <div className="text-[12px] text-[#8E8E93]">Signal Win Rate</div>
+            <div className="flex items-baseline gap-2">
               <span
-                className={`text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums ${
+                className={`text-[22px] font-mono font-semibold tabular-nums ${
                   ledgerSummary.winRate >= 50 ? 'text-[#34D399]' : 'text-[#FAFAFA]'
                 }`}
               >
                 {ledgerSummary.winRate}%
               </span>
               <span className="text-[12px] font-mono tabular-nums text-[#71717A]">
-                <span className="text-[#34D399]">{ledgerSummary.win}W</span> /{' '}
-                <span className="text-[#F87171]">{ledgerSummary.loss}L</span>
+                {ledgerSummary.win}W · {ledgerSummary.loss}L
               </span>
-            </div>
-            <div className="text-[12px] font-mono tabular-nums text-[#71717A]">
-              {ledgerSummary.expired} expired
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1 border-r border-white/[0.06]">
-            <div className="flex items-center justify-between text-[12px] text-[#71717A]">
-              <span>Scanner Rejections</span>
-              <PiShieldCheck className="h-4 w-4 shrink-0" />
-            </div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="text-[20px] sm:text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
+          <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+            <div className="text-[12px] text-[#8E8E93]">Filtered Out</div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-[22px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
                 {rejections.length}
               </span>
-              <span className="text-[12px] text-[#71717A]">buffered</span>
-            </div>
-            <div className="text-[12px] text-[#71717A] truncate" title={topRejectionReason}>
-              Top: {topRejectionReason}
+              <span className="text-[12px] text-[#71717A] truncate" title={topRejectionReason}>
+                {rejections.length > 0 ? topRejectionReason : 'none'}
+              </span>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 space-y-1">
-            <div className="flex items-center justify-between text-[12px] text-[#71717A]">
-              <span>Engine &amp; Broker</span>
-              <PiHardDrives className="h-4 w-4 shrink-0" />
-            </div>
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span
-                className={`text-[14px] sm:text-[15px] font-medium ${
-                  mt5Account?.connected ? 'text-[#34D399]' : 'text-[#FAFAFA]'
+          <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
+            <div className="text-[12px] text-[#8E8E93]">Auto-Trader</div>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => void toggleAutoTrade(!autoTradeEnabled)}
+                disabled={mt5Loading}
+                className={`text-[14px] font-semibold transition-colors ${
+                  autoTradeEnabled ? 'text-[#34D399]' : 'text-[#F87171]'
                 }`}
               >
-                {mt5Account?.connected
-                  ? 'Paper Online'
-                  : isHealthOk
-                  ? 'API Online'
-                  : 'Standby'}
-              </span>
-              <span className="text-[12px] font-mono tabular-nums text-[#71717A]">
-                {mt5Positions.length} open · {pendingOrdersCount} pending
-              </span>
-            </div>
-            <div className="text-[11.5px] sm:text-[12px] font-mono tabular-nums text-[#71717A] truncate">
-              ${liveBrokerBalance.toFixed(2)} · Opt:{' '}
-              {optimizerStatus?.isFeedbackEngineEnabled ? 'Active' : 'Paused'} · TD:{' '}
-              {healthData ? tdAvailable : '—'}
+                {autoTradeEnabled ? 'Active · ON' : 'Paused · OFF'}
+              </button>
+              <Link
+                to="/settings?section=guardrails"
+                className="text-[11.5px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] underline underline-offset-2"
+              >
+                {!autoTradeGuardrailsEnabled ? 'Raw' : 'Guarded'} · ${fixedRiskAmount || 50}
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* Sleek Rounded-Full 3-Tab Switcher */}
-        <div className="-mx-4 px-4 sm:mx-0 sm:px-0 flex items-center overflow-x-auto pb-1">
-          <div className="inline-flex items-center gap-1 rounded-full bg-[#111113] border border-white/[0.07] p-1 sm:p-1.5">
+        {/* Clean 3-Tab Switcher */}
+        <div className="flex items-center overflow-x-auto pb-1">
+          <div className="inline-flex items-center gap-1 rounded-full bg-[#111113] border border-white/[0.07] p-1">
             <button
               type="button"
               onClick={() => handleSelectTab('ledger')}
-              className={`min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 sm:py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'ledger'
                   ? 'bg-[#FAFAFA] text-[#09090B]'
                   : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               <PiBell className="h-4 w-4" />
-              <span>Signal Ledger</span>
+              <span>Signals</span>
               <span
                 className={`text-[12px] font-mono tabular-nums ${
                   activeTab === 'ledger' ? 'text-[#52525B]' : 'text-[#71717A]'
@@ -1323,14 +1243,14 @@ export default function Notifications() {
             <button
               type="button"
               onClick={() => handleSelectTab('rejections')}
-              className={`min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 sm:py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'rejections'
                   ? 'bg-[#FAFAFA] text-[#09090B]'
                   : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               <PiShieldCheck className="h-4 w-4" />
-              <span>Scanner Rejections</span>
+              <span>Filtered Out</span>
               <span
                 className={`text-[12px] font-mono tabular-nums ${
                   activeTab === 'rejections' ? 'text-[#52525B]' : 'text-[#71717A]'
@@ -1343,14 +1263,14 @@ export default function Notifications() {
             <button
               type="button"
               onClick={() => handleSelectTab('telemetry')}
-              className={`min-h-[44px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-2 sm:py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[40px] sm:min-h-0 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'telemetry'
                   ? 'bg-[#FAFAFA] text-[#09090B]'
                   : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
               }`}
             >
               <PiCpu className="h-4 w-4" />
-              <span>Engine Health</span>
+              <span>System Status</span>
             </button>
           </div>
         </div>
@@ -1534,374 +1454,238 @@ export default function Notifications() {
                 </div>
               ) : (
                 <>
-                  {/* Mobile Stacked Card Rows (< 768px) */}
-                  <div className="md:hidden divide-y divide-white/[0.06]">
+                  {/* Unified Airy Signal List (Clean on Mobile & Desktop) */}
+                  <div className="divide-y divide-white/[0.06]">
                     {paginatedLedger.map((sig) => {
                       const isExpanded = expandedSignalKey === sig.key
                       const isUnread = sig.hasNotification && !sig.read
+                      const statusLabel =
+                        sig.status === 'WIN'
+                          ? 'Won'
+                          : sig.status === 'LOSS'
+                            ? 'Lost'
+                            : sig.status === 'LIVE'
+                              ? 'Live'
+                              : 'Expired'
                       return (
                         <div
                           key={sig.key}
-                          className={`p-4 space-y-3 ${isUnread ? 'bg-white/[0.02]' : ''}`}
+                          className={`p-4 sm:px-6 sm:py-4 transition-colors hover:bg-white/[0.02] ${
+                            isUnread ? 'bg-[#34D399]/[0.03]' : ''
+                          }`}
                         >
                           <div
                             onClick={() => setExpandedSignalKey(isExpanded ? null : sig.key)}
-                            className="space-y-2.5 cursor-pointer"
+                            className="cursor-pointer flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                {isUnread && (
+                            {/* Left: Symbol + Direction + Strategy + Time */}
+                            <div className="flex items-start sm:items-center justify-between lg:justify-start gap-3 min-w-0 lg:w-[300px] shrink-0">
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  {isUnread && (
+                                    <span
+                                      className="h-2 w-2 rounded-full bg-[#34D399] shrink-0"
+                                      title="New signal"
+                                    />
+                                  )}
+                                  <span className="text-[16px] font-semibold text-[#FAFAFA] tracking-[-0.01em]">
+                                    {sig.symbol}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-white/[0.05] text-[11.5px] font-mono text-[#A1A1AA]">
+                                    {sig.timeframe}
+                                  </span>
                                   <span
-                                    className="h-2 w-2 rounded-full bg-[#34D399] shrink-0"
-                                    title="Unread alert"
-                                  />
-                                )}
-                                <span className="text-[15px] font-semibold text-[#FAFAFA]">
-                                  {sig.symbol}
-                                </span>
-                                <span className="text-[12px] font-mono text-[#71717A]">
-                                  {sig.timeframe}
-                                </span>
-                                <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                                    sig.direction === 'BUY'
-                                      ? 'bg-[#34D399]/10 text-[#34D399]'
-                                      : 'bg-[#F87171]/10 text-[#F87171]'
-                                  }`}
-                                >
-                                  {sig.direction}
-                                </span>
+                                    className={`inline-flex px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${
+                                      sig.direction === 'BUY'
+                                        ? 'bg-[#34D399]/15 text-[#34D399]'
+                                        : 'bg-[#F87171]/15 text-[#F87171]'
+                                    }`}
+                                  >
+                                    {sig.direction}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-[12.5px] text-[#8E8E93]">
+                                  <span className="truncate">{sig.strategyLabel}</span>
+                                  <span className="text-[#52525B]">·</span>
+                                  <span className="font-mono tabular-nums shrink-0">
+                                    {formatRelative(sig.timestampMs)}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
-                                    sig.status === 'WIN'
-                                      ? 'bg-[#34D399]/10 text-[#34D399]'
-                                      : sig.status === 'LOSS'
-                                        ? 'bg-[#F87171]/10 text-[#F87171]'
-                                        : sig.status === 'LIVE'
-                                          ? 'bg-[#18181B] text-[#FAFAFA]'
-                                          : 'bg-[#161619] text-[#71717A]'
-                                  }`}
-                                >
-                                  {sig.status}
-                                </span>
-                              </div>
-                            </div>
 
-                            <div className="flex items-center justify-between gap-2 text-[12px] text-[#A1A1AA]">
-                              <span className="truncate">{sig.strategyLabel}</span>
-                              <span className="font-mono tabular-nums text-[#71717A] shrink-0">
-                                {formatRelative(sig.timestampMs)}
+                              {/* Status badge on mobile top-right */}
+                              <span
+                                className={`lg:hidden inline-flex px-2.5 py-1 rounded-full text-[11.5px] font-medium shrink-0 ${
+                                  sig.status === 'WIN'
+                                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                                    : sig.status === 'LOSS'
+                                      ? 'bg-[#F87171]/15 text-[#F87171]'
+                                      : sig.status === 'LIVE'
+                                        ? 'bg-white/[0.08] text-[#FAFAFA]'
+                                        : 'bg-[#18181B] text-[#71717A]'
+                                }`}
+                              >
+                                {statusLabel}
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#161619] p-2.5 text-[12px]">
+                            {/* Center: Clean 5-metric price strip */}
+                            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2.5 sm:gap-4 flex-1 rounded-xl bg-[#16161A] border border-white/[0.05] px-3.5 py-2.5">
                               <div>
-                                <div className="text-[10.5px] text-[#71717A]">Entry</div>
-                                <div className="font-mono tabular-nums text-[#FAFAFA] mt-0.5">
+                                <div className="text-[11px] text-[#71717A]">Entry</div>
+                                <div className="text-[13px] font-mono font-medium tabular-nums text-[#FAFAFA] mt-0.5">
                                   {formatPrice(sig.entry)}
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10.5px] text-[#71717A]">Stop Loss</div>
-                                <div className="font-mono tabular-nums text-[#F87171] mt-0.5">
+                                <div className="text-[11px] text-[#71717A]">Stop Loss</div>
+                                <div className="text-[13px] font-mono font-medium tabular-nums text-[#F87171] mt-0.5">
                                   {formatPrice(sig.sl)}
                                 </div>
                               </div>
                               <div>
-                                <div className="text-[10.5px] text-[#71717A]">Take Profit</div>
-                                <div className="font-mono tabular-nums text-[#34D399] mt-0.5">
+                                <div className="text-[11px] text-[#71717A]">Target</div>
+                                <div className="text-[13px] font-mono font-medium tabular-nums text-[#34D399] mt-0.5">
                                   {formatPrice(sig.tp)}
                                 </div>
                               </div>
+                              <div className="hidden sm:block">
+                                <div className="text-[11px] text-[#71717A]">Risk / Reward</div>
+                                <div className="text-[13px] font-mono font-medium tabular-nums text-[#E4E4E7] mt-0.5">
+                                  {sig.rr ? `${sig.rr.toFixed(2)}R` : '—'}
+                                </div>
+                              </div>
+                              <div className="hidden sm:block">
+                                <div className="text-[11px] text-[#71717A]">Confidence</div>
+                                <div className="text-[13px] font-mono font-medium tabular-nums text-[#FAFAFA] mt-0.5">
+                                  {sig.confidence}%
+                                </div>
+                              </div>
                             </div>
 
-                            <div className="flex items-center justify-between text-[12px] font-mono tabular-nums text-[#A1A1AA]">
-                              <span>R:R {sig.rr ? `${sig.rr.toFixed(2)}R` : '—'}</span>
-                              <span className="text-[#FAFAFA]">Conf {sig.confidence}%</span>
+                            {/* Mobile R:R & Confidence line */}
+                            <div className="flex sm:hidden items-center justify-between text-[12px] text-[#A1A1AA] px-0.5">
+                              <span>
+                                Reward: <strong className="font-mono text-[#FAFAFA]">{sig.rr ? `${sig.rr.toFixed(2)}R` : '—'}</strong>
+                              </span>
+                              <span>
+                                Confidence: <strong className="font-mono text-[#FAFAFA]">{sig.confidence}%</strong>
+                              </span>
                             </div>
-                          </div>
 
-                          <div className="flex items-center gap-2 pt-1">
-                            {(sig.status === 'WIN' || sig.status === 'LOSS') && (
+                            {/* Right: Status + Clean Actions */}
+                            <div
+                              className="flex items-center gap-2 shrink-0"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <span
+                                className={`hidden lg:inline-flex px-2.5 py-1 rounded-full text-[12px] font-medium min-w-[64px] justify-center ${
+                                  sig.status === 'WIN'
+                                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                                    : sig.status === 'LOSS'
+                                      ? 'bg-[#F87171]/15 text-[#F87171]'
+                                      : sig.status === 'LIVE'
+                                        ? 'bg-white/[0.08] text-[#FAFAFA]'
+                                        : 'bg-[#18181B] text-[#71717A]'
+                                }`}
+                              >
+                                {statusLabel}
+                              </span>
+
+                              {(sig.status === 'WIN' || sig.status === 'LOSS') && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    navigate(`/replay/${encodeURIComponent(sig.id)}`, {
+                                      state: { signal: sig },
+                                    })
+                                  }
+                                  className="flex-1 lg:flex-none min-h-[40px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#18181B] hover:bg-[#222227] border border-white/[0.07] text-[12.5px] font-medium text-[#FAFAFA] transition-colors"
+                                >
+                                  <PiPlay className="h-3.5 w-3.5 text-[#34D399]" />
+                                  <span>Replay</span>
+                                </button>
+                              )}
+
+                              <button
+                                type="button"
+                                onClick={() => handleOpenInTerminal(sig)}
+                                className="flex-1 lg:flex-none min-h-[40px] lg:min-h-0 inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#18181B] hover:bg-[#222227] border border-white/[0.07] text-[12.5px] font-medium text-[#FAFAFA] transition-colors"
+                              >
+                                <span>Chart</span>
+                                <PiArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                              </button>
+
+                              {isUnread && (
+                                <button
+                                  type="button"
+                                  onClick={() => markRead(sig.notificationId ?? sig.id)}
+                                  title="Mark as read"
+                                  className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[#A1A1AA] hover:text-[#34D399] transition-colors"
+                                >
+                                  <PiCheck className="h-4 w-4" />
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 onClick={() =>
-                                  navigate(`/replay/${encodeURIComponent(sig.id)}`, {
-                                    state: { signal: sig },
-                                  })
+                                  setExpandedSignalKey(isExpanded ? null : sig.key)
                                 }
-                                className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#18181B] hover:bg-[#222227] border border-white/[0.08] text-[12.5px] font-medium text-[#FAFAFA] transition-colors"
+                                aria-label="Toggle setup details"
+                                className="min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 p-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[#71717A] hover:text-[#FAFAFA] transition-colors"
                               >
-                                <PiPlay className="h-3.5 w-3.5 text-[#34D399]" />
-                                <span>Replay</span>
+                                {isExpanded ? (
+                                  <PiCaretUp className="h-4 w-4" />
+                                ) : (
+                                  <PiCaretDown className="h-4 w-4" />
+                                )}
                               </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleOpenInTerminal(sig)}
-                              className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[12.5px] font-medium text-[#FAFAFA] transition-colors"
-                            >
-                              <span>Open Chart</span>
-                              <PiArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                            </button>
-                            {isUnread && (
-                              <button
-                                type="button"
-                                onClick={() => markRead(sig.notificationId ?? sig.id)}
-                                title="Mark as read"
-                                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-[#18181B] hover:bg-[#222227] text-[#A1A1AA] hover:text-[#34D399] transition-colors"
-                              >
-                                <PiCheck className="h-4 w-4" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedSignalKey(isExpanded ? null : sig.key)
-                              }
-                              aria-label="Toggle details"
-                              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl bg-[#18181B] text-[#71717A] hover:text-[#FAFAFA]"
-                            >
-                              {isExpanded ? (
-                                <PiCaretUp className="h-4 w-4" />
-                              ) : (
-                                <PiCaretDown className="h-4 w-4" />
-                              )}
-                            </button>
+                            </div>
                           </div>
 
                           {isExpanded && (
-                            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.06] p-3.5 space-y-2.5">
-                              <div className="text-[11.5px] text-[#71717A] break-all">
-                                <span className="font-mono tabular-nums">{sig.id}</span> · Logged{' '}
-                                <span className="font-mono tabular-nums">
-                                  {formatDateTime(sig.timestampMs)}
-                                </span>{' '}
-                                · {sig.source}
-                              </div>
-                              {sig.reason.length > 0 ? (
-                                <div className="flex flex-wrap gap-1.5">
-                                  {sig.reason.map((r, i) => (
-                                    <span
-                                      key={i}
-                                      className="px-2.5 py-1 rounded-lg bg-[#161619] text-[12px] text-[#A1A1AA]"
-                                    >
-                                      {r}
-                                    </span>
-                                  ))}
+                            <div className="mt-3.5 rounded-xl bg-[#0D0D10] border border-white/[0.06] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                              <div className="space-y-2">
+                                <div className="text-[12px] text-[#71717A]">
+                                  Detected{' '}
+                                  <span className="font-mono tabular-nums text-[#A1A1AA]">
+                                    {formatDateTime(sig.timestampMs)}
+                                  </span>{' '}
+                                  · ID <span className="font-mono">{sig.id.slice(0, 18)}</span>
                                 </div>
-                              ) : (
-                                <span className="text-[12.5px] text-[#71717A]">
-                                  No extra confluence notes recorded.
+                                {sig.reason.length > 0 ? (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {sig.reason.map((r, i) => (
+                                      <span
+                                        key={i}
+                                        className="px-2.5 py-1 rounded-lg bg-[#161619] border border-white/[0.05] text-[12px] text-[#D4D4D8]"
+                                      >
+                                        {r}
+                                      </span>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-[12.5px] text-[#71717A]">
+                                    No additional confluence notes recorded.
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenInTerminal(sig)}
+                                className="self-start sm:self-center inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] text-[12.5px] font-semibold hover:bg-[#E4E4E7] transition-colors shrink-0"
+                              >
+                                <PiTerminalWindow className="h-4 w-4" />
+                                <span>
+                                  Open {sig.symbol} {sig.timeframe}
                                 </span>
-                              )}
+                              </button>
                             </div>
                           )}
                         </div>
                       )
                     })}
-                  </div>
-
-                  {/* Desktop Table (>= 768px) */}
-                  <div className="hidden md:block overflow-x-auto">
-                    <table className="w-full text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-white/[0.06] text-[12px] font-medium text-[#71717A]">
-                          <th className="py-3.5 px-4">Detected</th>
-                          <th className="py-3.5 px-4">Pair</th>
-                          <th className="py-3.5 px-4">Strategy</th>
-                          <th className="py-3.5 px-4">Side</th>
-                          <th className="py-3.5 px-4 text-right">Entry</th>
-                          <th className="py-3.5 px-4 text-right">SL</th>
-                          <th className="py-3.5 px-4 text-right">TP</th>
-                          <th className="py-3.5 px-4 text-right">R:R</th>
-                          <th className="py-3.5 px-4 text-right">Conf</th>
-                          <th className="py-3.5 px-4">Status</th>
-                          <th className="py-3.5 px-4 text-right">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-white/[0.05] text-[13.5px]">
-                        {paginatedLedger.map((sig) => {
-                          const isExpanded = expandedSignalKey === sig.key
-                          const isUnread = sig.hasNotification && !sig.read
-                          return (
-                            <Fragment key={sig.key}>
-                              <tr
-                                onClick={() =>
-                                  setExpandedSignalKey(isExpanded ? null : sig.key)
-                                }
-                                className={`cursor-pointer transition-colors hover:bg-white/[0.02] ${
-                                  isUnread ? 'bg-white/[0.02]' : ''
-                                }`}
-                              >
-                                <td className="py-3.5 px-4 whitespace-nowrap font-mono tabular-nums text-[#A1A1AA]">
-                                  <div className="flex items-center gap-2">
-                                    {isUnread && (
-                                      <span
-                                        className="h-2 w-2 rounded-full bg-[#34D399] shrink-0"
-                                        title="Unread alert"
-                                      />
-                                    )}
-                                    <span>{formatRelative(sig.timestampMs)}</span>
-                                  </div>
-                                </td>
-                                <td className="py-3.5 px-4 whitespace-nowrap">
-                                  <span className="font-medium text-[#FAFAFA]">{sig.symbol}</span>{' '}
-                                  <span className="text-[12px] text-[#71717A]">
-                                    {sig.timeframe}
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-4 text-[#A1A1AA] max-w-[180px] truncate">
-                                  {sig.strategyLabel}
-                                </td>
-                                <td className="py-3.5 px-4 whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
-                                      sig.direction === 'BUY'
-                                        ? 'bg-[#34D399]/10 text-[#34D399]'
-                                        : 'bg-[#F87171]/10 text-[#F87171]'
-                                    }`}
-                                  >
-                                    {sig.direction}
-                                  </span>
-                                </td>
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#FAFAFA]">
-                                  {formatPrice(sig.entry)}
-                                </td>
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#F87171]">
-                                  {formatPrice(sig.sl)}
-                                </td>
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#34D399]">
-                                  {formatPrice(sig.tp)}
-                                </td>
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#A1A1AA]">
-                                  {sig.rr ? `${sig.rr.toFixed(2)}R` : '—'}
-                                </td>
-                                <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#FAFAFA]">
-                                  {sig.confidence}%
-                                </td>
-                                <td className="py-3.5 px-4 whitespace-nowrap">
-                                  <span
-                                    className={`inline-flex px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
-                                      sig.status === 'WIN'
-                                        ? 'bg-[#34D399]/10 text-[#34D399]'
-                                        : sig.status === 'LOSS'
-                                          ? 'bg-[#F87171]/10 text-[#F87171]'
-                                          : sig.status === 'LIVE'
-                                            ? 'bg-[#18181B] text-[#FAFAFA]'
-                                            : 'bg-[#161619] text-[#71717A]'
-                                    }`}
-                                  >
-                                    {sig.status}
-                                  </span>
-                                </td>
-                                <td
-                                  className="py-3.5 px-4 text-right whitespace-nowrap"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <div className="inline-flex items-center gap-1.5">
-                                    {isUnread && (
-                                      <button
-                                        type="button"
-                                        onClick={() => markRead(sig.notificationId ?? sig.id)}
-                                        title="Mark as read"
-                                        className="p-1.5 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[#A1A1AA] hover:text-[#34D399] transition-colors"
-                                      >
-                                        <PiCheck className="h-3.5 w-3.5" />
-                                      </button>
-                                    )}
-                                    {(sig.status === 'WIN' || sig.status === 'LOSS') && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          navigate(`/replay/${encodeURIComponent(sig.id)}`, {
-                                            state: { signal: sig },
-                                          })
-                                        }
-                                        title="Open Outcome Replay Page"
-                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#18181B] hover:bg-[#222227] border border-white/[0.08] text-[12px] font-medium text-[#FAFAFA] transition-colors"
-                                      >
-                                        <PiPlay className="h-3 w-3 text-[#34D399]" />
-                                        <span>Replay</span>
-                                      </button>
-                                    )}
-                                    <button
-                                      type="button"
-                                      onClick={() => handleOpenInTerminal(sig)}
-                                      title="Open in Terminal"
-                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[12px] font-medium text-[#FAFAFA] transition-colors"
-                                    >
-                                      <span>Chart</span>
-                                      <PiArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setExpandedSignalKey(isExpanded ? null : sig.key)
-                                      }
-                                      aria-label="Toggle details"
-                                      className="p-1.5 text-[#71717A] hover:text-[#FAFAFA]"
-                                    >
-                                      {isExpanded ? (
-                                        <PiCaretUp className="h-4 w-4" />
-                                      ) : (
-                                        <PiCaretDown className="h-4 w-4" />
-                                      )}
-                                    </button>
-                                  </div>
-                                </td>
-                              </tr>
-                              {isExpanded && (
-                                <tr key={`${sig.key}-detail`} className="bg-[#0D0D10]">
-                                  <td colSpan={11} className="px-5 py-4 border-t border-white/[0.05]">
-                                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                                      <div className="space-y-2">
-                                        <div className="text-[12px] text-[#71717A]">
-                                          <span className="font-mono tabular-nums">{sig.id}</span> ·
-                                          Logged{' '}
-                                          <span className="font-mono tabular-nums">
-                                            {formatDateTime(sig.timestampMs)}
-                                          </span>{' '}
-                                          · Source: {sig.source}
-                                        </div>
-                                        {sig.reason.length > 0 ? (
-                                          <div className="flex flex-wrap gap-2">
-                                            {sig.reason.map((r, i) => (
-                                              <span
-                                                key={i}
-                                                className="px-2.5 py-1 rounded-lg bg-[#161619] text-[12px] text-[#A1A1AA]"
-                                              >
-                                                {r}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        ) : (
-                                          <span className="text-[13px] text-[#71717A]">
-                                            No extra confluence notes recorded.
-                                          </span>
-                                        )}
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleOpenInTerminal(sig)}
-                                        className="self-start inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAFAFA] text-[#09090B] text-[13px] font-medium hover:bg-[#E4E4E7] transition-colors"
-                                      >
-                                        <PiTerminalWindow className="h-4 w-4" />
-                                        <span>
-                                          Load {sig.symbol} {sig.timeframe}
-                                        </span>
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              )}
-                            </Fragment>
-                          )
-                        })}
-                      </tbody>
-                    </table>
                   </div>
                 </>
               )}

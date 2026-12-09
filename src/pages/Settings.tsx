@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
+  PiArrowLeft,
   PiArrowsClockwise,
-  PiArrowUpRight,
+  PiBell,
+  PiCaretRight,
   PiCheck,
+  PiCpu,
   PiFloppyDisk,
+  PiLink,
   PiPower,
-  PiSlidersHorizontal,
+  PiShieldCheck,
   PiSpeakerHigh,
+  PiUser,
+  PiWallet,
+  PiWrench,
 } from 'react-icons/pi'
+import { isAdminEmail } from '@/lib/userSignalScope'
 import {
   ONBOARDING_STRATEGIES,
   type OnboardingStrategyId,
@@ -111,15 +119,33 @@ function TogglePill({
   )
 }
 
-type SettingsSectionTab = 'all' | 'broker' | 'risk' | 'engines' | 'alerts'
+type SettingsSectionView = 'hub' | 'brokers' | 'paper' | 'guardrails' | 'engines' | 'alerts'
 
-const SETTINGS_MOBILE_TABS: Array<{ id: SettingsSectionTab; label: string }> = [
-  { id: 'all', label: 'All Settings' },
-  { id: 'broker', label: 'Paper Account' },
-  { id: 'risk', label: 'Risk Guardrails' },
-  { id: 'engines', label: 'Engines' },
-  { id: 'alerts', label: 'Alerts & Audio' },
-]
+const SECTION_META: Record<
+  Exclude<SettingsSectionView, 'hub'>,
+  { title: string; subtitle: string }
+> = {
+  brokers: {
+    title: 'Broker Connections',
+    subtitle: 'Connect cTrader, Tradovate, or custom webhooks for live & demo order routing.',
+  },
+  paper: {
+    title: 'Paper Account & Capital',
+    subtitle: 'Manage your isolated virtual balance, starting capital, and auto-sync preferences.',
+  },
+  guardrails: {
+    title: 'Risk & Execution Guardrails',
+    subtitle: 'Configure Auto-Trader mode, risk per trade, account tier, daily loss cap, and filters.',
+  },
+  engines: {
+    title: 'Active Strategy Engines',
+    subtitle: 'Enable or pause individual TRAXO quantitative strategies across live markets.',
+  },
+  alerts: {
+    title: 'Alerts, Audio & Push',
+    subtitle: 'Control in-app toasts, chime audio, browser push alerts, and symbol filters.',
+  },
+}
 
 const AUTO_TRADE_SYMBOL_OPTIONS = [
   { symbol: 'USDJPY', tag: '#1 Edge' },
@@ -146,7 +172,10 @@ const AUTO_TRADE_STRATEGY_FILTER_OPTIONS = [
 ] as const
 
 export default function Settings() {
-  const activeUid = useAuthStore((s) => s.user?.id ?? null)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const authUser = useAuthStore((s) => s.user)
+  const activeUid = authUser?.id ?? null
+  const isAdmin = isAdminEmail(authUser?.email)
   const selectedStrategyId = useOnboardingStore((s) => s.selectedStrategyId)
   const selectedStrategyIds = useOnboardingStore((s) => s.selectedStrategyIds)
   const setSelectedStrategies = useOnboardingStore((s) => s.setSelectedStrategies)
@@ -231,7 +260,36 @@ export default function Settings() {
   const [resettingPaper, setResettingPaper] = useState<boolean>(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsSavedState, setSettingsSavedState] = useState<'idle' | 'saved' | 'error'>('idle')
-  const [mobileTab, setMobileTab] = useState<SettingsSectionTab>('all')
+
+  const resolveInitialSection = (): SettingsSectionView => {
+    const sec = searchParams.get('section')
+    if (
+      sec === 'brokers' ||
+      sec === 'paper' ||
+      sec === 'guardrails' ||
+      sec === 'engines' ||
+      sec === 'alerts'
+    ) {
+      return sec
+    }
+    if (searchParams.get('broker_connected') || searchParams.get('broker_error')) {
+      return 'brokers'
+    }
+    return 'hub'
+  }
+  const [activeSection, setActiveSection] = useState<SettingsSectionView>(resolveInitialSection)
+
+  const navigateSection = (next: SettingsSectionView) => {
+    setActiveSection(next)
+    const params = new URLSearchParams(searchParams)
+    if (next === 'hub') {
+      params.delete('section')
+    } else {
+      params.set('section', next)
+    }
+    setSearchParams(params, { replace: true })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   useEffect(() => {
     if ('Notification' in window) {
@@ -422,10 +480,10 @@ export default function Settings() {
   const dailyLossBudget = (accountBalance * maxDailyLossPct) / 100
   const activeIds =
     selectedStrategyIds && selectedStrategyIds.length > 0 ? selectedStrategyIds : [selectedStrategyId]
-
-  const showSection = (section: Exclude<SettingsSectionTab, 'all'>) =>
-    mobileTab === 'all' || mobileTab === section
-  const showQuickControl = mobileTab === 'all' || mobileTab === 'broker' || mobileTab === 'risk'
+  const userDisplayName =
+    authUser?.displayName?.trim() || authUser?.fullName?.trim() || authUser?.email?.split('@')[0] || 'Trader'
+  const userInitial = userDisplayName.charAt(0).toUpperCase() || 'T'
+  const activeTierLabel = resolveClientAccountTier(autoTradeAccountTier, accountBalance).label
 
   function handleGuardrailsToggle(nextGuardrailsEnabled: boolean) {
     useTradingContextStore.setState({ autoTradeGuardrailsEnabled: nextGuardrailsEnabled })
@@ -453,93 +511,328 @@ export default function Settings() {
 
   return (
     <div className="min-h-full bg-[#09090B] text-[#FAFAFA] font-sans overflow-x-hidden">
-      <div className="max-w-4xl mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <p className="text-[12px] font-medium text-[#71717A]">Workspace Preferences</p>
-            <h1 className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+      <div className="max-w-3xl mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-6">
+        {/* Top Bar: Hub Header vs Focused Sub-Page Header */}
+        {activeSection === 'hub' ? (
+          <div className="space-y-1">
+            <h1 className="text-[26px] sm:text-[30px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
               Settings
             </h1>
-            <p className="text-[13.5px] sm:text-[14px] text-[#A1A1AA]">
-              Configure your TRAXO Paper Broker account, execution guardrails, active engines, and alert routing.
+            <p className="text-[13.5px] text-[#8E8E93]">
+              Manage your broker connections, trading guardrails, strategies, and preferences.
             </p>
           </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => navigateSection('hub')}
+                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors py-1"
+              >
+                <PiArrowLeft className="h-4 w-4" />
+                <span>Settings</span>
+              </button>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2.5 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => void handleSaveAllSettings()}
-              disabled={savingSettings}
-              className={cn(
-                'col-span-2 sm:col-span-1 min-h-[44px] sm:min-h-0 px-4 py-2.5 sm:py-2 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60',
-                settingsSavedState === 'saved'
-                  ? 'bg-[#34D399]/15 border border-[#34D399]/35 text-[#34D399]'
-                  : 'bg-[#FAFAFA] hover:bg-[#E4E4E7] text-[#09090B]'
-              )}
-            >
-              {settingsSavedState === 'saved' ? (
-                <PiCheck className="h-4 w-4 shrink-0" />
-              ) : (
-                <PiFloppyDisk className="h-4 w-4 shrink-0" />
-              )}
-              <span>
-                {savingSettings
-                  ? 'Saving...'
-                  : settingsSavedState === 'saved'
-                    ? 'Saved to Engine'
-                    : 'Save Settings'}
-              </span>
-            </button>
-            <Link
-              to="/notifications?tab=telemetry"
-              className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl border border-white/[0.07] bg-[#18181B] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <PiSlidersHorizontal className="h-4 w-4 text-[#A1A1AA] shrink-0" />
-              <span className="truncate">Engine Health</span>
-            </Link>
-            <Link
-              to="/dashboard"
-              className="min-h-[44px] sm:min-h-0 px-4 py-2.5 sm:py-2 rounded-xl border border-white/[0.07] bg-[#18181B] hover:bg-[#222227] text-[#FAFAFA] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <span>Terminal</span>
-              <PiArrowUpRight className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Mobile Horizontally Scrollable Section Pill Tabs */}
-        <div className="md:hidden -mx-4 px-4 overflow-x-auto pb-1">
-          <div
-            role="tablist"
-            aria-label="Settings sections"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#111113] border border-white/[0.07] p-1"
-          >
-            {SETTINGS_MOBILE_TABS.map((tab) => {
-              const active = mobileTab === tab.id
-              return (
+              {activeSection !== 'brokers' && (
                 <button
-                  key={tab.id}
                   type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setMobileTab(tab.id)}
+                  onClick={() => void handleSaveAllSettings()}
+                  disabled={savingSettings}
                   className={cn(
-                    'min-h-[44px] px-4 py-2 rounded-full text-[13px] font-medium whitespace-nowrap transition-colors',
-                    active
-                      ? 'bg-[#FAFAFA] text-[#09090B]'
-                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]',
+                    'min-h-[38px] px-4 py-1.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60',
+                    settingsSavedState === 'saved'
+                      ? 'bg-[#34D399]/15 border border-[#34D399]/35 text-[#34D399]'
+                      : 'bg-[#FAFAFA] hover:bg-[#E4E4E7] text-[#09090B]',
                   )}
                 >
-                  {tab.label}
+                  {settingsSavedState === 'saved' ? (
+                    <PiCheck className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <PiFloppyDisk className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>
+                    {savingSettings
+                      ? 'Saving...'
+                      : settingsSavedState === 'saved'
+                        ? 'Saved'
+                        : 'Save Changes'}
+                  </span>
                 </button>
-              )
-            })}
-          </div>
-        </div>
+              )}
+            </div>
 
-        {/* 0. Auto-Trader & Raw Signal Execution */}
-        <section className={cn('space-y-3', !showQuickControl && 'hidden md:block')}>
+            <div className="space-y-1">
+              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
+                {SECTION_META[activeSection].title}
+              </h1>
+              <p className="text-[13.5px] text-[#8E8E93]">
+                {SECTION_META[activeSection].subtitle}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* HUB VIEW (Native iOS-Style Hierarchy on Both Mobile & Desktop) */}
+        {activeSection === 'hub' && (
+          <div className="space-y-6">
+            {/* User Profile Card */}
+            <Link
+              to="/profile"
+              className="flex items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl bg-[#111113] border border-white/[0.08] hover:border-white/[0.15] transition-colors group"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="h-12 w-12 rounded-full bg-white/[0.08] border border-white/[0.1] flex items-center justify-center text-[18px] font-semibold text-[#FAFAFA] shrink-0">
+                  {userInitial}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[16px] font-semibold text-[#FAFAFA] truncate">
+                    {userDisplayName}
+                  </div>
+                  <div className="text-[13px] text-[#8E8E93] truncate">
+                    {authUser?.email || 'TRAXO Account'}
+                  </div>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono text-[#34D399]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
+                      {formatCurrency(paperAccount?.equity ?? accountBalance, paperAccount?.currency)}
+                    </span>
+                    <span className="text-[#52525B]">·</span>
+                    <span className="text-[11.5px] text-[#A1A1AA]">
+                      {autoTradeEnabled ? 'Auto-Trade ON' : 'Auto-Trade OFF'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <PiCaretRight className="h-5 w-5 text-[#52525B] group-hover:text-[#FAFAFA] transition-colors shrink-0" />
+            </Link>
+
+            {/* Quick Master Switch */}
+            <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:px-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className={cn(
+                    'h-9 w-9 rounded-xl flex items-center justify-center shrink-0',
+                    autoTradeEnabled
+                      ? 'bg-[#34D399]/15 text-[#34D399]'
+                      : 'bg-white/[0.06] text-[#8E8E93]',
+                  )}
+                >
+                  <PiPower className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                    Autonomous Auto-Trader
+                  </div>
+                  <div className="text-[12.5px] text-[#8E8E93] truncate">
+                    {autoTradeEnabled
+                      ? `Active · ${!autoTradeGuardrailsEnabled ? 'Raw Mode' : activeTierLabel} · $${fixedRiskAmount || 50}/trade`
+                      : 'Paused — signals will not auto-execute'}
+                  </div>
+                </div>
+              </div>
+              <TogglePill
+                enabled={autoTradeEnabled}
+                disabled={paperLoading}
+                onToggle={() => void toggleAutoTrade(!autoTradeEnabled)}
+                label="Toggle Autonomous Auto-Trader"
+              />
+            </div>
+
+            {/* Group 1: Trading & Execution */}
+            <div className="space-y-2">
+              <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+                Trading &amp; Execution
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => navigateSection('brokers')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
+                      <PiLink className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Broker Connections
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        cTrader Open API, Tradovate &amp; webhooks
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="hidden sm:inline text-[12px] text-[#A1A1AA]">
+                      {paperAccount?.connected ? 'Connected' : 'Manage'}
+                    </span>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateSection('guardrails')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-[#FBBF24]/12 text-[#FBBF24] flex items-center justify-center shrink-0">
+                      <PiShieldCheck className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Risk &amp; Execution Guardrails
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Risk per trade, account tier, daily cap, pairs &amp; filters
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={cn(
+                        'px-2 py-0.5 rounded-full text-[11.5px] font-medium',
+                        !autoTradeGuardrailsEnabled
+                          ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                          : 'bg-white/[0.06] text-[#A1A1AA]',
+                      )}
+                    >
+                      {!autoTradeGuardrailsEnabled ? 'Raw' : `$${fixedRiskAmount || 50}`}
+                    </span>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateSection('paper')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiWallet className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Paper Account &amp; Capital
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Virtual balance, starting capital &amp; reset desk
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[12px] font-mono tabular-nums text-[#A1A1AA]">
+                      {formatCurrency(paperAccount?.balance ?? accountBalance, paperAccount?.currency)}
+                    </span>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigateSection('engines')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiCpu className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Active Strategy Engines
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Choose which strategies scan live markets
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[12px] font-mono text-[#A1A1AA]">
+                      {activeIds.length}/{ONBOARDING_STRATEGIES.length}
+                    </span>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            {/* Group 2: Preferences & Account */}
+            <div className="space-y-2">
+              <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
+                Preferences &amp; Account
+              </div>
+              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => navigateSection('alerts')}
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiBell className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Alerts, Audio &amp; Push
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Signal toasts, sound chimes, browser push &amp; filters
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </button>
+
+                <Link
+                  to="/profile"
+                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
+                      <PiUser className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Profile &amp; Security
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Account details, session info &amp; sign out
+                      </div>
+                    </div>
+                  </div>
+                  <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                </Link>
+
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
+                        <PiWrench className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                          Admin Station
+                        </div>
+                        <div className="text-[12.5px] text-[#8E8E93] truncate">
+                          Access codes, system health &amp; engine operations
+                        </div>
+                      </div>
+                    </div>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA] shrink-0" />
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* 0. Auto-Trader & Raw Signal Execution (inside Guardrails sub-page) */}
+        <section className={cn('space-y-3', activeSection !== 'guardrails' && 'hidden')}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -662,8 +955,8 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* 1. Paper Broker Account */}
-        <section className={cn('space-y-3', !showSection('broker') && 'hidden md:block')}>
+        {/* 1. Paper Broker Account (Dedicated Paper Sub-Page) */}
+        <section className={cn('space-y-3', activeSection !== 'paper' && 'hidden')}>
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -836,11 +1129,11 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* 1B. External Broker Bridges (Webhooks + Upcoming Cloud OAuth) */}
-        <BrokerIntegrationsSection visible={showSection('broker')} />
+        {/* 1B. External Broker Bridges (Dedicated Brokers Sub-Page) */}
+        {activeSection === 'brokers' && <BrokerIntegrationsSection visible />}
 
-        {/* 2. Risk & Execution Guardrails */}
-        <section className={cn('space-y-3', !showSection('risk') && 'hidden md:block')}>
+        {/* 2. Risk & Execution Guardrails (Dedicated Guardrails Sub-Page) */}
+        <section className={cn('space-y-3', activeSection !== 'guardrails' && 'hidden')}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -1556,8 +1849,8 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* 3. Active Strategy Engines */}
-        <section className={cn('space-y-3', !showSection('engines') && 'hidden md:block')}>
+        {/* 3. Active Strategy Engines (Dedicated Engines Sub-Page) */}
+        <section className={cn('space-y-3', activeSection !== 'engines' && 'hidden')}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
@@ -1627,8 +1920,8 @@ export default function Settings() {
           </div>
         </section>
 
-        {/* 4. Alerts & Audio */}
-        <section className={cn('space-y-3', !showSection('alerts') && 'hidden md:block')}>
+        {/* 4. Alerts & Audio (Dedicated Alerts Sub-Page) */}
+        <section className={cn('space-y-3', activeSection !== 'alerts' && 'hidden')}>
           <div>
             <h2 className="text-[17px] sm:text-[18px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
               Alerts &amp; Audio

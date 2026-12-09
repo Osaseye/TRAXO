@@ -366,11 +366,12 @@ export default function TradingJournal() {
     })
   }, [paperTrades, paperStatusFilter, paperSearch])
 
-  const [scope, setScope] = useState<JournalScope>('all')
+  const [scope, setScope] = useState<JournalScope>('taken')
   const [search, setSearch] = useState('')
   const [outcomeFilter, setOutcomeFilter] = useState<'ALL' | JournalOutcome>('ALL')
   const [directionFilter, setDirectionFilter] = useState<'ALL' | 'BUY' | 'SELL'>('ALL')
   const [remoteJournal, setRemoteJournal] = useState<JournalEntry[]>([])
+  const [remoteJournalLoaded, setRemoteJournalLoaded] = useState(false)
 
   const [todayKey] = useState(() => toDateKey(Date.now()))
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear())
@@ -380,14 +381,17 @@ export default function TradingJournal() {
     let active = true
     getJournalEntries()
       .then((rows) => {
-        if (!active || !Array.isArray(rows)) return
-        const parsed = rows
-          .map((r) => normalizeRemoteJournalEntry(r))
-          .filter((item): item is JournalEntry => item !== null)
-        setRemoteJournal(parsed)
+        if (!active) return
+        if (Array.isArray(rows)) {
+          const parsed = rows
+            .map((r) => normalizeRemoteJournalEntry(r))
+            .filter((item): item is JournalEntry => item !== null)
+          setRemoteJournal(parsed)
+        }
+        setRemoteJournalLoaded(true)
       })
       .catch(() => {
-        // Offline / backend down — local & paper trades still work
+        if (active) setRemoteJournalLoaded(true)
       })
     return () => {
       active = false
@@ -396,15 +400,20 @@ export default function TradingJournal() {
 
   useEffect(() => {
     return refreshRemoteJournal()
-  }, [refreshRemoteJournal, activeUid, paperTrades.length])
+  }, [refreshRemoteJournal, activeUid])
 
   useEffect(() => {
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
     const onUpdate = () => {
-      refreshRemoteJournal()
+      if (debounceTimer) clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(() => {
+        refreshRemoteJournal()
+      }, 1500)
     }
     const unsub1 = webSocketService.subscribe('paper-trade-updated', onUpdate)
     const unsub2 = webSocketService.subscribe('signal-updated', onUpdate)
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer)
       unsub1()
       unsub2()
     }
@@ -1313,7 +1322,17 @@ export default function TradingJournal() {
           </div>
         )}
 
-        {activeTab === 'manual' && (
+        {activeTab === 'manual' && !remoteJournalLoaded && (
+          <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-8 sm:p-12 flex flex-col items-center justify-center gap-3 text-center">
+            <div className="w-7 h-7 rounded-full border-2 border-white/15 border-t-[#34D399] animate-spin" />
+            <p className="text-[14px] font-medium text-[#FAFAFA]">Loading your trade journal &amp; history...</p>
+            <p className="text-[12.5px] text-[#71717A] max-w-sm">
+              Fetching executed trades across all months so your P&amp;L and calendar load accurately without jumping.
+            </p>
+          </div>
+        )}
+
+        {activeTab === 'manual' && remoteJournalLoaded && (
         <>
 
         {/* Top 2-Column Calendar + Month Summary / Recent Entries */}
