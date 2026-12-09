@@ -180,39 +180,39 @@ export function AutoTraderWidget() {
           </div>
         )}
 
-        {/* Account Telemetry Strip */}
-        <div className="rounded-xl bg-[#161619] grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-white/[0.06]">
-          <div className="p-4">
+        {/* Account Telemetry Strip (Spacious 2x2 Grid — Never Clips) */}
+        <div className="rounded-xl overflow-hidden border border-white/[0.06] bg-white/[0.06] grid grid-cols-2 gap-px">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Balance</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[16px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {isConnected && typeof account?.balance === 'number'
                 ? formatAccountCurrency(account.balance, account.currency)
                 : '—'}
             </p>
           </div>
 
-          <div className="p-4 !border-t-0">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Equity</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[16px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {isConnected && typeof account?.equity === 'number'
                 ? formatAccountCurrency(account.equity, account.currency)
                 : '—'}
             </p>
           </div>
 
-          <div className="p-4">
+          <div className="bg-[#161619] p-4 min-w-0">
             <p className="text-[12px] font-medium text-[#71717A]">Free margin</p>
-            <p className="text-[15px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1">
+            <p className="text-[16px] font-mono font-semibold tabular-nums text-[#FAFAFA] mt-1 truncate">
               {isConnected && typeof account?.freeMargin === 'number'
                 ? formatAccountCurrency(account.freeMargin, account.currency)
                 : '—'}
             </p>
           </div>
 
-          <div className="p-4">
-            <p className="text-[12px] font-medium text-[#71717A]">Floating / Realized P&amp;L</p>
+          <div className="bg-[#161619] p-4 min-w-0">
+            <p className="text-[12px] font-medium text-[#71717A]">Floating P&amp;L</p>
             <p
-              className={`text-[15px] font-mono font-semibold tabular-nums mt-1 ${
+              className={`text-[16px] font-mono font-semibold tabular-nums mt-1 truncate ${
                 !isConnected
                   ? 'text-[#71717A]'
                   : totalFloatingPnl >= 0
@@ -223,12 +223,12 @@ export function AutoTraderWidget() {
               {isConnected
                 ? `${totalFloatingPnl >= 0 ? '+' : ''}$${totalFloatingPnl.toFixed(2)}`
                 : '—'}
-              {typeof account?.realizedPnl === 'number' && (
-                <span className="ml-1.5 text-[11px] text-[#71717A]">
-                  ({account.realizedPnl >= 0 ? '+' : ''}${account.realizedPnl.toFixed(0)} real.)
-                </span>
-              )}
             </p>
+            {typeof account?.realizedPnl === 'number' && (
+              <p className="text-[11.5px] font-mono tabular-nums text-[#71717A] mt-0.5 truncate">
+                Realized: {account.realizedPnl >= 0 ? '+' : ''}${account.realizedPnl.toFixed(2)}
+              </p>
+            )}
           </div>
         </div>
 
