@@ -1768,13 +1768,77 @@ export default function Settings() {
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="text-[14px] font-medium text-[#FAFAFA]">
-                    Allowed Auto-Trade Symbols
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[14px] font-medium text-[#FAFAFA]">
+                      Allowed Auto-Trade Symbols
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#34D399]/12 text-[11px] font-medium text-[#34D399]">
+                      Active even in RAW Mode
+                    </span>
                   </div>
                   <div className="text-[13px] text-[#71717A]">
-                    Default focuses on core liquid winners (USDJPY, XAUUSD, GBPUSD, EURUSD). Toggle any symbol back ON anytime.
+                    Choose which markets this account trades—respected in both Guarded and RAW modes.
                   </div>
                 </div>
+              </div>
+
+              {/* 1-Tap Market Scope Presets */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    useTradingContextStore.setState({
+                      autoTradeAllowedSymbols: ['XAUUSD'],
+                      autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+                    })
+                    showToast('Market Scope: Gold Only', 'Account restricted to XAUUSD only. Click Save Changes to sync.', 'info')
+                  }}
+                  className={cn(
+                    'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
+                    (autoTradeAllowedSymbols || []).length === 1 && (autoTradeAllowedSymbols || [])[0] === 'XAUUSD'
+                      ? 'bg-[#FBBF24]/20 text-[#FBBF24] border-[#FBBF24]/40'
+                      : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
+                  )}
+                >
+                  🥇 Gold Only (XAUUSD)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    useTradingContextStore.setState({
+                      autoTradeAllowedSymbols: ['USDJPY', 'GBPUSD', 'AUDUSD'],
+                      autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+                    })
+                    showToast('Market Scope: Clean Forex', 'Account set to USDJPY, GBPUSD, AUDUSD. Click Save Changes to sync.', 'info')
+                  }}
+                  className={cn(
+                    'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
+                    (autoTradeAllowedSymbols || []).length === 3 &&
+                      ['USDJPY', 'GBPUSD', 'AUDUSD'].every((s) => (autoTradeAllowedSymbols || []).includes(s))
+                      ? 'bg-[#34D399]/20 text-[#34D399] border-[#34D399]/40'
+                      : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
+                  )}
+                >
+                  💱 Clean Forex (USDJPY, GBPUSD, AUDUSD)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    useTradingContextStore.setState({
+                      autoTradeAllowedSymbols: ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD', 'AUDUSD', 'USDCAD', 'MNQ'],
+                      autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
+                    })
+                    showToast('Market Scope: All Markets', 'All 7 symbols enabled. Click Save Changes to sync.', 'info')
+                  }}
+                  className={cn(
+                    'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
+                    (autoTradeAllowedSymbols || []).length >= 7
+                      ? 'bg-[#FAFAFA] text-[#09090B] border-transparent'
+                      : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
+                  )}
+                >
+                  🌐 All Markets
+                </button>
               </div>
               <div className="flex flex-wrap gap-2">
                 {AUTO_TRADE_SYMBOL_OPTIONS.map((item) => {
@@ -1805,8 +1869,13 @@ export default function Settings() {
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="space-y-0.5">
-                  <div className="text-[14px] font-medium text-[#FAFAFA]">
-                    Auto-Trade Strategy Filter
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-[14px] font-medium text-[#FAFAFA]">
+                      Auto-Trade Strategy Filter
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full bg-[#34D399]/12 text-[11px] font-medium text-[#34D399]">
+                      Active even in RAW Mode
+                    </span>
                   </div>
                   <div className="text-[13px] text-[#71717A]">
                     Consistent drag strategies (Wick Rejection, Macro Vector, Aurum Sweep, Barrier Grid, London Apex) are paused by default — click any strategy to toggle ON/OFF.
