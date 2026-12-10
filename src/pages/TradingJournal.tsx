@@ -505,6 +505,11 @@ export default function TradingJournal() {
     }
 
     const collectAliases = (e: JournalEntry): string[] => {
+      // Every cTrader broker deal has its own unique dealId & exact netProfit —
+      // never collapse distinct broker fills/partial closes by canonicalSignalKey or positionId!
+      if (e.id && e.id.startsWith('ctrader_')) {
+        return [`id:${e.id}`]
+      }
       const aliases: string[] = []
       if (e.id) aliases.push(`id:${e.id}`)
       if (e.tradeId) aliases.push(`trade:${e.tradeId}`)
