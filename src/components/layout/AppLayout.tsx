@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+import { getTradingContext } from '@/lib/api'
+import { useAuthStore } from '@/stores/useAuthStore'
+import { useTradingContextStore } from '@/stores/useTradingContextStore'
 
 const SIDEBAR_STORAGE_KEY = 'traxo-sidebar-collapsed'
 
@@ -65,6 +68,52 @@ export function AppLayout() {
   })
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const location = useLocation()
+  const activeUid = useAuthStore((s) => s.user?.id ?? null)
+
+  // Globally hydrate user trading context (fixedRiskAmount, riskMode, guardrails, symbols)
+  // so Terminal Orders, Strategies, and Journal always reflect the user's real backend settings
+  useEffect(() => {
+    if (!activeUid) return
+    let active = true
+    getTradingContext(activeUid)
+      .then((ctx: Record<string, unknown> | null) => {
+        if (!active || !ctx || typeof ctx !== 'object') return
+        const patch: Partial<ReturnType<typeof useTradingContextStore.getState>> = {}
+        if (typeof ctx.fixedRiskAmount === 'number' && Number.isFinite(ctx.fixedRiskAmount) && ctx.fixedRiskAmount > 0) {
+          patch.fixedRiskAmount = ctx.fixedRiskAmount
+        }
+        if (ctx.riskMode === 'fixedAmount' || ctx.riskMode === 'percentage') {
+          patch.riskMode = ctx.riskMode
+        }
+        if (typeof ctx.riskPerTradePct === 'number' && Number.isFinite(ctx.riskPerTradePct) && ctx.riskPerTradePct > 0) {
+          patch.riskPerTradePct = ctx.riskPerTradePct
+        }
+        if (typeof ctx.maxDailyLossPct === 'number' && Number.isFinite(ctx.maxDailyLossPct) && ctx.maxDailyLossPct > 0) {
+          patch.maxDailyLossPct = ctx.maxDailyLossPct
+        }
+        if (typeof ctx.accountBalance === 'number' && Number.isFinite(ctx.accountBalance) && ctx.accountBalance > 0) {
+          patch.accountBalance = ctx.accountBalance
+        }
+        if (typeof ctx.autoTradeGuardrailsEnabled === 'boolean') {
+          patch.autoTradeGuardrailsEnabled = ctx.autoTradeGuardrailsEnabled
+        }
+        if (Array.isArray(ctx.autoTradeAllowedSymbols)) {
+          patch.autoTradeAllowedSymbols = ctx.autoTradeAllowedSymbols.map((s) => String(s).toUpperCase())
+        }
+        if (Array.isArray(ctx.autoTradeDisabledStrategies)) {
+          patch.autoTradeDisabledStrategies = ctx.autoTradeDisabledStrategies.map((s) => String(s).toLowerCase())
+        }
+        if (Object.keys(patch).length > 0) {
+          useTradingContextStore.setState(patch)
+        }
+      })
+      .catch(() => {
+        // non-fatal if backend offline
+      })
+    return () => {
+      active = false
+    }
+  }, [activeUid])
 
   useEffect(() => {
     setMobileNavOpen(false)

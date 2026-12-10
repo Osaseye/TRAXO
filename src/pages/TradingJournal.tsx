@@ -351,9 +351,70 @@ export default function TradingJournal() {
     stepOfflineReplay,
   } = useMetaApi()
 
+  const [remoteJournal, setRemoteJournal] = useState<JournalEntry[]>([])
+  const [remoteJournalLoaded, setRemoteJournalLoaded] = useState(false)
+
+  const isLiveBrokerMode = Boolean(
+    (account as { broker?: string; mode?: string } | null)?.broker === 'ctrader' ||
+      (account as { broker?: string; mode?: string } | null)?.mode === 'ctrader'
+  )
+
+  // Unified Execution Ledger rows: uses Paper Engine trades for Paper accounts,
+  // and maps real cTrader closed broker deals when connected to cTrader so the ledger is never 0.
+  const ledgerExecutionTrades = useMemo<PaperTradeRecord[]>(() => {
+    if (paperTrades.length > 0) return paperTrades
+    const brokerRows = remoteJournal.filter(
+      (e) => e.taken && (e.mode === 'metaapi' || e.id.startsWith('ctrader_'))
+    )
+    return brokerRows.map((e) => {
+      const status: PaperTradeRecord['status'] =
+        e.outcome === 'win'
+          ? 'WIN_TP1'
+          : e.outcome === 'loss'
+            ? 'LOSS_SL'
+            : e.outcome === 'breakeven'
+              ? 'CLOSED_MANUAL'
+              : 'OPEN'
+      return {
+        id: e.id,
+        uid: activeUid || '',
+        signalId: e.signalId ?? null,
+        symbol: e.symbol,
+        timeframe: e.timeframe || '15m',
+        market: e.symbol === 'XAUUSD' ? 'metals' : 'forex',
+        strategyId: e.strategy,
+        strategyLabel: e.strategy,
+        tier: 'STANDARD',
+        direction: e.action === 'SELL' ? 'SELL' : 'BUY',
+        entryType: 'market',
+        requestedEntry: e.entry,
+        fillPrice: e.entry,
+        slPrice: e.sl || e.entry,
+        currentSl: e.currentSl ?? e.sl ?? e.entry,
+        tp1Price: e.tp || e.entry,
+        tp2Price: e.tp2 ?? null,
+        initialVolume: e.suggestedPosition || 0.01,
+        remainingVolume: 0,
+        riskAmountUsd: e.riskAmount || defaultRiskUsd,
+        plannedRR: 1.5,
+        confidence: e.confidence || 80,
+        status,
+        realizedPnlUsd: Number(e.pnlUsd ?? 0),
+        floatingPnlUsd: 0,
+        realizedR: Number(e.pnlR ?? 0),
+        exitPrice: e.exitPrice ?? e.entry,
+        createdAt: e.createdAt,
+        filledAt: e.createdAt,
+        closedAt: e.createdAt,
+        tp1HitAt: null,
+        reasons: e.notes ? [e.notes] : [],
+      } as unknown as PaperTradeRecord
+    })
+  }, [paperTrades, remoteJournal, activeUid, defaultRiskUsd])
+
   const filteredPaperTrades = useMemo(() => {
     const q = paperSearch.trim().toLowerCase()
-    return paperTrades.filter((t) => {
+    return ledgerExecutionTrades.filter((t) => {
       if (paperStatusFilter === 'ACTIVE' && !['PENDING', 'OPEN', 'PARTIAL_TP1'].includes(t.status)) return false
       if (paperStatusFilter === 'WINS' && !['WIN_TP1', 'WIN_TP2', 'WIN_TP1_BE'].includes(t.status)) return false
       if (paperStatusFilter === 'LOSSES' && t.status !== 'LOSS_SL') return false
@@ -364,14 +425,12 @@ export default function TradingJournal() {
       }
       return true
     })
-  }, [paperTrades, paperStatusFilter, paperSearch])
+  }, [ledgerExecutionTrades, paperStatusFilter, paperSearch])
 
   const [scope, setScope] = useState<JournalScope>('taken')
   const [search, setSearch] = useState('')
   const [outcomeFilter, setOutcomeFilter] = useState<'ALL' | JournalOutcome>('ALL')
   const [directionFilter, setDirectionFilter] = useState<'ALL' | 'BUY' | 'SELL'>('ALL')
-  const [remoteJournal, setRemoteJournal] = useState<JournalEntry[]>([])
-  const [remoteJournalLoaded, setRemoteJournalLoaded] = useState(false)
 
   const [todayKey] = useState(() => toDateKey(Date.now()))
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear())
@@ -919,8 +978,8 @@ export default function TradingJournal() {
                       : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                   }`}
                 >
-                  <span>Paper Execution Ledger</span>
-                  <span className="font-mono text-[11px] opacity-75">{paperTrades.length}</span>
+                  <span>{isLiveBrokerMode ? 'Broker Execution Ledger' : 'Paper Execution Ledger'}</span>
+                  <span className="font-mono text-[11px] opacity-75">{ledgerExecutionTrades.length}</span>
                 </button>
               </div>
             </div>

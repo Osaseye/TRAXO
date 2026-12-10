@@ -40,7 +40,7 @@ import { RiskPanel } from '@/components/dashboard/RiskPanel'
 import { StatsRow } from '@/components/dashboard/StatsRow'
 import { useLiveQuotes, usePaperBroker } from '@/hooks/usePaperBroker'
 import { useMarketWebSocket } from '@/hooks/useMarketWebSocket'
-import { resolveApiBaseUrl } from '@/lib/api'
+import { postTradingContext, resolveApiBaseUrl } from '@/lib/api'
 import { auth } from '@/lib/firebase'
 import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
 import { getCandles, getOlderCandles, type Candle } from '@/lib/marketData'
@@ -2446,7 +2446,13 @@ export default function Dashboard() {
                           min={1}
                           step={5}
                           value={fixedRiskAmount || ''}
-                          onChange={(e) => setFixedRiskAmount(parseFloat(e.target.value) || 0)}
+                          onChange={(e) => {
+                            const nextVal = parseFloat(e.target.value) || 0
+                            setFixedRiskAmount(nextVal)
+                            if (nextVal > 0) {
+                              void postTradingContext({ fixedRiskAmount: nextVal, riskMode: 'fixedAmount' }).catch(() => {})
+                            }
+                          }}
                           className="h-9 flex-1 px-3 rounded-xl bg-[#161619] border border-white/[0.06] focus:border-white/[0.2] text-[13px] font-mono tabular-nums text-[#FAFAFA] focus:outline-none"
                         />
                         <span className="text-[12px] text-[#71717A]">USD</span>
@@ -2456,7 +2462,10 @@ export default function Dashboard() {
                           <button
                             key={amt}
                             type="button"
-                            onClick={() => setFixedRiskAmount(amt)}
+                            onClick={() => {
+                              setFixedRiskAmount(amt)
+                              void postTradingContext({ fixedRiskAmount: amt, riskMode: 'fixedAmount' }).catch(() => {})
+                            }}
                             className={cn(
                               'h-7 rounded-lg text-[12px] font-mono tabular-nums transition-colors',
                               fixedRiskAmount === amt
