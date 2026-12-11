@@ -1825,19 +1825,20 @@ export default function Settings() {
                   type="button"
                   onClick={() => {
                     useTradingContextStore.setState({
-                      autoTradeAllowedSymbols: ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD', 'AUDUSD', 'USDCAD', 'MNQ'],
+                      autoTradeAllowedSymbols: ['USDJPY', 'XAUUSD', 'GBPUSD', 'EURUSD', 'AUDUSD', 'MNQ'],
                       autoTradeAllowedCategories: ['forex', 'metals', 'indices'],
                     })
-                    showToast('Market Scope: All Markets', 'All 7 symbols enabled. Click Save Changes to sync.', 'info')
+                    showToast('Market Scope: All Markets', 'All 6 active markets enabled (USDCAD banned). Click Save Changes to sync.', 'info')
                   }}
                   className={cn(
                     'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
-                    (autoTradeAllowedSymbols || []).length >= 7
+                    (autoTradeAllowedSymbols || []).length >= 6 &&
+                      !(autoTradeAllowedSymbols || []).includes('USDCAD')
                       ? 'bg-[#FAFAFA] text-[#09090B] border-transparent'
                       : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
                   )}
                 >
-                  🌐 All Markets
+                  🌐 All Markets (Excl. USDCAD)
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
