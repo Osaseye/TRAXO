@@ -272,11 +272,22 @@ export function HeroLiveMockup({ activePair, onSelectPair }: HeroLiveMockupProps
         </div>
       </div>
 
-      {/* Wide Floating Candlestick Sequence */}
-      <div className="w-full py-1">
+      {/* Defined Candlestick Execution Frame (Sharp & Readable on Mobile + Desktop) */}
+      <div className="w-full rounded-xl bg-[#0A0A0D]/90 border border-white/[0.08] p-2 sm:p-3 overflow-hidden">
+        <div className="flex items-center justify-between px-1 pb-1.5 mb-1 border-b border-white/[0.06] text-[11px] font-mono">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[#FAFAFA]">{scenario.label}</span>
+            <span className="text-[#34D399] font-semibold">BUY</span>
+          </div>
+          <div className="flex items-center gap-2.5 text-[10.5px] text-[#A1A1AA]">
+            <span>Entry {scenario.entry.toFixed(scenario.entry < 10 ? 5 : 2)}</span>
+            <span className="text-[#34D399]">TP2 {scenario.tp2.toFixed(scenario.tp2 < 10 ? 5 : 2)}</span>
+          </div>
+        </div>
         <svg
           viewBox={`0 0 ${chartGeom.w} ${chartGeom.h}`}
-          className="w-full h-auto block select-none"
+          className="w-full min-h-[210px] sm:min-h-0 h-auto block select-none"
+          preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={`Animated ${scenario.label} execution sequence`}
         >

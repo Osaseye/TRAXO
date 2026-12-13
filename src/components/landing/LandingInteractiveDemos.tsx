@@ -165,6 +165,12 @@ function RealTraxoChart({
   tp1Y,
   tp2Y,
   entryBarIdx,
+  symbol,
+  tf,
+  direction,
+  entryLabel,
+  slLabel,
+  tp1Label,
 }: {
   candles: Candle[]
   visibleCount?: number
@@ -173,118 +179,262 @@ function RealTraxoChart({
   tp1Y: number
   tp2Y?: number
   entryBarIdx: number
+  symbol?: string
+  tf?: string
+  direction?: 'BUY' | 'SELL'
+  entryLabel?: string
+  slLabel?: string
+  tp1Label?: string
 }) {
   const total = candles.length
   const shown = visibleCount != null ? candles.slice(0, visibleCount) : candles
-  const W = 680
-  const H = 232
-  const step = W / total
-  const zoneStartX = entryBarIdx * step
-  const zoneW = Math.max(40, W - zoneStartX)
+  const hasTp2 = tp2Y != null
 
   const slTop = Math.min(entryY, slY)
-  const slH = Math.max(4, Math.abs(slY - entryY))
+  const slH = Math.max(6, Math.abs(slY - entryY))
   const tp1Top = Math.min(entryY, tp1Y)
-  const tp1H = Math.max(4, Math.abs(tp1Y - entryY))
-  const hasTp2 = tp2Y != null
+  const tp1H = Math.max(6, Math.abs(tp1Y - entryY))
   const tp2Top = hasTp2 ? Math.min(tp1Y, tp2Y!) : 0
-  const tp2H = hasTp2 ? Math.max(4, Math.abs(tp2Y! - tp1Y)) : 0
+  const tp2H = hasTp2 ? Math.max(6, Math.abs(tp2Y! - tp1Y)) : 0
 
   const lastCandle = shown[shown.length - 1]
   const liveY = lastCandle ? lastCandle.c : entryY
   const liveBull = lastCandle ? lastCandle.c <= lastCandle.o : true
 
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-[230px] sm:h-[260px] overflow-visible select-none">
-      {/* Subtle Authentic TRAXO Square Grid */}
-      {[38, 76, 114, 152, 190].map((y) => (
-        <line key={`h-${y}`} x1="0" y1={y} x2={W} y2={y} stroke="rgba(255,255,255,0.04)" />
-      ))}
-      {[85, 170, 255, 340, 425, 510, 595].map((x) => (
-        <line key={`v-${x}`} x1={x} y1="0" x2={x} y2={H} stroke="rgba(255,255,255,0.035)" />
-      ))}
+  // Shared SVG renderer supporting both full desktop width (680x236) and zoomed crisp mobile width (380x236)
+  const renderSvg = (W: number, H: number, sliceStart: number, isMobile: boolean) => {
+    const mobileTotal = Math.max(1, total - sliceStart)
+    const mobileShown = shown.slice(sliceStart)
+    const step = W / mobileTotal
+    const adjEntryIdx = Math.max(0, entryBarIdx - sliceStart)
+    const zoneStartX = adjEntryIdx * step
+    const zoneW = Math.max(44, W - zoneStartX)
+    const fontSz = isMobile ? 11 : 10
+    const tagW = isMobile ? 46 : 42
+    const tagH = isMobile ? 17 : 15
 
-      {/* TradingView Shaded Risk/Reward Position Rectangles (Starting from Signal Entry Bar) */}
-      {shown.length > entryBarIdx && (
-        <>
-          <rect
-            x={zoneStartX}
-            y={slTop}
-            width={zoneW}
-            height={slH}
-            fill="rgba(248, 113, 113, 0.13)"
-            stroke="rgba(248, 113, 113, 0.38)"
-            strokeWidth="0.9"
-          />
-          <text x={W - 6} y={slY - 4} textAnchor="end" fill="#F87171" fontSize="9.5" fontWeight="600" fontFamily="monospace">
-            SL
-          </text>
+    return (
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className={
+          isMobile
+            ? 'w-full h-[236px] block sm:hidden select-none'
+            : 'w-full h-[260px] hidden sm:block select-none'
+        }
+      >
+        {/* Crisp Chart Grid */}
+        {[38, 78, 118, 158, 198].map((y) => (
+          <line key={`h-${y}`} x1="0" y1={y} x2={W} y2={y} stroke="rgba(255,255,255,0.05)" />
+        ))}
+        {(isMobile ? [76, 152, 228, 304] : [85, 170, 255, 340, 425, 510, 595]).map((x) => (
+          <line key={`v-${x}`} x1={x} y1="0" x2={x} y2={H} stroke="rgba(255,255,255,0.04)" />
+        ))}
 
-          <rect
-            x={zoneStartX}
-            y={tp1Top}
-            width={zoneW}
-            height={tp1H}
-            fill="rgba(52, 211, 153, 0.14)"
-            stroke="rgba(52, 211, 153, 0.42)"
-            strokeWidth="0.9"
-          />
-          <text x={W - 6} y={tp1Y - 4} textAnchor="end" fill="#34D399" fontSize="9.5" fontWeight="600" fontFamily="monospace">
-            TP1
-          </text>
+        {/* Shaded Risk / Reward Position Zones */}
+        {shown.length > entryBarIdx && (
+          <>
+            <rect
+              x={zoneStartX}
+              y={slTop}
+              width={zoneW}
+              height={slH}
+              fill="rgba(248, 113, 113, 0.16)"
+              stroke="rgba(248, 113, 113, 0.50)"
+              strokeWidth={isMobile ? '1.2' : '1'}
+            />
+            <rect
+              x={W - tagW - 4}
+              y={Math.max(4, Math.min(H - tagH - 4, slY - tagH / 2))}
+              width={tagW}
+              height={tagH}
+              rx="4"
+              fill="#18181B"
+              stroke="rgba(248,113,113,0.55)"
+              strokeWidth="0.9"
+            />
+            <text
+              x={W - tagW / 2 - 4}
+              y={Math.max(4, Math.min(H - tagH - 4, slY - tagH / 2)) + tagH * 0.72}
+              textAnchor="middle"
+              fill="#F87171"
+              fontSize={fontSz}
+              fontWeight="700"
+              fontFamily="monospace"
+            >
+              SL
+            </text>
 
-          {hasTp2 && (
-            <>
-              <rect
-                x={zoneStartX}
-                y={tp2Top}
-                width={zoneW}
-                height={tp2H}
-                fill="rgba(56, 189, 248, 0.11)"
-                stroke="rgba(56, 189, 248, 0.38)"
-                strokeWidth="0.9"
-                strokeDasharray="3 3"
+            <rect
+              x={zoneStartX}
+              y={tp1Top}
+              width={zoneW}
+              height={tp1H}
+              fill="rgba(52, 211, 153, 0.17)"
+              stroke="rgba(52, 211, 153, 0.52)"
+              strokeWidth={isMobile ? '1.2' : '1'}
+            />
+            <rect
+              x={W - tagW - 4}
+              y={Math.max(4, Math.min(H - tagH - 4, tp1Y - tagH / 2))}
+              width={tagW}
+              height={tagH}
+              rx="4"
+              fill="#18181B"
+              stroke="rgba(52,211,153,0.55)"
+              strokeWidth="0.9"
+            />
+            <text
+              x={W - tagW / 2 - 4}
+              y={Math.max(4, Math.min(H - tagH - 4, tp1Y - tagH / 2)) + tagH * 0.72}
+              textAnchor="middle"
+              fill="#34D399"
+              fontSize={fontSz}
+              fontWeight="700"
+              fontFamily="monospace"
+            >
+              TP1
+            </text>
+
+            {hasTp2 && (
+              <>
+                <rect
+                  x={zoneStartX}
+                  y={tp2Top}
+                  width={zoneW}
+                  height={tp2H}
+                  fill="rgba(228, 228, 231, 0.08)"
+                  stroke="rgba(228, 228, 231, 0.36)"
+                  strokeWidth={isMobile ? '1.1' : '0.9'}
+                  strokeDasharray="4 3"
+                />
+                <rect
+                  x={W - tagW - 4}
+                  y={Math.max(4, Math.min(H - tagH - 4, tp2Y! - tagH / 2))}
+                  width={tagW}
+                  height={tagH}
+                  rx="4"
+                  fill="#18181B"
+                  stroke="rgba(228,228,231,0.4)"
+                  strokeWidth="0.9"
+                />
+                <text
+                  x={W - tagW / 2 - 4}
+                  y={Math.max(4, Math.min(H - tagH - 4, tp2Y! - tagH / 2)) + tagH * 0.72}
+                  textAnchor="middle"
+                  fill="#E4E4E7"
+                  fontSize={fontSz}
+                  fontWeight="700"
+                  fontFamily="monospace"
+                >
+                  TP2
+                </text>
+              </>
+            )}
+
+            <line
+              x1={zoneStartX}
+              y1={entryY}
+              x2={W}
+              y2={entryY}
+              stroke="#E4E4E7"
+              strokeWidth={isMobile ? '1.5' : '1.25'}
+            />
+            <rect
+              x={Math.max(4, zoneStartX + 4)}
+              y={Math.max(4, entryY - tagH - 3)}
+              width={isMobile ? 54 : 48}
+              height={tagH}
+              rx="4"
+              fill="#18181B"
+              stroke="rgba(228,228,231,0.45)"
+              strokeWidth="0.9"
+            />
+            <text
+              x={Math.max(4, zoneStartX + 4) + (isMobile ? 27 : 24)}
+              y={Math.max(4, entryY - tagH - 3) + tagH * 0.72}
+              textAnchor="middle"
+              fill="#FAFAFA"
+              fontSize={fontSz - 0.5}
+              fontWeight="700"
+              fontFamily="monospace"
+            >
+              ENTRY
+            </text>
+          </>
+        )}
+
+        {/* Live Price Horizontal Guide */}
+        <line
+          x1="0"
+          y1={liveY}
+          x2={W}
+          y2={liveY}
+          stroke={liveBull ? 'rgba(52,211,153,0.55)' : 'rgba(248,113,113,0.55)'}
+          strokeWidth={isMobile ? '1.2' : '1'}
+          strokeDasharray="3 3"
+        />
+
+        {/* Bold, High-Definition OHLC Candlesticks */}
+        {mobileShown.map((c, i) => {
+          const x = i * step + step * 0.5
+          const bull = c.c <= c.o
+          const bodyTop = Math.min(c.o, c.c)
+          const bodyH = Math.max(isMobile ? 3 : 2, Math.abs(c.c - c.o))
+          const bodyW = isMobile ? Math.max(8, step * 0.64) : Math.max(5.5, step * 0.62)
+          const color = bull ? '#34D399' : '#F87171'
+          return (
+            <g key={i}>
+              <line
+                x1={x}
+                y1={c.h}
+                x2={x}
+                y2={c.l}
+                stroke={color}
+                strokeWidth={isMobile ? '1.75' : '1.25'}
               />
-              <text x={W - 6} y={tp2Y! - 4} textAnchor="end" fill="#38BDF8" fontSize="9.5" fontWeight="600" fontFamily="monospace">
-                TP2
-              </text>
-            </>
-          )}
+              <rect
+                x={x - bodyW / 2}
+                y={bodyTop}
+                width={bodyW}
+                height={bodyH}
+                rx="1.2"
+                fill={color}
+              />
+            </g>
+          )
+        })}
+      </svg>
+    )
+  }
 
-          <line x1={zoneStartX} y1={entryY} x2={W} y2={entryY} stroke="#38BDF8" strokeWidth="1.2" />
-          <text x={zoneStartX + 4} y={entryY - 4} fill="#38BDF8" fontSize="9" fontWeight="600" fontFamily="monospace">
-            ENTRY
-          </text>
-        </>
+  // On mobile, zoom in cleanly around the signal entry bar so candles are 2x larger and crystal clear
+  const mobileSliceStart = Math.max(0, Math.min(total - 20, entryBarIdx - 5))
+
+  return (
+    <div className="rounded-xl bg-[#0A0A0D] border border-white/[0.08] overflow-hidden">
+      {(symbol || entryLabel) && (
+        <div className="px-3 py-2 border-b border-white/[0.06] flex items-center justify-between gap-2 text-[11px] font-mono">
+          <div className="flex items-center gap-2 min-w-0">
+            {symbol && <span className="font-semibold text-[#FAFAFA]">{symbol}</span>}
+            {tf && <span className="text-[#71717A]">{tf}</span>}
+            {direction && (
+              <span className={direction === 'BUY' ? 'text-[#34D399] font-semibold' : 'text-[#F87171] font-semibold'}>
+                {direction}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5 text-[10.5px] text-[#A1A1AA] shrink-0">
+            {entryLabel && <span>E {entryLabel}</span>}
+            {slLabel && <span className="text-[#F87171]">SL {slLabel}</span>}
+            {tp1Label && <span className="text-[#34D399] hidden xs:inline sm:inline">TP {tp1Label}</span>}
+          </div>
+        </div>
       )}
-
-      {/* Horizontal Dotted Live Price Line (Exact TRAXO Terminal Look) */}
-      <line
-        x1="0"
-        y1={liveY}
-        x2={W}
-        y2={liveY}
-        stroke={liveBull ? 'rgba(52,211,153,0.45)' : 'rgba(248,113,113,0.45)'}
-        strokeWidth="1"
-        strokeDasharray="2 3"
-      />
-
-      {/* Crisp Authentic TRAXO OHLC Candlesticks (#34D399 / #F87171) */}
-      {shown.map((c, i) => {
-        const x = i * step + step * 0.5
-        const bull = c.c <= c.o
-        const bodyTop = Math.min(c.o, c.c)
-        const bodyH = Math.max(1.8, Math.abs(c.c - c.o))
-        const bodyW = Math.max(4.5, step * 0.62)
-        const color = bull ? '#34D399' : '#F87171'
-        return (
-          <g key={i}>
-            <line x1={x} y1={c.h} x2={x} y2={c.l} stroke={color} strokeWidth="1.15" />
-            <rect x={x - bodyW / 2} y={bodyTop} width={bodyW} height={bodyH} rx="0.8" fill={color} />
-          </g>
-        )
-      })}
-    </svg>
+      <div className="px-1.5 py-2 sm:px-2">
+        {renderSvg(380, 236, mobileSliceStart, true)}
+        {renderSvg(680, 236, 0, false)}
+      </div>
+    </div>
   )
 }
 
@@ -364,26 +514,28 @@ export function LiveSignalEngineDemo() {
 
   return (
     <div className="w-full font-sans select-none space-y-5">
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-        <div className="flex items-center gap-6">
-          {LIVE_SETUPS.map((s, idx) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setSelectedIdx(idx)}
-              className={`flex items-center gap-2 text-sm pb-1 -mb-[13px] border-b-2 transition-colors ${
-                idx === selectedIdx
-                  ? 'text-[#FAFAFA] font-semibold border-[#E4E4E7]'
-                  : 'text-[#71717A] border-transparent hover:text-[#D4D4D8]'
-              }`}
-            >
-              <MarketBadgeIcon symbol={s.symbol} />
-              <span>{s.symbol}</span>
-              <span className="text-[11px] text-[#71717A]">{s.tf}</span>
-            </button>
-          ))}
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08]">
+        <div className="flex-1 min-w-0 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-5 sm:gap-6 min-w-max pr-4">
+            {LIVE_SETUPS.map((s, idx) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSelectedIdx(idx)}
+                className={`flex items-center gap-2 text-xs sm:text-sm pb-3 border-b-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer touch-manipulation ${
+                  idx === selectedIdx
+                    ? 'text-[#FAFAFA] font-semibold border-[#E4E4E7]'
+                    : 'text-[#71717A] border-transparent hover:text-[#D4D4D8]'
+                }`}
+              >
+                <MarketBadgeIcon symbol={s.symbol} />
+                <span>{s.symbol}</span>
+                <span className="text-[11px] text-[#71717A]">{s.tf}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <span className="text-xs text-[#A1A1AA] hidden sm:inline">{active.session}</span>
+        <span className="text-xs text-[#A1A1AA] hidden sm:inline shrink-0 pb-3">{active.session}</span>
       </div>
 
       <RealTraxoChart
@@ -393,6 +545,12 @@ export function LiveSignalEngineDemo() {
         slY={active.slY}
         tp1Y={active.tp1Y}
         tp2Y={active.tp2Y}
+        symbol={active.symbol}
+        tf={active.tf}
+        direction={active.direction as 'BUY' | 'SELL'}
+        entryLabel={active.entry}
+        slLabel={active.sl}
+        tp1Label={active.tp1}
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-3 border-t border-white/[0.07]">
