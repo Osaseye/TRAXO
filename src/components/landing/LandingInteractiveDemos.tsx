@@ -927,51 +927,45 @@ export function TradeReplayDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 7. TRAXO AI ORB SHOWCASE (Page-to-Page Navigation + Gliding Imprinted Orb) */
+/* 7. TRAXO AI ORB SHOWCASE (Clean Visual Page-to-Page Guide — Zero Raw Routes) */
 /* -------------------------------------------------------------------------- */
 
 const AI_PAGES = [
   {
-    id: 'settings-hub',
-    route: '/settings',
-    pageTitle: 'Settings',
-    prompt: '“Where do I connect my live broker?”',
-    reply: 'Opening Settings and highlighting Broker Connections — tap here to link your cTrader account.',
-    choices: ['Live cTrader', 'Demo cTrader'],
+    id: 'terminal',
+    tab: 'Connect Broker',
+    pageTitle: 'Broker Connections',
+    prompt: '“How do I connect my live broker?”',
+    reply: 'Opened Broker Connections and highlighted Connect cTrader — click to link via OAuth 2.0.',
     rows: [
-      { label: 'Broker Connections', detail: 'cTrader Open API — FxPro, Fusion, IC Markets', lit: true },
-      { label: 'TRAXO Paper & Capital', detail: 'Virtual balance & reset desk', lit: false },
-      { label: 'Risk & Execution Mode', detail: 'Guarded vs RAW mode', lit: false },
+      { label: 'cTrader Open API', detail: 'FxPro · Fusion Markets · IC Markets · Pepperstone', lit: false },
+      { label: 'Connect cTrader (LIVE / DEMO)', detail: 'One-click OAuth 2.0 · Zero passwords stored', lit: true },
+      { label: 'Auto-Routing Status', detail: 'Syncs balance & open positions automatically', lit: false },
     ],
-    orbY: 16,
-  },
-  {
-    id: 'brokers',
-    route: '/settings?section=brokers',
-    pageTitle: 'Settings · Broker Connections',
-    prompt: '“I want to link my FxPro cTrader account.”',
-    reply: 'Navigated straight to Broker Connections and circled Connect cTrader. Tap to authorize via OAuth 2.0.',
-    choices: ['Connect DEMO', 'Connect LIVE'],
-    rows: [
-      { label: 'cTrader Open API', detail: 'Official OAuth 2.0 · Zero passwords stored', lit: false },
-      { label: 'Connect cTrader (LIVE / DEMO)', detail: 'FxPro · Fusion · IC Markets · Pepperstone', lit: true },
-      { label: 'Auto-Routing Status', detail: 'Syncs balance & positions automatically', lit: false },
-    ],
-    orbY: 82,
   },
   {
     id: 'strategies',
-    route: '/strategies',
+    tab: 'Auto-Trader',
     pageTitle: 'Strategies',
     prompt: '“Where do I turn on Auto-Trader?”',
-    reply: 'Moved to Strategies and circled Auto-Trader. Tap to arm autonomous execution across your selected pairs.',
-    choices: ['Open Auto-Trader', 'View My History'],
+    reply: 'Jumped to Strategies and highlighted Auto-Trader — click to arm autonomous execution.',
     rows: [
       { label: 'Auto-Trader', detail: 'Arm autonomous execution & view live equity', lit: true },
-      { label: 'Feedback Engine', detail: 'Adaptive engine tuning & diagnostics', lit: false },
+      { label: 'Feedback Engine', detail: 'Adaptive engine tuning & calibration status', lit: false },
       { label: 'TRAXO Strategies', detail: 'Personal trade history per strategy', lit: false },
     ],
-    orbY: 16,
+  },
+  {
+    id: 'paper',
+    tab: 'TRAXO Paper',
+    pageTitle: 'TRAXO Paper & Capital',
+    prompt: '“How do I set up a virtual balance?”',
+    reply: 'Switched to TRAXO Paper & Capital and highlighted Starting Capital — set any balance to practice.',
+    rows: [
+      { label: 'TRAXO Paper Engine', detail: 'Internal simulation · Dynamic TP1/BE/TP2 exits', lit: false },
+      { label: 'Starting Capital / Reset Desk', detail: 'Set virtual equity ($10k – $100k) in one click', lit: true },
+      { label: 'Risk & Guardrails', detail: 'Choose Guarded or RAW execution mode', lit: false },
+    ],
   },
 ]
 
@@ -986,11 +980,28 @@ function SilverTraxoOrb({ sizeClass = 'w-11 h-11', markClass = 'w-5 h-5' }: { si
           '0 8px 24px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.85), 0 0 22px rgba(228,228,231,0.28)',
       }}
     >
-      <img
-        src="/brand/traxo-mark.png"
-        alt="TRAXO AI"
-        className={`${markClass} object-contain opacity-80 brightness-0`}
-      />
+      <svg
+        viewBox="0 0 32 32"
+        fill="none"
+        aria-hidden="true"
+        className={`${markClass} select-none pointer-events-none`}
+        style={{ filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.65))' }}
+      >
+        <path
+          d="M5 7.5H17.5M11.25 7.5V24.5"
+          stroke="#18181B"
+          strokeOpacity="0.82"
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M16.5 24.5L26.5 9.5M18 11.5L26 24.5"
+          stroke="#18181B"
+          strokeOpacity="0.82"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+      </svg>
     </div>
   )
 }
@@ -1006,115 +1017,88 @@ export function TraxoAIOrbDemo() {
   const cur = AI_PAGES[pageIdx]
 
   return (
-    <div className="w-full font-sans select-none space-y-6">
-      {/* Top Living TRAXO-Imprinted Liquid-Silver Orb Prompt Header */}
-      <div className="flex items-start gap-4 pb-5 border-b border-white/[0.08]">
+    <div className="w-full font-sans select-none space-y-5">
+      {/* Compact Prompt Selector + Live AI Answer */}
+      <div className="flex items-start gap-3.5 pb-4 border-b border-white/[0.08]">
         <motion.div
-          animate={{ y: [0, -4, 0] }}
+          animate={{ y: [0, -3, 0] }}
           transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <SilverTraxoOrb sizeClass="w-11 h-11" markClass="w-5 h-5" />
+          <SilverTraxoOrb sizeClass="w-10 h-10" markClass="w-5 h-5" />
         </motion.div>
 
-        <div className="flex-1 min-w-0 space-y-2">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={cur.id}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.24 }}
-              className="space-y-1.5"
-            >
-              <div className="flex items-center justify-between gap-3 flex-wrap">
-                <span className="text-base font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
-                  {cur.prompt}
-                </span>
-                <span className="text-[11px] font-mono text-[#A1A1AA]">{cur.route}</span>
-              </div>
-              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{cur.reply}</p>
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                {cur.choices.map((ch) => (
-                  <span
-                    key={ch}
-                    className="px-3 py-1 rounded-full border border-white/[0.14] text-[11px] text-[#E4E4E7]"
-                  >
-                    {ch}
-                  </span>
-                ))}
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Live Page-to-Page Navigation Stage */}
-      <div className="space-y-4">
-        {/* Page Route Switcher Tabs */}
-        <div className="flex items-center justify-between text-xs">
-          <div className="flex items-center gap-4">
+        <div className="flex-1 min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {AI_PAGES.map((p, i) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPageIdx(i)}
-                className={`font-mono transition-colors ${
-                  i === pageIdx ? 'text-[#FAFAFA] font-semibold' : 'text-[#71717A] hover:text-[#D4D4D8]'
+                className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors border ${
+                  i === pageIdx
+                    ? 'bg-[#F4F4F5] text-[#09090B] border-white/20'
+                    : 'bg-transparent text-[#A1A1AA] border-white/[0.12] hover:text-white hover:border-white/[0.26]'
                 }`}
               >
-                {p.route}
+                {p.tab}
               </button>
             ))}
           </div>
-          <span className="text-[11px] text-[#71717A] hidden sm:inline">{cur.pageTitle}</span>
-        </div>
-
-        {/* Animated Page Content + Gliding TRAXO-Imprinted Orb */}
-        <div className="relative pl-12">
-          <div className="absolute left-4 top-3 bottom-3 w-px bg-gradient-to-b from-white/[0.04] via-white/[0.14] to-white/[0.04]" />
-
-          <motion.div
-            animate={{ y: cur.orbY }}
-            transition={{ type: 'spring', stiffness: 210, damping: 24 }}
-            className="absolute left-1 top-0 z-10 pointer-events-none"
-          >
-            <SilverTraxoOrb sizeClass="w-7 h-7" markClass="w-3.5 h-3.5" />
-          </motion.div>
 
           <AnimatePresence mode="wait">
             <motion.div
               key={cur.id}
-              initial={{ opacity: 0, x: 14 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -14 }}
-              transition={{ duration: 0.28 }}
-              className="space-y-2.5"
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2 }}
+              className="space-y-1"
             >
-              {cur.rows.map((row) => (
-                <div
-                  key={row.label}
-                  className={`py-3.5 px-4 rounded-xl flex items-center justify-between gap-4 transition-all ${
-                    row.lit
-                      ? 'border border-[#E4E4E7]/85 shadow-[0_0_0_4px_rgba(228,228,231,0.10),0_0_28px_rgba(255,255,255,0.18)]'
-                      : 'border border-white/[0.06] opacity-50'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#A1A1AA] bg-clip-text text-transparent">
-                      {row.label}
-                    </div>
-                    <div className="text-xs text-[#8E8E93] truncate mt-0.5">{row.detail}</div>
-                  </div>
-                  {row.lit && (
-                    <span className="text-[11px] font-mono text-[#F4F4F5] shrink-0">
-                      Tap here
-                    </span>
-                  )}
-                </div>
-              ))}
+              <div className="text-sm font-medium text-[#F4F4F5]">{cur.prompt}</div>
+              <p className="text-xs text-[#A1A1AA] leading-relaxed">{cur.reply}</p>
             </motion.div>
           </AnimatePresence>
         </div>
+      </div>
+
+      {/* Live Mini-Screen Transition: Shows TRAXO Jumping to the Page & Highlighting the Exact Button */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <span className="text-xs font-medium text-[#E4E4E7]">{cur.pageTitle}</span>
+          <span className="text-[11px] text-[#71717A]">Guided automatically</span>
+        </div>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={cur.id}
+            initial={{ opacity: 0, x: 14 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -14 }}
+            transition={{ duration: 0.26 }}
+            className="space-y-2"
+          >
+            {cur.rows.map((row) => (
+              <div
+                key={row.label}
+                className={`py-3 px-4 rounded-xl flex items-center justify-between gap-4 transition-all ${
+                  row.lit
+                    ? 'border border-[#F4F4F5]/85 shadow-[0_0_0_4px_rgba(244,244,245,0.10),0_0_24px_rgba(255,255,255,0.16)]'
+                    : 'border border-white/[0.06] opacity-45'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-[#F4F4F5]">{row.label}</div>
+                  <div className="text-xs text-[#8E8E93] truncate mt-0.5">{row.detail}</div>
+                </div>
+                {row.lit && (
+                  <span className="text-[11px] font-medium text-[#F4F4F5] shrink-0">
+                    Click here
+                  </span>
+                )}
+              </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </div>
     </div>
   )

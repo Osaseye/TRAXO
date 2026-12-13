@@ -544,15 +544,29 @@ export function TraxoAIOrb() {
                 '0 10px 30px rgba(0, 0, 0, 0.78), inset 0 1px 2px rgba(255, 255, 255, 0.9), 0 0 22px rgba(244, 244, 245, 0.28)',
             }}
           >
-            <img
-              src="/TRAXO-icon.png"
-              alt="TRAXO"
-              draggable={false}
-              className="w-6 h-6 object-contain select-none pointer-events-none opacity-70"
-              style={{
-                filter: 'brightness(0) drop-shadow(0 1px 0 rgba(255,255,255,0.65))',
-              }}
-            />
+            <svg
+              viewBox="0 0 32 32"
+              fill="none"
+              aria-hidden="true"
+              className="w-6 h-6 select-none pointer-events-none"
+              style={{ filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.65))' }}
+            >
+              {/* Embossed TRAXO TX Monogram */}
+              <path
+                d="M5 7.5H17.5M11.25 7.5V24.5"
+                stroke="#18181B"
+                strokeOpacity="0.82"
+                strokeWidth="2.8"
+                strokeLinecap="round"
+              />
+              <path
+                d="M16.5 24.5L26.5 9.5M18 11.5L26 24.5"
+                stroke="#18181B"
+                strokeOpacity="0.82"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+              />
+            </svg>
           </motion.button>
         )}
       </AnimatePresence>
