@@ -493,10 +493,10 @@ export function MobileQuotesBoard({
 
                       {openCount > 0 && (
                         <span
-                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#38BDF8]/15 text-[#38BDF8] text-[10px] font-mono font-semibold tabular-nums leading-none"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#18181B] border border-white/[0.10] text-[#E4E4E7] text-[10px] font-mono font-semibold tabular-nums leading-none"
                           title={`${openCount} open position${openCount > 1 ? 's' : ''}`}
                         >
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#38BDF8]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#E4E4E7]" />
                           {openCount}
                         </span>
                       )}

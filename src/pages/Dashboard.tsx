@@ -1830,14 +1830,10 @@ export default function Dashboard() {
             <span
               className={cn(
                 'w-1.5 h-1.5 rounded-full shrink-0',
-                account?.connected
-                  ? isCTraderMode
-                    ? 'bg-[#38BDF8]'
-                    : 'bg-[#34D399]'
-                  : 'bg-[#71717A]'
+                account?.connected ? 'bg-[#E4E4E7]' : 'bg-[#71717A]'
               )}
             />
-            <span className={isCTraderMode ? 'text-[#38BDF8] font-medium' : undefined}>
+            <span className="text-[#E4E4E7] font-medium">
               {isCTraderMode ? ctraderShortLabel : 'Paper'}
             </span>
           </div>

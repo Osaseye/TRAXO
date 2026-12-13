@@ -332,7 +332,7 @@ export function MobileTradeBook({
                             {isBuy ? 'buy' : 'sell'} {pos.volume.toFixed(2)}
                           </span>
                           {pos.status === 'PARTIAL_TP1' && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#38BDF8]/15 text-[#38BDF8] text-[9.5px] font-mono font-semibold leading-none">
+                            <span className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.10] text-[#E4E4E7] text-[9.5px] font-mono font-semibold leading-none">
                               TP1·BE
                             </span>
                           )}
