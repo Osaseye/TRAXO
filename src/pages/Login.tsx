@@ -225,15 +225,15 @@ export default function Login() {
                   />
                 </div>
                 {requestNotice && (
-                  <p className="text-[11.5px] text-[#34D399] leading-relaxed">
+                  <p className="text-[11.5px] text-[#D4D4D8] leading-relaxed">
                     {requestNotice}
                   </p>
                 )}
               </div>
             ) : (
-              <div className="px-3.5 py-2 rounded-xl bg-[#34D399]/10 border border-[#34D399]/25 text-[12px] text-[#34D399] flex items-center gap-2">
-                <PiShieldCheck size={15} />
-                <span>Admin clearance recognized — access code bypassed</span>
+              <div className="py-1.5 text-[12px] text-[#A1A1AA] flex items-center gap-2">
+                <PiShieldCheck size={15} className="text-[#D4D4D8]" />
+                <span>Admin access recognized — access code bypassed</span>
               </div>
             )}
 
@@ -250,7 +250,7 @@ export default function Login() {
                 </span>
               ) : (
                 <>
-                  <span>Initialize Terminal</span>
+                  <span>Sign in</span>
                   <PiArrowRight size={15} />
                 </>
               )}

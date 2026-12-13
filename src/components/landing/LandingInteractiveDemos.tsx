@@ -1,24 +1,181 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  PiLightningFill,
-  PiShieldCheckFill,
-  PiFlameFill,
-  PiCheckCircleFill,
-  PiBroadcastFill,
-  PiArrowsClockwise,
+  PiPlayFill,
+  PiPauseFill,
+  PiSkipForwardFill,
+  PiCheck,
+  PiSlidersHorizontal,
+  PiCalendarBlank,
 } from 'react-icons/pi'
 import {
   CTraderLogo,
   CTRADER_SUPPORTED_BROKERS,
+  SilverGoldIcon,
+  SilverForexIcon,
+  SilverFuturesIcon,
 } from '@/components/brand/BrokerAndMarketIcons'
 
-/**
- * 1. LIVE SIGNAL GENERATION ENGINE (GitHub-style real DOM live animation)
- * Cycles through real-time multi-timeframe scans, confidence scoring, and Entry/SL/TP mapping.
- */
-const SIGNAL_FRAMES = [
+/* -------------------------------------------------------------------------- */
+/* 0. INFINITE TRACKED MARKETS MARQUEE (Hero Bottom Strip)                    */
+/* -------------------------------------------------------------------------- */
+
+const MARKET_ITEMS = [
+  { symbol: 'XAUUSD', name: 'Spot Gold', kind: 'gold' as const },
+  { symbol: 'EURUSD', name: 'Euro / US Dollar', kind: 'fx' as const },
+  { symbol: 'GBPUSD', name: 'British Pound / USD', kind: 'fx' as const },
+  { symbol: 'USDJPY', name: 'US Dollar / Japanese Yen', kind: 'fx' as const },
+  { symbol: 'AUDUSD', name: 'Australian Dollar / USD', kind: 'fx' as const },
+  { symbol: 'USDCAD', name: 'US Dollar / Canadian Dollar', kind: 'fx' as const },
+  { symbol: 'MNQ', name: 'Micro E-mini Nasdaq-100', kind: 'futures' as const },
+]
+
+export function MarketMarquee() {
+  const doubled = [...MARKET_ITEMS, ...MARKET_ITEMS]
+  return (
+    <div className="relative w-full overflow-hidden py-5 border-y border-white/[0.07]">
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-24 z-10 bg-gradient-to-r from-[#09090B] to-transparent" />
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-24 z-10 bg-gradient-to-l from-[#09090B] to-transparent" />
+      <motion.div
+        className="flex items-center gap-12 w-max"
+        animate={{ x: ['0%', '-50%'] }}
+        transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+      >
+        {doubled.map((m, i) => (
+          <div key={`${m.symbol}-${i}`} className="flex items-center gap-3 shrink-0 select-none">
+            {m.kind === 'gold' ? (
+              <SilverGoldIcon className="w-5 h-5" />
+            ) : m.kind === 'futures' ? (
+              <SilverFuturesIcon className="w-5 h-5" />
+            ) : (
+              <SilverForexIcon className="w-5 h-5" />
+            )}
+            <div className="flex items-baseline gap-2">
+              <span className="text-sm font-mono font-semibold tracking-wide text-[#F4F4F5]">
+                {m.symbol}
+              </span>
+              <span className="text-xs text-[#71717A]">{m.name}</span>
+            </div>
+          </div>
+        ))}
+      </motion.div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Helper: Crisp Monochrome Metallic Candlestick SVG Renderer                 */
+/* -------------------------------------------------------------------------- */
+
+interface SimpleCandle {
+  o: number
+  h: number
+  l: number
+  c: number
+}
+
+function MiniCandleChart({
+  candles,
+  visibleCount,
+  entryY,
+  slY,
+  tp1Y,
+  tp2Y,
+  slLabel,
+}: {
+  candles: SimpleCandle[]
+  visibleCount?: number
+  entryY?: number
+  slY?: number
+  tp1Y?: number
+  tp2Y?: number
+  slLabel?: string
+}) {
+  const shown = visibleCount != null ? candles.slice(0, visibleCount) : candles
+  const step = 420 / Math.max(candles.length, 1)
+
+  return (
+    <svg viewBox="0 0 420 190" className="w-full h-[190px] overflow-visible select-none">
+      {/* Subtle horizontal grid hairlines */}
+      {[38, 76, 114, 152].map((y) => (
+        <line key={y} x1="0" y1={y} x2="420" y2={y} stroke="rgba(255,255,255,0.04)" />
+      ))}
+
+      {/* Price levels */}
+      {tp2Y != null && (
+        <>
+          <line x1="0" y1={tp2Y} x2="420" y2={tp2Y} stroke="rgba(244,244,245,0.45)" strokeDasharray="3 4" />
+          <text x="416" y={tp2Y - 4} textAnchor="end" fill="#E4E4E7" fontSize="9" fontFamily="monospace">
+            TP2
+          </text>
+        </>
+      )}
+      {tp1Y != null && (
+        <>
+          <line x1="0" y1={tp1Y} x2="420" y2={tp1Y} stroke="rgba(212,212,216,0.32)" strokeDasharray="3 4" />
+          <text x="416" y={tp1Y - 4} textAnchor="end" fill="#A1A1AA" fontSize="9" fontFamily="monospace">
+            TP1
+          </text>
+        </>
+      )}
+      {entryY != null && (
+        <>
+          <line x1="0" y1={entryY} x2="420" y2={entryY} stroke="rgba(255,255,255,0.22)" />
+          <text x="416" y={entryY - 4} textAnchor="end" fill="#D4D4D8" fontSize="9" fontFamily="monospace">
+            ENTRY
+          </text>
+        </>
+      )}
+      {slY != null && (
+        <motion.g animate={{ y: slY }} transition={{ duration: 0.55, ease: 'easeInOut' }}>
+          <line x1="0" y1="0" x2="420" y2="0" stroke="rgba(161,161,170,0.65)" strokeWidth="1.2" />
+          <text x="4" y="-5" fill="#E4E4E7" fontSize="9" fontFamily="monospace" fontWeight="600">
+            {slLabel || 'SL'}
+          </text>
+        </motion.g>
+      )}
+
+      {/* Real OHLC Candlesticks (Silver Bull / Dark-Zinc Bear) */}
+      {shown.map((c, i) => {
+        const x = i * step + step * 0.5
+        const bull = c.c <= c.o // SVG y is inverted (smaller y = higher price)
+        const bodyTop = Math.min(c.o, c.c)
+        const bodyH = Math.max(2.5, Math.abs(c.c - c.o))
+        const bodyW = Math.max(4, step * 0.52)
+        return (
+          <g key={i}>
+            <line
+              x1={x}
+              y1={c.h}
+              x2={x}
+              y2={c.l}
+              stroke={bull ? '#D4D4D8' : '#71717A'}
+              strokeWidth="1.2"
+            />
+            <rect
+              x={x - bodyW / 2}
+              y={bodyTop}
+              width={bodyW}
+              height={bodyH}
+              rx="1"
+              fill={bull ? '#E4E4E7' : '#27272A'}
+              stroke={bull ? '#F4F4F5' : '#71717A'}
+              strokeWidth="0.9"
+            />
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. LIVE SIGNAL GENERATION ENGINE (Real Terminal Panel + Live Feed)         */
+/* -------------------------------------------------------------------------- */
+
+const LIVE_SETUPS = [
   {
+    id: 'xau',
     symbol: 'XAUUSD',
     tf: '5m',
     direction: 'BUY',
@@ -28,9 +185,24 @@ const SIGNAL_FRAMES = [
     tp1: '2,665.00',
     tp2: '2,674.80',
     rr: '2.0R',
-    session: 'London Impulse',
+    session: 'London Open',
+    candles: [
+      { o: 146, h: 138, l: 154, c: 141 },
+      { o: 141, h: 134, l: 148, c: 145 },
+      { o: 145, h: 140, l: 156, c: 151 },
+      { o: 151, h: 135, l: 158, c: 138 },
+      { o: 138, h: 126, l: 142, c: 129 },
+      { o: 129, h: 122, l: 135, c: 132 },
+      { o: 132, h: 114, l: 136, c: 118 },
+      { o: 118, h: 102, l: 122, c: 106 },
+      { o: 106, h: 92, l: 110, c: 96 },
+      { o: 96, h: 80, l: 100, c: 84 },
+      { o: 84, h: 66, l: 88, c: 70 },
+      { o: 70, h: 52, l: 74, c: 58 },
+    ],
   },
   {
+    id: 'jpy',
     symbol: 'USDJPY',
     tf: '15m',
     direction: 'BUY',
@@ -41,8 +213,23 @@ const SIGNAL_FRAMES = [
     tp2: '153.450',
     rr: '2.0R',
     session: 'NY Overlap',
+    candles: [
+      { o: 150, h: 142, l: 158, c: 146 },
+      { o: 146, h: 136, l: 150, c: 139 },
+      { o: 139, h: 132, l: 144, c: 142 },
+      { o: 142, h: 128, l: 146, c: 131 },
+      { o: 131, h: 118, l: 135, c: 122 },
+      { o: 122, h: 114, l: 128, c: 125 },
+      { o: 125, h: 108, l: 128, c: 112 },
+      { o: 112, h: 98, l: 116, c: 102 },
+      { o: 102, h: 86, l: 106, c: 90 },
+      { o: 90, h: 74, l: 95, c: 78 },
+      { o: 78, h: 64, l: 82, c: 68 },
+      { o: 68, h: 50, l: 72, c: 55 },
+    ],
   },
   {
+    id: 'gbp',
     symbol: 'GBPUSD',
     tf: '15m',
     direction: 'SELL',
@@ -52,465 +239,598 @@ const SIGNAL_FRAMES = [
     tp1: '1.26980',
     tp2: '1.26650',
     rr: '2.0R',
-    session: 'London Open',
+    session: 'London Impulse',
+    candles: [
+      { o: 58, h: 48, l: 64, c: 52 },
+      { o: 52, h: 46, l: 62, c: 60 },
+      { o: 60, h: 54, l: 72, c: 68 },
+      { o: 68, h: 62, l: 84, c: 80 },
+      { o: 80, h: 74, l: 92, c: 76 },
+      { o: 76, h: 70, l: 98, c: 94 },
+      { o: 94, h: 88, l: 112, c: 108 },
+      { o: 108, h: 102, l: 126, c: 122 },
+      { o: 122, h: 116, l: 136, c: 132 },
+      { o: 132, h: 126, l: 148, c: 144 },
+      { o: 144, h: 138, l: 158, c: 152 },
+      { o: 152, h: 146, l: 166, c: 160 },
+    ],
   },
 ]
 
 export function LiveSignalEngineDemo() {
-  const [idx, setIdx] = useState(0)
+  const [selectedIdx, setSelectedIdx] = useState(0)
 
   useEffect(() => {
-    const t = setInterval(() => setIdx((p) => (p + 1) % SIGNAL_FRAMES.length), 3400)
+    const t = setInterval(() => setSelectedIdx((p) => (p + 1) % LIVE_SETUPS.length), 4500)
     return () => clearInterval(t)
   }, [])
 
-  const sig = SIGNAL_FRAMES[idx]
+  const active = LIVE_SETUPS[selectedIdx]
 
   return (
-    <div className="w-full font-sans select-none">
-      {/* Floating minimal terminal header */}
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA]">
-        <span className="flex items-center gap-2">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
-          </span>
-          TRAXO Signal Scanner · Live Feed
-        </span>
-        <span className="font-mono text-[#D4D4D8]">{sig.session}</span>
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
+      {/* Top Bar */}
+      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+        <div className="flex items-center gap-4">
+          {LIVE_SETUPS.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setSelectedIdx(idx)}
+              className={`font-mono transition-colors ${
+                idx === selectedIdx
+                  ? 'text-[#FAFAFA] font-semibold'
+                  : 'text-[#71717A] hover:text-[#D4D4D8]'
+              }`}
+            >
+              {s.symbol} <span className="text-[10.5px] opacity-70">{s.tf}</span>
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] font-mono text-[#A1A1AA]">{active.session}</span>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={sig.symbol}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.3 }}
-          className="pt-5 space-y-5"
-        >
-          <div className="flex items-baseline justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-3">
-              <span
-                className={
-                  sig.direction === 'BUY'
-                    ? 'text-[11px] font-bold tracking-[0.12em] text-emerald-400'
-                    : 'text-[11px] font-bold tracking-[0.12em] text-rose-400'
-                }
-              >
-                {sig.direction}
-              </span>
-              <span className="text-2xl sm:text-3xl font-semibold tracking-tight bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
-                {sig.symbol}
-              </span>
-              <span className="text-xs font-mono text-[#71717A]">{sig.tf}</span>
-            </div>
+      {/* Main Split: Real Candlesticks + Clean Price Specification */}
+      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+        <div className="md:col-span-7 p-5">
+          <MiniCandleChart
+            candles={active.candles}
+            entryY={active.direction === 'BUY' ? 126 : 68}
+            slY={active.direction === 'BUY' ? 156 : 44}
+            tp1Y={active.direction === 'BUY' ? 84 : 122}
+            tp2Y={active.direction === 'BUY' ? 52 : 160}
+          />
+        </div>
 
-            <div className="flex items-center gap-2.5">
-              <span className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">
-                Confidence
+        <div className="md:col-span-5 p-5 flex flex-col justify-between space-y-5">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
+                {active.direction} Setup
               </span>
-              <span className="text-lg font-mono font-semibold text-[#F4F4F5]">
-                {sig.confidence}%
-              </span>
+              <span className="text-xs font-mono text-[#F4F4F5]">{active.confidence}% Confidence</span>
+            </div>
+            <div className="text-2xl font-semibold tracking-tight text-[#F4F4F5]">
+              {active.symbol}
             </div>
           </div>
 
-          {/* Animated confidence bar */}
-          <div className="h-[3px] w-full bg-white/[0.06] overflow-hidden rounded-full">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${sig.confidence}%` }}
-              transition={{ duration: 0.65, ease: 'easeOut' }}
-              className="h-full bg-gradient-to-r from-[#71717A] via-[#E4E4E7] to-white"
-            />
-          </div>
-
-          {/* Clean floating price row — no boxes */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-1">
-            <div>
-              <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Entry</div>
-              <div className="text-sm font-mono text-[#E4E4E7] mt-0.5">{sig.entry}</div>
+          <div className="divide-y divide-white/[0.06] text-xs font-mono">
+            <div className="py-2 flex justify-between">
+              <span className="text-[#71717A]">Entry</span>
+              <span className="text-[#F4F4F5]">{active.entry}</span>
             </div>
-            <div>
-              <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Stop Loss</div>
-              <div className="text-sm font-mono text-rose-400/90 mt-0.5">{sig.sl}</div>
+            <div className="py-2 flex justify-between">
+              <span className="text-[#71717A]">Stop Loss</span>
+              <span className="text-[#A1A1AA]">{active.sl}</span>
             </div>
-            <div>
-              <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Target 1</div>
-              <div className="text-sm font-mono text-emerald-400 mt-0.5">{sig.tp1}</div>
+            <div className="py-2 flex justify-between">
+              <span className="text-[#71717A]">Target 1</span>
+              <span className="text-[#E4E4E7]">{active.tp1}</span>
             </div>
-            <div>
-              <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Target 2 ({sig.rr})</div>
-              <div className="text-sm font-mono text-emerald-300 mt-0.5">{sig.tp2}</div>
+            <div className="py-2 flex justify-between">
+              <span className="text-[#71717A]">Target 2 ({active.rr})</span>
+              <span className="text-[#FAFAFA] font-semibold">{active.tp2}</span>
             </div>
           </div>
-        </motion.div>
-      </AnimatePresence>
+        </div>
+      </div>
     </div>
   )
 }
 
-/**
- * 2. AUTONOMOUS AUTO-TRADER + DYNAMIC TP1 / BREAK-EVEN / TP2 ANIMATION
- * Shows live price moving from Entry -> TP1 hit -> Stop Loss sliding to Break-Even -> TP2 runner hit.
- */
-const AUTO_STAGES = [
+/* -------------------------------------------------------------------------- */
+/* 2. AUTONOMOUS AUTO-TRADER + DYNAMIC TP1 / BE / TP2 EXECUTION DESK          */
+/* -------------------------------------------------------------------------- */
+
+const AUTO_CANDLES: SimpleCandle[] = [
+  { o: 148, h: 142, l: 156, c: 144 },
+  { o: 144, h: 138, l: 150, c: 146 },
+  { o: 146, h: 132, l: 148, c: 134 },
+  { o: 134, h: 120, l: 138, c: 124 },
+  { o: 124, h: 112, l: 128, c: 115 },
+  { o: 115, h: 102, l: 118, c: 105 },
+  { o: 105, h: 90, l: 109, c: 93 },
+  { o: 93, h: 78, l: 97, c: 82 },
+  { o: 82, h: 66, l: 86, c: 70 },
+  { o: 70, h: 52, l: 74, c: 56 },
+  { o: 56, h: 36, l: 60, c: 40 },
+  { o: 40, h: 28, l: 44, c: 32 },
+]
+
+const AUTO_LIFECYCLE = [
   {
-    step: 0,
-    label: '1. Auto-Trader Armed · Order Executed',
-    sub: 'Instant market fill on XAUUSD · 0.10 lots · Risk $50.00',
-    priceY: 118,
-    slY: 152,
-    slLabel: 'SL 2649.10',
-    pnl: '+$0.00',
-    progress: 22,
+    id: 0,
+    title: '01 · Order Executed Automatically',
+    detail: 'Auto-Trader sizes 0.10 lots to your exact $50 risk and fills at 2,654.40.',
+    visibleCandles: 5,
+    slY: 156,
+    slLabel: 'SL 2,649.10',
+    status: 'OPEN',
+    pnl: '$0.00',
   },
   {
-    step: 1,
-    label: '2. TP1 Hit (+1.0R) · Stop Loss Moved to Break-Even',
-    sub: 'TRAXO locks profit automatically — zero downside risk remaining',
-    priceY: 66,
-    slY: 114,
+    id: 1,
+    title: '02 · TP1 Filled · SL Locked at Break-Even',
+    detail: 'At +1.0R, TRAXO banks partial profit and slides your Stop Loss to Break-Even (+0.1R).',
+    visibleCandles: 9,
+    slY: 120,
     slLabel: 'SL → BE (+0.1R)',
+    status: 'TP1 → BE',
     pnl: '+$68.40',
-    progress: 62,
   },
   {
-    step: 2,
-    label: '3. Trailing Runner Hits TP2 (+2.4R)',
-    sub: 'Full target captured while you sleep · Logged to Journal',
-    priceY: 26,
-    slY: 68,
+    id: 2,
+    title: '03 · Trailing Runner Captures TP2',
+    detail: 'Remaining position trails cleanly into TP2 (+2.4R) and closes automatically.',
+    visibleCandles: 12,
+    slY: 74,
     slLabel: 'TRAIL +1.0R',
+    status: 'TP2 HIT',
     pnl: '+$142.80',
-    progress: 100,
   },
 ]
 
 export function AutoTraderTpDemo() {
-  const [stageIdx, setStageIdx] = useState(0)
-
-  useEffect(() => {
-    const t = setInterval(() => setStageIdx((p) => (p + 1) % AUTO_STAGES.length), 3200)
-    return () => clearInterval(t)
-  }, [])
-
-  const st = AUTO_STAGES[stageIdx]
-
-  return (
-    <div className="w-full font-sans select-none">
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-        <span className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[#D4D4D8]">
-          <PiLightningFill className="text-emerald-400" />
-          Auto-Trader · ON
-        </span>
-        <span className="text-sm font-mono font-semibold text-emerald-400">{st.pnl}</span>
-      </div>
-
-      {/* Live SVG Price & SL/TP Motion Canvas */}
-      <div className="relative pt-4">
-        <svg viewBox="0 0 420 175" className="w-full h-[175px] overflow-visible">
-          {/* TP2 Line */}
-          <line x1="0" y1="26" x2="420" y2="26" stroke="#34D399" strokeOpacity="0.4" strokeDasharray="4 4" />
-          <text x="416" y="21" textAnchor="end" fill="#6EE7B7" fontSize="9.5" fontFamily="monospace">
-            TP2 · 2674.80
-          </text>
-
-          {/* TP1 Line */}
-          <line x1="0" y1="66" x2="420" y2="66" stroke="#34D399" strokeOpacity="0.25" strokeDasharray="3 4" />
-          <text x="416" y="61" textAnchor="end" fill="#A1A1AA" fontSize="9.5" fontFamily="monospace">
-            TP1 · 2665.00
-          </text>
-
-          {/* Entry Line */}
-          <line x1="0" y1="118" x2="420" y2="118" stroke="#E4E4E7" strokeOpacity="0.22" />
-          <text x="416" y="113" textAnchor="end" fill="#A1A1AA" fontSize="9.5" fontFamily="monospace">
-            ENTRY · 2654.40
-          </text>
-
-          {/* Animated Stop Loss Line sliding up to Break-Even / Trail */}
-          <motion.g animate={{ y: st.slY }} transition={{ duration: 0.7, ease: 'easeInOut' }}>
-            <line
-              x1="0"
-              y1="0"
-              x2="420"
-              y2="0"
-              stroke={stageIdx === 0 ? '#FB7185' : '#34D399'}
-              strokeWidth="1.5"
-            />
-            <text
-              x="4"
-              y="-5"
-              fill={stageIdx === 0 ? '#FDA4AF' : '#34D399'}
-              fontSize="9.5"
-              fontFamily="monospace"
-              fontWeight="600"
-            >
-              {st.slLabel}
-            </text>
-          </motion.g>
-
-          {/* Animated Price Curve */}
-          <motion.path
-            d="M 10 132 L 55 124 L 95 130 L 140 118 L 190 96 L 235 84 L 275 66 L 325 52 L 385 26"
-            fill="none"
-            stroke="url(#traxoPriceGrad)"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            initial={{ pathLength: 0.35 }}
-            animate={{ pathLength: st.progress / 100 }}
-            transition={{ duration: 0.9, ease: 'easeInOut' }}
-          />
-          <defs>
-            <linearGradient id="traxoPriceGrad" x1="0" y1="130" x2="390" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#A1A1AA" />
-              <stop offset="55%" stopColor="#F4F4F5" />
-              <stop offset="100%" stopColor="#34D399" />
-            </linearGradient>
-          </defs>
-
-          {/* Live price pulse dot */}
-          <motion.circle
-            r="4.5"
-            fill="#34D399"
-            animate={{
-              cx: stageIdx === 0 ? 140 : stageIdx === 1 ? 275 : 385,
-              cy: st.priceY,
-            }}
-            transition={{ duration: 0.85, ease: 'easeInOut' }}
-          />
-        </svg>
-      </div>
-
-      {/* Floating stage readout */}
-      <div className="pt-3 border-t border-white/[0.06] flex items-start justify-between gap-4">
-        <div>
-          <div className="text-sm font-medium text-[#F4F4F5]">{st.label}</div>
-          <div className="text-xs text-[#8E8E93] mt-0.5">{st.sub}</div>
-        </div>
-        <div className="flex gap-1.5 pt-1 shrink-0">
-          {AUTO_STAGES.map((s) => (
-            <button
-              key={s.step}
-              type="button"
-              onClick={() => setStageIdx(s.step)}
-              aria-label={`Stage ${s.step + 1}`}
-              className={`h-1.5 rounded-full transition-all ${
-                stageIdx === s.step ? 'w-6 bg-[#E4E4E7]' : 'w-1.5 bg-white/20'
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * 3. 1-CLICK CTRADER LIVE BROKER SYNC ANIMATION
- * Uses full-color official-style broker marks (never silver) syncing balance directly into TRAXO.
- */
-export function LiveBrokerSyncDemo() {
   const [step, setStep] = useState(0)
 
   useEffect(() => {
-    const t = setInterval(() => setStep((p) => (p + 1) % 3), 2800)
+    const t = setInterval(() => setStep((p) => (p + 1) % AUTO_LIFECYCLE.length), 3600)
     return () => clearInterval(t)
   }, [])
 
+  const cur = AUTO_LIFECYCLE[step]
+
   return (
-    <div className="w-full font-sans select-none space-y-6">
-      {/* Animated Connection Bridge */}
-      <div className="flex items-center justify-between gap-3 py-3 border-y border-white/[0.08]">
-        <div className="flex items-center gap-2.5">
-          <img src="/brand/traxo-mark.png" alt="TRAXO" className="w-7 h-7 object-contain" />
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
+      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-[#F4F4F5]">Auto-Trader</span>
+          <span className="font-mono text-[11px] text-[#A1A1AA]">XAUUSD · 0.10 lots</span>
+        </div>
+        <div className="flex items-center gap-3 font-mono">
+          <span className="text-[11px] text-[#A1A1AA]">{cur.status}</span>
+          <span className="text-[#F4F4F5] font-semibold">{cur.pnl}</span>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <MiniCandleChart
+          candles={AUTO_CANDLES}
+          visibleCount={cur.visibleCandles}
+          entryY={126}
+          slY={cur.slY}
+          slLabel={cur.slLabel}
+          tp1Y={78}
+          tp2Y={34}
+        />
+      </div>
+
+      {/* Step Selector Footer */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-white/[0.07] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
+        {AUTO_LIFECYCLE.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setStep(item.id)}
+            className={`p-4 text-left transition-colors ${
+              step === item.id ? 'bg-white/[0.05]' : 'hover:bg-white/[0.02]'
+            }`}
+          >
+            <div
+              className={`text-xs font-medium ${
+                step === item.id ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
+              }`}
+            >
+              {item.title}
+            </div>
+            <p className="text-[11.5px] text-[#71717A] mt-1 leading-relaxed">{item.detail}</p>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. CTRADER DIRECT BROKER CONNECTION (REAL OFFICIAL LOGOS, ZERO GREEN BARS) */
+/* -------------------------------------------------------------------------- */
+
+export function LiveBrokerSyncDemo() {
+  return (
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 p-6 space-y-6">
+      {/* Header Row with REAL cTrader Logo */}
+      <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
+        <div className="flex items-center gap-3.5">
+          <CTraderLogo className="w-9 h-9" />
           <div>
-            <div className="text-xs font-semibold tracking-[0.14em] uppercase text-[#F4F4F5]">TRAXO</div>
-            <div className="text-[11px] text-[#71717A]">Execution Engine</div>
+            <div className="text-base font-semibold text-[#F4F4F5]">cTrader Open API</div>
+            <div className="text-xs text-[#8E8E93]">Direct OAuth 2.0 · Live &amp; Demo Accounts</div>
           </div>
         </div>
-
-        <div className="flex-1 flex flex-col items-center px-2">
-          <div className="w-full h-[1px] bg-white/[0.1] relative overflow-hidden">
-            <motion.div
-              animate={{ x: ['-100%', '200%'] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
-              className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"
-            />
-          </div>
-          <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-emerald-400 mt-1.5 flex items-center gap-1">
-            <PiCheckCircleFill className="w-3 h-3" />
-            {step === 0 ? 'OAuth 2.0 Verified' : step === 1 ? 'Live Equity Synced' : 'Order Routed · 148ms'}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          <CTraderLogo className="w-7 h-7 shrink-0" />
-          <div className="text-right">
-            <div className="text-xs font-semibold text-[#F4F4F5]">cTrader</div>
-            <div className="text-[11px] text-[#71717A]">Live / Demo</div>
-          </div>
+        <div className="text-right font-mono">
+          <div className="text-sm font-semibold text-[#F4F4F5]">$10,885.46</div>
+          <div className="text-[11px] text-[#71717A]">Synced Equity</div>
         </div>
       </div>
 
-      {/* Live synced figures — floating, no boxes */}
-      <div className="grid grid-cols-3 gap-4 text-left">
-        <div>
-          <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Synced Balance</div>
-          <div className="text-base sm:text-lg font-mono text-[#F4F4F5] mt-0.5">$10,885.46</div>
-        </div>
-        <div>
-          <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Connection</div>
-          <div className="text-base sm:text-lg font-mono text-emerald-400 mt-0.5">Direct API</div>
-        </div>
-        <div>
-          <div className="text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">Passwords</div>
-          <div className="text-base sm:text-lg font-mono text-[#D4D4D8] mt-0.5">Never Stored</div>
-        </div>
-      </div>
-
-      {/* Full-color supported broker icons under cTrader */}
-      <div className="pt-2">
-        <div className="text-[10.5px] uppercase tracking-[0.14em] text-[#71717A] mb-3">
-          Supported Brokers via cTrader
-        </div>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          {CTRADER_SUPPORTED_BROKERS.map((b) => (
-            <div key={b.id} className="flex items-center gap-2">
-              {b.renderIcon('w-5 h-5 shrink-0')}
-              <span className="text-xs font-medium text-[#D4D4D8]">{b.name}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * 4. INTERACTIVE GUARDED VS. RAW MODE SWITCHER (Plain-English, Zero Internal Jargon)
- */
-export function ExecutionModeSwitcherDemo() {
-  const [mode, setMode] = useState<'guarded' | 'raw'>('guarded')
-
-  return (
-    <div className="w-full font-sans select-none space-y-5">
-      <div className="flex items-center gap-6 border-b border-white/[0.08] pb-3">
-        <button
-          type="button"
-          onClick={() => setMode('guarded')}
-          className={`flex items-center gap-2 text-xs uppercase tracking-[0.14em] pb-1 transition-colors border-b-2 -mb-[13px] ${
-            mode === 'guarded'
-              ? 'text-[#FAFAFA] border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] border-transparent hover:text-[#D4D4D8]'
-          }`}
-        >
-          <PiShieldCheckFill className={mode === 'guarded' ? 'text-emerald-400' : 'text-[#52525B]'} />
-          Guarded Mode
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMode('raw')}
-          className={`flex items-center gap-2 text-xs uppercase tracking-[0.14em] pb-1 transition-colors border-b-2 -mb-[13px] ${
-            mode === 'raw'
-              ? 'text-[#FAFAFA] border-[#E4E4E7] font-semibold'
-              : 'text-[#71717A] border-transparent hover:text-[#D4D4D8]'
-          }`}
-        >
-          <PiFlameFill className={mode === 'raw' ? 'text-amber-400' : 'text-[#52525B]'} />
-          RAW Mode
-        </button>
-      </div>
-
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={mode}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22 }}
-          className="space-y-3"
-        >
-          {mode === 'guarded' ? (
-            <>
-              <div className="text-lg font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
-                Built-in protection for disciplined account growth.
-              </div>
-              <p className="text-sm text-[#A1A1AA] leading-relaxed">
-                Automatically filters out wide spreads, low-liquidity rollover hours, and oversized lot
-                risk—so funded and personal accounts stay protected on choppy days.
-              </p>
-              <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-[#D4D4D8]">
-                <span>• Daily Loss Protection</span>
-                <span>• Spread &amp; Session Control</span>
-                <span>• Account-Size Aware Lots</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-lg font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
-                Direct, unthrottled execution on your chosen markets.
-              </div>
-              <p className="text-sm text-[#A1A1AA] leading-relaxed">
-                Fires every valid signal immediately on the exact instruments you pick—like Gold Only
-                or Clean Forex—so you never miss explosive multi-trade momentum bursts.
-              </p>
-              <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs text-[#D4D4D8]">
-                <span>• Zero Signal Throttling</span>
-                <span>• 1-Tap Market Scope</span>
-                <span>• Full Dynamic TP1/BE/TP2</span>
-              </div>
-            </>
-          )}
-        </motion.div>
-      </AnimatePresence>
-    </div>
-  )
-}
-
-/**
- * 5. AUTOMATED RISK ENGINE & LIVE JOURNAL PREVIEW
- */
-export function RiskAndJournalDemo() {
-  return (
-    <div className="w-full font-sans select-none space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] text-[11px] uppercase tracking-[0.14em] text-[#A1A1AA]">
-        <span className="flex items-center gap-2">
-          <PiBroadcastFill className="text-[#D4D4D8]" />
-          Automated Trade Ledger
-        </span>
-        <span className="flex items-center gap-1.5 text-[#71717A] font-mono">
-          <PiArrowsClockwise className="w-3.5 h-3.5" />
-          Auto-Synced
-        </span>
-      </div>
-
-      <div className="divide-y divide-white/[0.06] text-xs sm:text-sm">
-        {[
-          { sym: 'XAUUSD', dir: 'BUY', lots: '0.12', res: 'TP2 HIT', pnl: '+$148.20', win: true },
-          { sym: 'USDJPY', dir: 'BUY', lots: '0.25', res: 'BE TRAIL', pnl: '+$42.60', win: true },
-          { sym: 'GBPUSD', dir: 'SELL', lots: '0.18', res: 'SL HIT', pnl: '-$35.00', win: false },
-          { sym: 'XAUUSD', dir: 'BUY', lots: '0.12', res: 'TP1 → BE', pnl: '+$96.40', win: true },
-        ].map((row, i) => (
-          <div key={i} className="py-2.5 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="font-semibold text-[#F4F4F5] w-16">{row.sym}</span>
-              <span className={row.dir === 'BUY' ? 'text-emerald-400 text-xs font-mono' : 'text-rose-400 text-xs font-mono'}>
-                {row.dir}
-              </span>
-              <span className="text-[#71717A] font-mono text-xs">{row.lots} lots</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="text-[11px] font-mono text-[#A1A1AA] hidden sm:inline">{row.res}</span>
-              <span className={row.win ? 'font-mono font-semibold text-emerald-400' : 'font-mono text-rose-400'}>
-                {row.pnl}
-              </span>
+      {/* Real Official Broker Marks Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {CTRADER_SUPPORTED_BROKERS.map((b) => (
+          <div
+            key={b.id}
+            className="flex items-center gap-3 py-2.5 px-3 rounded-lg border border-white/[0.06] bg-white/[0.015]"
+          >
+            {b.renderIcon('w-7 h-7')}
+            <div className="min-w-0">
+              <div className="text-xs font-medium text-[#F4F4F5] truncate">{b.name}</div>
+              <div className="text-[10.5px] text-[#71717A] truncate">cTrader Ready</div>
             </div>
           </div>
         ))}
+      </div>
+
+      {/* Clean Factual Footer */}
+      <div className="pt-4 border-t border-white/[0.06] grid grid-cols-3 gap-4 text-xs">
+        <div>
+          <div className="text-[#71717A]">Setup Time</div>
+          <div className="text-[#E4E4E7] font-mono mt-0.5">Under 60 seconds</div>
+        </div>
+        <div>
+          <div className="text-[#71717A]">Credentials</div>
+          <div className="text-[#E4E4E7] font-mono mt-0.5">OAuth · No Passwords</div>
+        </div>
+        <div>
+          <div className="text-[#71717A]">Infrastructure</div>
+          <div className="text-[#E4E4E7] font-mono mt-0.5">Cloud · Zero VPS</div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 4. GUARDED VS RAW EXECUTION MODES (Clear Side-by-Side + Interactive Scope) */
+/* -------------------------------------------------------------------------- */
+
+export function ExecutionModeSwitcherDemo() {
+  const [scope, setScope] = useState<'gold' | 'forex' | 'all'>('gold')
+
+  const scopeLabels: Record<'gold' | 'forex' | 'all', string> = {
+    gold: 'XAUUSD (Gold Only)',
+    forex: 'USDJPY · GBPUSD · AUDUSD',
+    all: 'Gold + FX Majors + MNQ',
+  }
+
+  return (
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
+      {/* Scope Bar */}
+      <div className="px-5 py-3 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <span className="flex items-center gap-2 text-[#A1A1AA]">
+          <PiSlidersHorizontal className="w-4 h-4" />
+          Market Scope: <strong className="text-[#F4F4F5] font-mono">{scopeLabels[scope]}</strong>
+        </span>
+        <div className="flex items-center gap-1.5">
+          {(['gold', 'forex', 'all'] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setScope(k)}
+              className={`px-2.5 py-1 rounded-full text-[11px] transition-colors ${
+                scope === k
+                  ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
+                  : 'text-[#A1A1AA] hover:text-white border border-white/[0.1]'
+              }`}
+            >
+              {k === 'gold' ? 'Gold Only' : k === 'forex' ? 'Clean Forex' : 'All Markets'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* True Side-by-Side Comparison */}
+      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+        <div className="p-6 space-y-3">
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
+            Guarded Mode
+          </div>
+          <div className="text-lg font-semibold text-[#F4F4F5]">
+            Disciplined Protection for Prop &amp; Personal Capital
+          </div>
+          <p className="text-xs text-[#8E8E93] leading-relaxed">
+            Built for steady compounding. Automatically blocks trades during wide rollover spreads,
+            caps daily drawdown, and sizes positions cleanly to your account tier.
+          </p>
+          <ul className="space-y-1.5 pt-2 text-xs text-[#D4D4D8]">
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Automatic daily drawdown cap</li>
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Spread &amp; rollover session filter</li>
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Max simultaneous positions control</li>
+          </ul>
+        </div>
+
+        <div className="p-6 space-y-3">
+          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
+            RAW Mode
+          </div>
+          <div className="text-lg font-semibold text-[#F4F4F5]">
+            Unthrottled Speed on Your Chosen Markets
+          </div>
+          <p className="text-xs text-[#8E8E93] leading-relaxed">
+            Built for aggressive momentum capture. Fires every valid setup immediately across{' '}
+            <span className="text-[#E4E4E7] font-mono">{scopeLabels[scope]}</span> while still
+            honoring your market scope and TP1/BE/TP2 exit engine.
+          </p>
+          <ul className="space-y-1.5 pt-2 text-xs text-[#D4D4D8]">
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Zero signal throttling on breakout runs</li>
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Full respect for your chosen Market Scope</li>
+            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Automatic TP1 → Break-Even → TP2 trailing</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. ANIMATED TRADING JOURNAL: CALENDAR -> DAY DRILLDOWN -> SCROLLABLE LOG   */
+/* -------------------------------------------------------------------------- */
+
+const JOURNAL_DAYS: Array<{
+  day: number
+  label: string
+  net: string
+  tradesCount: number
+  trades: Array<{ time: string; sym: string; dir: string; lots: string; exit: string; pnl: string }>
+}> = [
+  {
+    day: 9,
+    label: 'Wed, Dec 9',
+    net: '+$1,831.96',
+    tradesCount: 4,
+    trades: [
+      { time: '08:14 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$642.40' },
+      { time: '10:32 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.30', exit: 'TP2 HIT', pnl: '+$488.20' },
+      { time: '14:05 UTC', sym: 'GBPUSD', dir: 'SELL', lots: '0.20', exit: 'SL HIT', pnl: '-$140.00' },
+      { time: '19:18 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$841.36' },
+    ],
+  },
+  {
+    day: 10,
+    label: 'Thu, Dec 10',
+    net: '+$914.20',
+    tradesCount: 4,
+    trades: [
+      { time: '07:45 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TP1 → BE', pnl: '+$312.50' },
+      { time: '13:20 UTC', sym: 'AUDUSD', dir: 'BUY', lots: '0.35', exit: 'TP2 HIT', pnl: '+$418.90' },
+      { time: '15:10 UTC', sym: 'EURUSD', dir: 'SELL', lots: '0.25', exit: 'SL HIT', pnl: '-$115.00' },
+      { time: '19:40 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TRAIL', pnl: '+$297.80' },
+    ],
+  },
+  {
+    day: 11,
+    label: 'Fri, Dec 11',
+    net: '+$2,311.43',
+    tradesCount: 4,
+    trades: [
+      { time: '08:05 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$924.10' },
+      { time: '14:12 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.35', exit: 'TP1 → BE', pnl: '+$465.00' },
+      { time: '19:04 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$710.33' },
+      { time: '20:42 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.10', exit: 'TRAIL', pnl: '+$212.00' },
+    ],
+  },
+]
+
+export function JournalCalendarDemo() {
+  const [selectedDayIdx, setSelectedDayIdx] = useState(0)
+
+  useEffect(() => {
+    const t = setInterval(() => setSelectedDayIdx((p) => (p + 1) % JOURNAL_DAYS.length), 4600)
+    return () => clearInterval(t)
+  }, [])
+
+  const activeDay = JOURNAL_DAYS[selectedDayIdx]
+  const calendarDays = Array.from({ length: 14 }, (_, i) => i + 1)
+
+  return (
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
+      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+        <span className="flex items-center gap-2 font-medium text-[#F4F4F5]">
+          <PiCalendarBlank className="w-4 h-4 text-[#A1A1AA]" />
+          December Journal · Automated Sync
+        </span>
+        <span className="font-mono text-[#E4E4E7]">{activeDay.label} · {activeDay.net}</span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+        {/* Interactive Calendar Grid */}
+        <div className="md:col-span-5 p-5 space-y-3">
+          <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-mono text-[#71717A]">
+            {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
+              <span key={i}>{d}</span>
+            ))}
+          </div>
+          <div className="grid grid-cols-7 gap-1.5">
+            {calendarDays.map((d) => {
+              const matchIdx = JOURNAL_DAYS.findIndex((jd) => jd.day === d)
+              const isSelected = matchIdx === selectedDayIdx
+              const hasData = matchIdx !== -1
+              return (
+                <button
+                  key={d}
+                  type="button"
+                  disabled={!hasData}
+                  onClick={() => hasData && setSelectedDayIdx(matchIdx)}
+                  className={`h-10 rounded-lg font-mono text-xs flex flex-col items-center justify-center transition-all ${
+                    isSelected
+                      ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
+                      : hasData
+                        ? 'border border-white/[0.14] text-[#E4E4E7] hover:border-white/[0.3]'
+                        : 'text-[#52525B] cursor-default'
+                  }`}
+                >
+                  <span>{d}</span>
+                  {hasData && (
+                    <span className={`text-[8.5px] ${isSelected ? 'text-[#27272A]' : 'text-[#8E8E93]'}`}>
+                      {JOURNAL_DAYS[matchIdx].tradesCount}tr
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <p className="text-[11px] text-[#71717A] pt-1">
+            Tap any active trading day to drill down into every individual trade logged automatically.
+          </p>
+        </div>
+
+        {/* Scrollable Day-by-Day Trade List */}
+        <div className="md:col-span-7 p-5">
+          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06] text-[11px] uppercase tracking-[0.12em] text-[#71717A]">
+            <span>{activeDay.label} Executions</span>
+            <span className="font-mono text-[#E4E4E7]">{activeDay.net}</span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeDay.day}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+              className="divide-y divide-white/[0.06] max-h-[200px] overflow-y-auto"
+            >
+              {activeDay.trades.map((tr, i) => (
+                <div key={i} className="py-3 flex items-center justify-between gap-3 text-xs font-mono">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="text-[#71717A] hidden sm:inline">{tr.time}</span>
+                    <span className="font-semibold text-[#F4F4F5]">{tr.sym}</span>
+                    <span className="text-[#A1A1AA]">{tr.dir}</span>
+                    <span className="text-[#71717A]">{tr.lots}</span>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-[10.5px] text-[#8E8E93]">{tr.exit}</span>
+                    <span className="text-[#F4F4F5] font-semibold">{tr.pnl}</span>
+                  </div>
+                </div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. BAR-BY-BAR TRADE REPLAY & BACKTEST LAB (Previously Missing!)            */
+/* -------------------------------------------------------------------------- */
+
+const REPLAY_CANDLES: SimpleCandle[] = [
+  { o: 152, h: 146, l: 160, c: 148 },
+  { o: 148, h: 140, l: 152, c: 142 },
+  { o: 142, h: 136, l: 149, c: 146 },
+  { o: 146, h: 134, l: 150, c: 136 },
+  { o: 136, h: 124, l: 140, c: 126 },
+  { o: 126, h: 118, l: 132, c: 122 },
+  { o: 122, h: 108, l: 125, c: 112 },
+  { o: 112, h: 98, l: 116, c: 101 },
+  { o: 101, h: 88, l: 105, c: 92 },
+  { o: 92, h: 78, l: 96, c: 82 },
+  { o: 82, h: 68, l: 86, c: 71 },
+  { o: 71, h: 54, l: 75, c: 58 },
+  { o: 58, h: 42, l: 62, c: 46 },
+  { o: 46, h: 32, l: 50, c: 36 },
+]
+
+export function TradeReplayDemo() {
+  const [playing, setPlaying] = useState(true)
+  const [speed, setSpeed] = useState<1 | 2 | 4>(2)
+  const [bar, setBar] = useState(5)
+
+  useEffect(() => {
+    if (!playing) return
+    const ms = speed === 4 ? 320 : speed === 2 ? 600 : 1000
+    const t = setInterval(() => {
+      setBar((prev) => (prev >= REPLAY_CANDLES.length ? 3 : prev + 1))
+    }, ms)
+    return () => clearInterval(t)
+  }, [playing, speed])
+
+  return (
+    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
+      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+        <span className="font-mono text-[#F4F4F5]">
+          Trade Replay · XAUUSD 5m · Bar {bar}/{REPLAY_CANDLES.length}
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            className="h-7 px-3 rounded-full bg-[#F4F4F5] text-[#09090B] text-[11px] font-semibold inline-flex items-center gap-1.5"
+          >
+            {playing ? <PiPauseFill className="w-3 h-3" /> : <PiPlayFill className="w-3 h-3" />}
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setBar((b) => (b >= REPLAY_CANDLES.length ? 3 : b + 1))}
+            className="h-7 px-2.5 rounded-full border border-white/[0.12] text-[#D4D4D8] hover:text-white inline-flex items-center"
+            title="Step 1 bar"
+          >
+            <PiSkipForwardFill className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1))}
+            className="h-7 px-2.5 rounded-full border border-white/[0.12] text-[11px] font-mono text-[#D4D4D8] hover:text-white"
+          >
+            {speed}x
+          </button>
+        </div>
+      </div>
+
+      <div className="p-5">
+        <MiniCandleChart
+          candles={REPLAY_CANDLES}
+          visibleCount={bar}
+          entryY={132}
+          slY={158}
+          tp1Y={82}
+          tp2Y={36}
+        />
+      </div>
+
+      {/* Timeline Scrubber */}
+      <div className="px-5 py-3 border-t border-white/[0.07] flex items-center gap-4">
+        <div className="flex-1 h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#E4E4E7] transition-all duration-200"
+            style={{ width: `${(bar / REPLAY_CANDLES.length) * 100}%` }}
+          />
+        </div>
+        <span className="text-[11px] font-mono text-[#A1A1AA]">
+          {bar >= 13 ? 'TP2 Completed' : bar >= 9 ? 'TP1 Reached' : 'Unfolding…'}
+        </span>
       </div>
     </div>
   )
