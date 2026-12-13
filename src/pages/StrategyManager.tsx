@@ -143,7 +143,7 @@ export default function StrategyManager() {
       </div>
 
       {/* Section 2: Clean 1-Line-Per-Row Active TRAXO Strategies (Names Only — Zero IP Leak, Zero Bulky Cards) */}
-      <div className="space-y-2">
+      <div data-traxo-guide="strategy-list" className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717A]">
             TRAXO Strategies ({visibleStrategies.length})

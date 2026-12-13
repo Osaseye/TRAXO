@@ -1224,7 +1224,7 @@ export default function Notifications() {
 
         {/* Clean 3-Tab Switcher */}
         <div className="flex items-center overflow-x-auto pb-1">
-          <div className="inline-flex items-center gap-1 rounded-full bg-[#111113] border border-white/[0.07] p-1">
+          <div data-traxo-guide="signals-tabs" className="inline-flex items-center gap-1 rounded-full bg-[#111113] border border-white/[0.07] p-1">
             <button
               type="button"
               onClick={() => handleSelectTab('ledger')}

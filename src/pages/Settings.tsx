@@ -1076,6 +1076,7 @@ export default function Settings() {
 
                 <button
                   type="button"
+                  data-traxo-guide="settings-paper-autotrade"
                   onClick={() => void toggleAutoTrade(!autoTradeEnabled)}
                   disabled={paperLoading}
                   className={cn(
@@ -1092,7 +1093,7 @@ export default function Settings() {
             </div>
 
             {/* Starting Capital / Reset Paper Account */}
-            <div className="p-4 sm:p-5 sm:px-6 space-y-3">
+            <div data-traxo-guide="settings-paper-capital" className="p-4 sm:p-5 sm:px-6 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <div className="text-[14px] font-medium text-[#FAFAFA]">
@@ -1213,7 +1214,7 @@ export default function Settings() {
 
           <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06]">
             {/* Master Guardrails Switch (Raw Signal Mode) */}
-            <div className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3 bg-[#141418]/80">
+            <div data-traxo-guide="settings-raw-toggle" className="p-4 sm:p-5 sm:px-6 flex flex-col gap-3 bg-[#141418]/80">
               <div className="flex flex-row items-center justify-between gap-4">
                 <div className="space-y-0.5 min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -1318,7 +1319,7 @@ export default function Settings() {
             </div>
 
             {/* Per-Trade Risk */}
-            <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+            <div data-traxo-guide="settings-risk-amount" className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div className="space-y-0.5">
                 <div className="text-[14px] font-medium text-[#FAFAFA]">
                   {riskMode === 'fixedAmount' ? 'Fixed Risk Per Trade ($)' : 'Risk Per Trade (%)'}
@@ -1794,7 +1795,7 @@ export default function Settings() {
               </div>
 
               {/* 1-Tap Market Scope Presets */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div data-traxo-guide="settings-market-scope" className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {

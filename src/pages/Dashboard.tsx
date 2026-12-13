@@ -1923,6 +1923,7 @@ export default function Dashboard() {
         <div className="hidden lg:flex items-center gap-2">
           <button
             type="button"
+            data-traxo-guide="terminal-positions"
             onClick={() => setDockVisible((v) => !v)}
             className={cn(
               'rounded-full border px-3.5 py-1.5 text-[13px] font-medium flex items-center gap-2 transition-colors',
@@ -1941,6 +1942,7 @@ export default function Dashboard() {
 
           <button
             type="button"
+            data-traxo-guide="terminal-inspector"
             onClick={() => setInspectorOpen((v) => !v)}
             className={cn(
               'rounded-full border px-3.5 py-1.5 text-[13px] font-medium flex items-center gap-1.5 transition-colors',
