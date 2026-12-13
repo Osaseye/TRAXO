@@ -91,6 +91,7 @@ export default function StrategyManager() {
         <div className="divide-y divide-white/[0.06] border-y border-white/[0.07]">
           <button
             type="button"
+            data-traxo-guide="strategy-autotrader"
             onClick={() => setView('autotrader')}
             className="w-full py-4 px-1 flex items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors group"
           >
@@ -108,6 +109,7 @@ export default function StrategyManager() {
 
           <button
             type="button"
+            data-traxo-guide="strategy-feedback"
             onClick={() => setView('feedback')}
             className="w-full py-4 px-1 flex items-center justify-between gap-4 text-left hover:bg-white/[0.02] transition-colors group"
           >

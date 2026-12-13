@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { Sidebar } from './Sidebar'
 import { Topbar } from './Topbar'
+import { TraxoAIOrb } from '@/components/ai/TraxoAIOrb'
 import { getTradingContext } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useTradingContextStore } from '@/stores/useTradingContextStore'
@@ -44,7 +45,7 @@ function resolvePageMeta(pathname: string): { title: string; subtitle?: string }
     return { title: 'Signals & ops', subtitle: 'Alerts, rejections & system telemetry' }
   }
   if (pathname === '/settings') {
-    return { title: 'Settings', subtitle: 'MT5 bridge & risk guardrails' }
+    return { title: 'Settings', subtitle: 'cTrader, TRAXO Paper & risk controls' }
   }
   if (pathname === '/profile') {
     return { title: 'Profile', subtitle: 'Operator identity & preferences' }
@@ -156,6 +157,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <TraxoAIOrb />
     </div>
   )
 }

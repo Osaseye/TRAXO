@@ -244,14 +244,11 @@ export default function AdminPanel() {
         {/* HUB VIEW */}
         {activeView === 'hub' && (
           <div className="space-y-6">
-            {/* Operator Identity Strip */}
-            <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <section className="py-4 border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="h-11 w-11 rounded-xl bg-[#34D399]/12 flex items-center justify-center shrink-0">
-                  <PiShieldCheck className="h-5 w-5 text-[#34D399]" />
-                </div>
+                <PiShieldCheck className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-semibold text-[#FAFAFA] truncate">
+                  <div className="text-[15px] font-semibold text-[#F4F4F5] truncate">
                     {user?.displayName || 'Traxo Admin'}
                   </div>
                   <div className="text-[12.5px] text-[#8E8E93] truncate">
@@ -259,7 +256,7 @@ export default function AdminPanel() {
                   </div>
                 </div>
               </div>
-              <span className="self-start sm:self-center px-3 py-1 rounded-full bg-[#34D399]/15 text-[#34D399] text-[12px] font-medium shrink-0">
+              <span className="self-start sm:self-center text-[12px] font-medium text-[#D4D4D8] shrink-0">
                 {health?.status === 'ok' ? 'Engine Online' : 'Checking...'}
               </span>
             </section>
@@ -286,11 +283,7 @@ export default function AdminPanel() {
               </div>
               <div className="space-y-1">
                 <div className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">Feedback Engine</div>
-                <div
-                  className={`text-[17px] font-semibold mt-0.5 ${
-                    optimizerStatus?.isFeedbackEngineEnabled ? 'text-[#34D399]' : 'text-[#A1A1AA]'
-                  }`}
-                >
+                <div className="text-[17px] font-semibold mt-0.5 text-[#E4E4E7]">
                   {optimizerStatus
                     ? optimizerStatus.isFeedbackEngineEnabled
                       ? 'Active'
@@ -491,11 +484,7 @@ export default function AdminPanel() {
                           <span className="text-sm font-medium text-[#F4F4F5] truncate">
                             {acc.email}
                           </span>
-                          <span
-                            className={`text-[10.5px] font-mono uppercase tracking-wider ${
-                              acc.mode === 'RAW' ? 'text-amber-400' : 'text-emerald-400'
-                            }`}
-                          >
+                          <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#D4D4D8]">
                             {acc.mode}
                           </span>
                           <span className="text-[10.5px] font-mono text-[#71717A]">
@@ -508,7 +497,7 @@ export default function AdminPanel() {
                           <span>
                             {acc.openPositions} open{acc.pendingOrders > 0 ? ` · ${acc.pendingOrders} pending` : ''}
                           </span>
-                          <span className={acc.routingEnabled ? 'text-emerald-400' : 'text-[#71717A]'}>
+                          <span className={acc.routingEnabled ? 'text-[#E4E4E7]' : 'text-[#71717A]'}>
                             {acc.routingEnabled ? 'Routing ON' : 'Paused'}
                           </span>
                         </div>

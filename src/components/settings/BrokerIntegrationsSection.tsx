@@ -144,9 +144,9 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
                   cTrader Open API
                 </h2>
                 {isConnected ? (
-                  <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-emerald-400">
-                    <PiCheckCircle className="w-3.5 h-3.5" />
-                    Connected ({(ctrader?.environment || 'demo').toUpperCase()})
+                  <span className="inline-flex items-center gap-1 text-[11.5px] font-medium text-[#E4E4E7]">
+                    <PiCheckCircle className="w-3.5 h-3.5 text-[#D4D4D8]" />
+                    Connected
                   </span>
                 ) : (
                   <span className="text-[11.5px] text-[#71717A]">Not connected</span>
@@ -188,7 +188,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
               </div>
               <div>
                 <span className="text-[#71717A]">Auto-Routing: </span>
-                <span className={isRoutingEnabled ? 'text-emerald-400 font-medium' : 'text-[#A1A1AA]'}>
+                <span className={isRoutingEnabled ? 'text-[#F4F4F5] font-medium' : 'text-[#71717A]'}>
                   {isRoutingEnabled ? 'ACTIVE' : 'PAUSED'}
                 </span>
               </div>
@@ -238,6 +238,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
 
             <button
               type="button"
+              data-traxo-guide="ctrader-connect-btn"
               onClick={handleConnect}
               disabled={busy}
               className="h-10 px-6 rounded-full bg-[#F4F4F5] text-[#09090B] text-xs font-semibold hover:bg-white transition-colors disabled:opacity-50"

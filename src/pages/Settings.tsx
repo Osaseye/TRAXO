@@ -686,18 +686,17 @@ export default function Settings() {
               <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
                 Trading &amp; Execution
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.07]">
                 <button
                   type="button"
+                  data-traxo-guide="settings-brokers"
                   onClick={() => navigateSection('brokers')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
-                      <PiLink className="h-4 w-4" />
-                    </div>
+                    <PiLink className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
                         Broker Connections
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
@@ -707,8 +706,8 @@ export default function Settings() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {connectedBrokerLabel ? (
-                      <span className="px-2 py-0.5 rounded-full bg-[#34D399]/15 text-[11.5px] font-medium text-[#34D399]">
-                        {connectedBrokerLabel}
+                      <span className="text-[12px] font-medium text-[#E4E4E7]">
+                        cTrader
                       </span>
                     ) : (
                       <span className="text-[12px] text-[#71717A]">Not connected</span>
@@ -719,32 +718,24 @@ export default function Settings() {
 
                 <button
                   type="button"
+                  data-traxo-guide="settings-guardrails"
                   onClick={() => navigateSection('guardrails')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-[#FBBF24]/12 text-[#FBBF24] flex items-center justify-center shrink-0">
-                      <PiShieldCheck className="h-4 w-4" />
-                    </div>
+                    <PiShieldCheck className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
-                        Risk &amp; Execution Guardrails
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
+                        Risk &amp; Execution Mode
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
-                        Risk per trade, account tier, daily cap, pairs &amp; filters
+                        RAW vs Guarded mode, risk per trade &amp; allowed markets
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span
-                      className={cn(
-                        'px-2 py-0.5 rounded-full text-[11.5px] font-medium',
-                        !autoTradeGuardrailsEnabled
-                          ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
-                          : 'bg-white/[0.06] text-[#A1A1AA]',
-                      )}
-                    >
-                      {!autoTradeGuardrailsEnabled ? 'Raw' : `$${fixedRiskAmount || 50}`}
+                    <span className="text-[12px] font-medium text-[#E4E4E7]">
+                      {!autoTradeGuardrailsEnabled ? 'RAW' : 'Guarded'}
                     </span>
                     <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
                   </div>
@@ -752,24 +743,23 @@ export default function Settings() {
 
                 <button
                   type="button"
+                  data-traxo-guide="settings-paper"
                   onClick={() => navigateSection('paper')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
-                      <PiWallet className="h-4 w-4" />
-                    </div>
+                    <PiWallet className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
-                        Paper Account &amp; Capital
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
+                        TRAXO Paper &amp; Capital
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
-                        Virtual balance, starting capital &amp; reset desk
+                        Enable Paper trading, set starting balance &amp; reset desk
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[12px] font-mono tabular-nums text-[#A1A1AA]">
+                    <span className="text-[12px] font-mono tabular-nums text-[#E4E4E7]">
                       {formatCurrency(paperAccount?.balance ?? accountBalance, paperAccount?.currency)}
                     </span>
                     <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
@@ -778,15 +768,14 @@ export default function Settings() {
 
                 <button
                   type="button"
+                  data-traxo-guide="settings-engines"
                   onClick={() => navigateSection('engines')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
-                      <PiCpu className="h-4 w-4" />
-                    </div>
+                    <PiCpu className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
                         Active Strategy Engines
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">

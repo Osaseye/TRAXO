@@ -126,11 +126,7 @@ export default function StrategyDetail() {
             Your Account History ({accountHistory.length})
           </span>
           {accountHistory.length > 0 && (
-            <span
-              className={`text-sm font-mono font-medium ${
-                netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
-              }`}
-            >
+            <span className="text-sm font-mono font-medium text-[#E4E4E7]">
               {netPnl >= 0 ? '+' : '-'}${Math.abs(netPnl).toFixed(2)}
             </span>
           )}
@@ -164,11 +160,7 @@ export default function StrategyDetail() {
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="font-semibold text-[#F4F4F5]">{trade.symbol}</span>
-                    <span
-                      className={`text-xs font-mono ${
-                        trade.action === 'BUY' ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
+                    <span className="text-xs font-mono text-[#A1A1AA]">
                       {trade.action}
                     </span>
                     <span className="text-xs text-[#71717A] truncate">{dt}</span>
@@ -178,15 +170,7 @@ export default function StrategyDetail() {
                     <span className="uppercase text-[11px] text-[#71717A]">
                       {trade.outcome || 'open'}
                     </span>
-                    <span
-                      className={
-                        isWin
-                          ? 'text-emerald-400 font-medium'
-                          : isLoss
-                            ? 'text-rose-400 font-medium'
-                            : 'text-[#A1A1AA]'
-                      }
-                    >
+                    <span className={isWin || isLoss ? 'text-[#F4F4F5] font-medium' : 'text-[#A1A1AA]'}>
                       {pnl >= 0 ? '+' : '-'}${Math.abs(pnl).toFixed(2)}
                     </span>
                   </div>

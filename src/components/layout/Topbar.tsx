@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { PiBell, PiList } from 'react-icons/pi'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -11,7 +11,7 @@ import {
 import { isTimestampVisibleForUser } from '@/lib/userSignalScope'
 import { apiFetch } from '@/lib/api'
 import webSocketService from '@/lib/websocket'
-import { cn, formatAccountCurrency } from '@/lib/utils'
+import { formatAccountCurrency } from '@/lib/utils'
 
 interface TopbarProps {
   title: string
@@ -35,23 +35,6 @@ interface TopbarAccountPayload {
   currency?: string
 }
 
-function subscribeWs(callback: () => void) {
-  const socket = webSocketService.getClient()
-  if (!socket) return () => {}
-  socket.on('connect', callback)
-  socket.on('disconnect', callback)
-  socket.on('connect_error', callback)
-  return () => {
-    socket.off('connect', callback)
-    socket.off('disconnect', callback)
-    socket.off('connect_error', callback)
-  }
-}
-
-function getWsSnapshot(): boolean {
-  return Boolean(webSocketService.getClient()?.connected)
-}
-
 export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
   const user = useAuthStore((s) => s.user)
   const activeUid = user?.id ?? null
@@ -70,9 +53,6 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
     return keys.size
   }, [signals, user])
 
-  const wsConnected = useSyncExternalStore(subscribeWs, getWsSnapshot, () => false)
-  const [paperConnected, setPaperConnected] = useState<boolean>(false)
-  const [brokerBadgeLabel, setBrokerBadgeLabel] = useState<string>('Paper')
   const [isLiveCTrader, setIsLiveCTrader] = useState<boolean>(false)
   const [paperBalance, setPaperBalance] = useState<TopbarPaperBalance | null>(null)
 
@@ -82,7 +62,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
     if (!activeUid) {
       const clearTimer = setTimeout(() => {
         if (!active) return
-        setPaperConnected(false)
+        setIsLiveCTrader(false)
         setPaperBalance(null)
       }, 0)
       return () => {
@@ -103,15 +83,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
             platform?: string
             brokerEnvironment?: string
           }
-          setPaperConnected(Boolean(data?.connected))
-          if (data?.mode === 'ctrader') {
-            const envTag = data?.brokerEnvironment === 'live' ? 'LIVE' : 'DEMO'
-            setBrokerBadgeLabel(data?.platform || `cTrader ${envTag}`)
-            setIsLiveCTrader(true)
-          } else {
-            setBrokerBadgeLabel('Paper')
-            setIsLiveCTrader(false)
-          }
+          setIsLiveCTrader(data?.mode === 'ctrader')
           if (typeof data?.balance === 'number' && Number.isFinite(data.balance)) {
             const nextBalance = data.balance
             const nextEquity =
@@ -126,20 +98,21 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
               balance: nextBalance,
               equity: nextEquity,
               startingBalance: nextStarting,
-              currency: typeof data.currency === 'string' && data.currency.trim() ? data.currency.trim().toUpperCase() : 'USD',
+              currency:
+                typeof data.currency === 'string' && data.currency.trim()
+                  ? data.currency.trim().toUpperCase()
+                  : 'USD',
             })
           }
-        } else {
-          setPaperConnected(false)
         }
       } catch {
-        if (active) setPaperConnected(false)
+        // Non-fatal
       }
     }
 
     const initialTimer = setTimeout(() => {
       if (!active) return
-      setPaperConnected(false)
+      setIsLiveCTrader(false)
       setPaperBalance(null)
       void checkPaperStatus()
     }, 0)
@@ -155,11 +128,6 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
         if (!active || !payload || typeof payload !== 'object') return
         if (!payload.uid || payload.uid !== uid) return
 
-        if (typeof payload.connected === 'boolean') {
-          setPaperConnected(payload.connected)
-        } else {
-          setPaperConnected(true)
-        }
         setPaperBalance((prev) => {
           const nextBalance =
             typeof payload.balance === 'number' && Number.isFinite(payload.balance)
@@ -195,6 +163,9 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
     }
   }, [activeUid])
 
+  const hasActivePaper = !isLiveCTrader && Boolean(paperBalance && (paperBalance.balance > 0 || paperBalance.startingBalance > 0))
+  const venueLabel = isLiveCTrader ? 'cTrader' : hasActivePaper ? 'Paper' : null
+
   return (
     <header
       className="min-h-[56px] md:min-h-[52px] flex items-center justify-between gap-2 px-3 sm:px-6 border-b border-white/[0.06] bg-[#09090B]/95 backdrop-blur-sm shrink-0 select-none"
@@ -216,7 +187,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
             <PiList size={20} />
             {liveSignalCount > 0 && (
               <span
-                className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-[#34D399]"
+                className="absolute top-2.5 right-2.5 w-1.5 h-1.5 rounded-full bg-[#D4D4D8]"
                 aria-hidden="true"
               />
             )}
@@ -252,63 +223,31 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
 
         <span className="hidden md:block w-px h-3.5 bg-white/[0.08]" aria-hidden="true" />
 
-        {/* Active Broker (cTrader / Paper) & WebSocket Connection Status Dots */}
-        <div className="flex items-center gap-2.5 sm:gap-3 px-1">
-          <span
-            className="flex items-center gap-1.5"
-            title={paperConnected ? `${brokerBadgeLabel} Active` : `${brokerBadgeLabel} Standby`}
-          >
-            <span
-              className={cn(
-                'w-1.5 h-1.5 rounded-full shrink-0',
-                paperConnected
-                  ? isLiveCTrader
-                    ? 'bg-[#38BDF8]'
-                    : 'bg-[#34D399]'
-                  : 'bg-[#52525B]',
-              )}
-            />
-            <span
-              className={cn(
-                'text-[11.5px] sm:text-[12px] font-medium',
-                isLiveCTrader ? 'text-[#38BDF8]' : 'text-[#A1A1AA]',
-              )}
-            >
-              {brokerBadgeLabel}
-            </span>
-          </span>
-
-          {paperBalance && (
+        {/* Monochrome Metallic-Silver Broker & Balance Strip (Zero WS, Zero Colored Containers/Text) */}
+        <div className="flex items-center gap-3 px-1">
+          {venueLabel && (
             <Link
-              to="/journal"
-              className={cn(
-                'hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.06] hover:bg-white/[0.08] text-[11.5px] font-mono font-medium tabular-nums transition-colors',
-                paperBalance.balance > paperBalance.startingBalance
-                  ? 'text-[#34D399]'
-                  : paperBalance.balance < paperBalance.startingBalance
-                  ? 'text-[#F87171]'
-                  : 'text-[#E4E4E7]',
-              )}
-              title={`Balance: ${formatAccountCurrency(paperBalance.balance, paperBalance.currency)} · Equity: ${formatAccountCurrency(paperBalance.equity, paperBalance.currency)} (${paperBalance.currency})`}
+              to="/settings"
+              className="text-[12px] font-medium tracking-wide text-[#A1A1AA] hover:text-[#F4F4F5] transition-colors"
             >
-              {formatAccountCurrency(paperBalance.balance, paperBalance.currency)}
+              {venueLabel}
             </Link>
           )}
 
-          <span
-            className="flex items-center gap-1.5"
-            title={wsConnected ? 'WebSocket Stream Live' : 'WebSocket Disconnected'}
+          <Link
+            to="/settings"
+            data-traxo-guide="topbar-balance"
+            className="text-[12.5px] font-mono font-medium tabular-nums bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent hover:opacity-80 transition-opacity"
+            title={
+              paperBalance
+                ? `Balance: ${formatAccountCurrency(paperBalance.balance, paperBalance.currency)} · Equity: ${formatAccountCurrency(paperBalance.equity, paperBalance.currency)}`
+                : 'Set up TRAXO Paper or connect cTrader in Settings'
+            }
           >
-            <span
-              className={cn(
-                'w-1.5 h-1.5 rounded-full shrink-0',
-                wsConnected ? 'bg-[#34D399]' : 'bg-[#F87171]',
-              )}
-            />
-            <span className="text-[11.5px] sm:text-[12px] font-medium text-[#A1A1AA]">
-              WS
-            </span>
-          </span>
+            {paperBalance
+              ? formatAccountCurrency(paperBalance.balance, paperBalance.currency)
+              : '$0.00'}
+          </Link>
         </div>
 
         <span className="hidden md:block w-px h-3.5 bg-white/[0.08]" aria-hidden="true" />
