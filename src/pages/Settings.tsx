@@ -305,14 +305,29 @@ export default function Settings() {
     getBrokerConnections()
       .then((res) => {
         if (!active || !res) return
-        const oauthList = Array.isArray(res.oauth) ? res.oauth : []
-        const activeOAuth = oauthList.find((b: any) => b?.connected)
+        const oauthList = Array.isArray(res.oauthConnections)
+          ? res.oauthConnections
+          : Array.isArray(res.oauth)
+            ? res.oauth
+            : Array.isArray(res.oauthBrokers)
+              ? res.oauthBrokers
+              : []
+        const brokerCards = Array.isArray(res.brokers) ? res.brokers : []
+        const activeOAuth =
+          oauthList.find(
+            (b: any) =>
+              b?.connected === true ||
+              String(b?.status || '').toLowerCase() === 'connected'
+          ) ||
+          brokerCards.find(
+            (b: any) =>
+              b?.id === 'ctrader' &&
+              (b?.connected === true || String(b?.status || '').toLowerCase() === 'connected')
+          )
         if (activeOAuth) {
-          const envTag = activeOAuth.environment === 'live' ? 'LIVE' : 'DEMO'
-          const shortName = activeOAuth.provider === 'ctrader' ? 'cTrader' : activeOAuth.name || 'Broker'
-          setConnectedBrokerLabel(`${shortName} ${envTag}`)
-        } else if (res.webhook?.enabled && res.webhook?.url) {
-          setConnectedBrokerLabel('Webhook')
+          const envTag =
+            String(activeOAuth.environment || '').toLowerCase() === 'live' ? 'LIVE' : 'DEMO'
+          setConnectedBrokerLabel(`cTrader ${envTag}`)
         } else {
           setConnectedBrokerLabel(null)
         }
@@ -686,7 +701,7 @@ export default function Settings() {
                         Broker Connections
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
-                        cTrader Open API, Tradovate &amp; webhooks
+                        cTrader Open API — FxPro, Fusion, IC Markets &amp; more
                       </div>
                     </div>
                   </div>

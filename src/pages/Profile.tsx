@@ -447,18 +447,16 @@ export default function Profile() {
               <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
                 Account
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.07]">
                 <button
                   type="button"
                   onClick={() => setActiveView('identity')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
-                      <PiUser className="h-4 w-4" />
-                    </div>
+                    <PiUser className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">Personal Details</div>
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">Personal Details</div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
                         Display name, full name, country &amp; trader bio
                       </div>
@@ -470,14 +468,12 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => setActiveView('terminal')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
-                      <PiGauge className="h-4 w-4" />
-                    </div>
+                    <PiGauge className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
                         Terminal &amp; Chart Defaults
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
@@ -491,14 +487,12 @@ export default function Profile() {
                 <button
                   type="button"
                   onClick={() => setActiveView('security')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
-                      <PiShieldCheck className="h-4 w-4" />
-                    </div>
+                    <PiShieldCheck className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
                         Security &amp; Password
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
@@ -511,14 +505,12 @@ export default function Profile() {
 
                 <Link
                   to="/settings"
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-white/[0.07] text-[#E4E4E7] flex items-center justify-center shrink-0">
-                      <PiSlidersHorizontal className="h-4 w-4" />
-                    </div>
+                    <PiSlidersHorizontal className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                      <div className="text-[14.5px] font-medium text-[#F4F4F5]">
                         Trading &amp; Broker Settings
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">

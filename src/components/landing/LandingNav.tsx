@@ -5,11 +5,11 @@ import { PiArrowRight, PiList, PiX } from 'react-icons/pi'
 import { cn } from '@/lib/utils'
 
 const NAV_LINKS = [
-  { label: 'Architecture', href: '#how-it-works' },
-  { label: 'Engines', href: '#engines' },
-  { label: 'Custom Engine', href: '#custom-engine' },
-  { label: 'Terminal', href: '#terminal' },
-  { label: 'Capabilities', href: '#stack' },
+  { label: 'Live Signals', href: '#signals' },
+  { label: 'Auto-Trader', href: '#autotrader' },
+  { label: 'Brokers', href: '#brokers' },
+  { label: 'Execution Modes', href: '#modes' },
+  { label: 'Journal', href: '#journal' },
 ]
 
 export function LandingNav() {

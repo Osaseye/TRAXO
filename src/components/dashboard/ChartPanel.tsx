@@ -189,8 +189,8 @@ export function ChartPanel({
   manualSetup = null,
   signalChoices = [],
   selectedSignalId = null,
-  previewSignalId = null,
-  onPreviewSignal,
+  previewSignalId: _previewSignalId = null,
+  onPreviewSignal: _onPreviewSignal,
   onSelectSignal,
   onCrosshairMove,
   onChartClick,
@@ -221,6 +221,7 @@ export function ChartPanel({
   const manualEntryLineRef = useRef<IPriceLine | null>(null)
   const manualSlLineRef = useRef<IPriceLine | null>(null)
   const manualTpLineRef = useRef<IPriceLine | null>(null)
+  const [showSignalsDrawer, setShowSignalsDrawer] = useState(false)
   const hasSetInitialDataRef = useRef(false)
   const isOverBriefingRef = useRef(false)
   const executeClickLockRef = useRef(false)
@@ -1115,62 +1116,69 @@ export function ChartPanel({
             </div>
           )}
 
-          {/* Multi-Signal Chooser Strip when 2+ active setups exist on this chart */}
-          {signalChoices.length > 1 && (
-            <div className="pt-1 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-              <span className="text-[11px] font-mono text-[#71717A] mr-0.5">
-                {signalChoices.length} Active Setups:
-              </span>
-              {signalChoices.map((choice) => {
-                const isLocked = selectedSignalId === choice.id
-                const isPreview = previewSignalId === choice.id
-                const isBuyChoice = choice.action === 'BUY'
-                return (
-                  <button
-                    key={choice.id}
-                    type="button"
-                    onMouseEnter={() => {
-                      isOverBriefingRef.current = true
-                      onPreviewSignal?.(choice.id)
-                    }}
-                    onMouseLeave={() => {
-                      isOverBriefingRef.current = false
-                      onPreviewSignal?.(null)
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onSelectSignal?.(choice.id)
-                    }}
-                    className={cn(
-                      'h-6 px-2 rounded-md text-[11px] font-mono inline-flex items-center gap-1.5 border transition-colors',
-                      isLocked
-                        ? 'bg-[#FAFAFA] text-[#09090B] border-[#FAFAFA] font-semibold'
-                        : isPreview
-                        ? 'bg-[#18181B] text-[#FAFAFA] border-white/[0.24]'
-                        : 'bg-[#0D0D10]/90 text-[#A1A1AA] hover:text-[#FAFAFA] border-white/[0.09]'
-                    )}
-                    title="Hover to preview setup · Click to lock setup on chart"
-                  >
-                    <span
-                      className={cn(
-                        'font-semibold',
-                        isLocked
-                          ? isBuyChoice
-                            ? 'text-[#059669]'
-                            : 'text-[#DC2626]'
-                          : isBuyChoice
-                          ? 'text-[#34D399]'
-                          : 'text-[#F87171]'
-                      )}
+          {/* Compact Single-Pill Signal Chooser (never stacks across the chart on mobile) */}
+          {signalChoices.length > 0 && (
+            <div className="pt-1.5 relative pointer-events-auto inline-block">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setShowSignalsDrawer((v) => !v)
+                }}
+                className="h-7 px-3 rounded-full bg-[#111114]/90 backdrop-blur-md border border-white/[0.12] hover:border-white/[0.24] text-[11.5px] font-medium text-[#E4E4E7] inline-flex items-center gap-2 transition-colors"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
+                <span>
+                  {signalChoices.length} Active {signalChoices.length === 1 ? 'Signal' : 'Signals'}
+                </span>
+                <span className="text-[#71717A] text-[10px]">{showSignalsDrawer ? '▴' : '▾'}</span>
+              </button>
+
+              {showSignalsDrawer && (
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="mt-1.5 w-[260px] max-w-[82vw] max-h-[240px] overflow-y-auto rounded-xl bg-[#0D0D10]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_16px_40px_rgba(0,0,0,0.7)] divide-y divide-white/[0.06]"
+                >
+                  <div className="px-3 py-2 flex items-center justify-between text-[10.5px] uppercase tracking-[0.12em] text-[#71717A]">
+                    <span>Active on {symbol}</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowSignalsDrawer(false)}
+                      className="text-[#A1A1AA] hover:text-white"
                     >
-                      {choice.action === 'BUY' ? '▲' : '▼'} {choice.label}
-                    </span>
-                    <span className={isLocked ? 'text-[#27272A]' : 'text-[#71717A]'}>
-                      {choice.entryBadge} {choice.confidence}%
-                    </span>
-                  </button>
-                )
-              })}
+                      Close
+                    </button>
+                  </div>
+                  {signalChoices.map((choice) => {
+                    const isLocked = selectedSignalId === choice.id
+                    const isBuyChoice = choice.action === 'BUY'
+                    return (
+                      <button
+                        key={choice.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectSignal?.(choice.id)
+                          setShowSignalsDrawer(false)
+                        }}
+                        className={cn(
+                          'w-full px-3 py-2.5 flex items-center justify-between gap-2 text-left text-[12px] transition-colors',
+                          isLocked ? 'bg-white/[0.08] text-white' : 'hover:bg-white/[0.04] text-[#D4D4D8]'
+                        )}
+                      >
+                        <span className="truncate font-medium">
+                          <span className={isBuyChoice ? 'text-[#34D399] mr-1.5' : 'text-[#F87171] mr-1.5'}>
+                            {isBuyChoice ? '▲' : '▼'}
+                          </span>
+                          {choice.label}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#A1A1AA] shrink-0">
+                          {choice.confidence}%
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
         </div>

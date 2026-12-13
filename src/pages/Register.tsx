@@ -90,44 +90,7 @@ export default function Register() {
   }
 
   return (
-    <div className="relative min-h-[100dvh] w-full bg-[#09090B] text-[#FAFAFA] flex flex-col justify-between overflow-x-hidden select-none">
-      {/* ── Ambient Background Canvas: Candlestick Wicks & Market Grid ──────── */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-[0.14]"
-          style={{
-            backgroundImage: 'radial-gradient(rgba(255,255,255,0.25) 1px, transparent 1px)',
-            backgroundSize: '32px 32px',
-          }}
-        />
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[380px] bg-gradient-to-tr from-[#34D399]/10 via-white/[0.03] to-transparent blur-3xl rounded-full" />
-        <div className="absolute bottom-10 right-10 w-96 h-96 bg-white/[0.02] blur-3xl rounded-full" />
-
-        {/* Floating wicks */}
-        <svg
-          className="absolute inset-0 w-full h-full opacity-20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <line x1="0" y1="30%" x2="100%" y2="30%" stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" />
-          <line x1="0" y1="65%" x2="100%" y2="65%" stroke="rgba(52,211,153,0.12)" strokeDasharray="3 8" />
-          <g className="animate-pulse" style={{ animationDuration: '7s' }}>
-            <line x1="15%" y1="18%" x2="15%" y2="48%" stroke="#34D399" strokeWidth="1" />
-            <rect x="calc(15% - 3px)" y="24%" width="6" height="14%" fill="#34D399" rx="1" opacity="0.5" />
-            <line x1="82%" y1="35%" x2="82%" y2="68%" stroke="#34D399" strokeWidth="1" />
-            <rect x="calc(82% - 3px)" y="42%" width="6" height="15%" fill="#34D399" rx="1" opacity="0.4" />
-          </g>
-        </svg>
-
-        {/* Ambient telemetry badge */}
-        <div className="absolute top-8 left-8 hidden md:flex items-center gap-4 text-[11px] font-sans text-[#71717A]">
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-            STATION PROVISIONING
-          </span>
-          <span className="text-white/10">/</span>
-          <span>5/5 ENGINES READY</span>
-        </div>
-      </div>
+    <div className="relative min-h-[100dvh] w-full bg-[#09090B] text-[#E4E4E7] flex flex-col justify-between overflow-x-hidden select-none">
 
       {/* ── Top Wordmark ────────────────────────────────────────────────────── */}
       <header className="relative z-10 pt-8 sm:pt-10 px-6 flex justify-center">
@@ -149,14 +112,11 @@ export default function Register() {
         >
           {/* Header Typography */}
           <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-wider text-[#A1A1AA] uppercase">
-              <span>NEW OPERATOR ONBOARDING</span>
-            </div>
-            <h1 className="text-[26px] sm:text-[30px] font-semibold text-[#FAFAFA] tracking-tight">
-              Provision terminal seat
+            <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
+              Create your TRAXO account
             </h1>
-            <p className="text-[13px] text-[#71717A]">
-              Unlock all 5 institutional algorithmic strategies and automated journal
+            <p className="text-[13px] text-[#8E8E93]">
+              Start on built-in Paper Trading or connect your cTrader broker in 60 seconds
             </p>
           </div>
 

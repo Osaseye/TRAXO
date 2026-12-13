@@ -18,11 +18,11 @@ import {
 } from 'react-icons/pi'
 import { apiFetch, getScannerStatus } from '@/lib/api'
 import { AccessCodeManagerPanel } from '@/components/admin/AccessCodeManagerPanel'
+import { CTraderLogo } from '@/components/brand/BrokerAndMarketIcons'
 import { usePaperBroker } from '@/hooks/usePaperBroker'
 import { useStrategyOptimizer } from '@/hooks/useStrategyOptimizer'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useOnboardingStore } from '@/stores/useOnboardingStore'
-import { useTradingContextStore } from '@/stores/useTradingContextStore'
 
 const ALG_CONFIG = {
   minScore: { prime: 7, standard: 5, aggressive: 4 },
@@ -43,12 +43,37 @@ interface HealthResponse {
   }
 }
 
-type AdminSectionView = 'hub' | 'codes' | 'health' | 'constants'
+interface CTraderFleetAccount {
+  uid: string
+  email: string
+  accountId: string | null
+  environment: 'LIVE' | 'DEMO'
+  routingEnabled: boolean
+  mode: 'RAW' | 'GUARDED'
+  allowedSymbols: string[] | null
+  balance: number | null
+  equity: number | null
+  currency: string
+  leverage: number | null
+  openPositions: number
+  pendingOrders: number
+}
+
+interface CTraderFleetResponse {
+  ok: boolean
+  totalSignalsAllTime: number
+  connectedCount: number
+  accounts: CTraderFleetAccount[]
+  fetchedAt: number
+}
+
+type AdminSectionView = 'hub' | 'fleet' | 'codes' | 'health' | 'constants'
 
 export default function AdminPanel() {
   const [activeView, setActiveView] = useState<AdminSectionView>('hub')
+  const [fleet, setFleet] = useState<CTraderFleetResponse | null>(null)
+  const [fleetLoading, setFleetLoading] = useState(false)
   const user = useAuthStore((s) => s.user)
-  const journal = useTradingContextStore((s) => s.journal)
   const activeStrategies = useOnboardingStore((s) => s.selectedStrategyIds)
 
   const { account: mt5Account, positions: mt5Positions, refreshAccount } = usePaperBroker()
@@ -67,10 +92,12 @@ export default function AdminPanel() {
 
   const fetchSystemDiagnostics = useCallback(async () => {
     setLoading(true)
+    setFleetLoading(true)
     try {
-      const [scanRes, healthRes] = await Promise.allSettled([
+      const [scanRes, healthRes, fleetRes] = await Promise.allSettled([
         getScannerStatus(),
         apiFetch('/health').then((r) => (r.ok ? r.json() : null)),
+        apiFetch('/api/brokers/admin/ctrader-fleet').then((r) => (r.ok ? r.json() : null)),
       ])
       if (scanRes.status === 'fulfilled') {
         setScannerStatus(
@@ -85,8 +112,12 @@ export default function AdminPanel() {
       if (healthRes.status === 'fulfilled' && healthRes.value) {
         setHealth(healthRes.value as HealthResponse)
       }
+      if (fleetRes.status === 'fulfilled' && fleetRes.value?.ok) {
+        setFleet(fleetRes.value as CTraderFleetResponse)
+      }
     } finally {
       setLoading(false)
+      setFleetLoading(false)
     }
   }, [])
 
@@ -119,36 +150,6 @@ export default function AdminPanel() {
       setTriggerBusy(false)
     }
   }
-
-  const journalStats = useMemo(() => {
-    let wins = 0
-    let losses = 0
-    let breakeven = 0
-    let pending = 0
-    let taken = 0
-    let netUsd = 0
-
-    for (const j of journal) {
-      if (j.taken) taken += 1
-      if (j.outcome === 'win') {
-        wins += 1
-        if (j.taken && j.riskAmount > 0) {
-          const riskDist = Math.abs(j.entry - j.sl)
-          const rewardDist = Math.abs(j.tp - j.entry)
-          const rr = riskDist > 0 ? rewardDist / riskDist : 0
-          netUsd += j.riskAmount * rr
-        }
-      } else if (j.outcome === 'loss') {
-        losses += 1
-        if (j.taken && j.riskAmount > 0) netUsd -= j.riskAmount
-      } else if (j.outcome === 'breakeven') {
-        breakeven += 1
-      } else if (j.outcome === 'pending') {
-        pending += 1
-      }
-    }
-    return { total: journal.length, wins, losses, breakeven, pending, taken, netUsd }
-  }, [journal])
 
   const envChecks = useMemo(() => {
     return [
@@ -221,12 +222,14 @@ export default function AdminPanel() {
               <span>Admin Station</span>
             </button>
             <div className="space-y-1">
-              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] text-[#FAFAFA] leading-tight">
-                {activeView === 'codes'
-                  ? 'Access Codes & Lifetime Keys'
-                  : activeView === 'health'
-                    ? 'System & Environment Health'
-                    : 'Algorithm Constants & Telemetry'}
+              <h1 className="text-[22px] sm:text-[26px] font-semibold tracking-[-0.03em] bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent leading-tight">
+                {activeView === 'fleet'
+                  ? 'Connected cTrader Fleet'
+                  : activeView === 'codes'
+                    ? 'Access Codes & Lifetime Keys'
+                    : activeView === 'health'
+                      ? 'System & Environment Health'
+                      : 'Algorithm Constants & Telemetry'}
               </h1>
             </div>
           </div>
@@ -261,38 +264,28 @@ export default function AdminPanel() {
               </span>
             </section>
 
-            {/* Quick Summary KPI Row */}
-            <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
-                <div className="text-[12px] text-[#8E8E93]">TwelveData Pool</div>
-                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#FAFAFA]">
-                  {health?.twelvedata?.availableKeys ?? '—'} keys
+            {/* Quick Summary KPI Row — Clean Floating Hairlines, Zero Bulky Cards */}
+            <section className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-4 border-y border-white/[0.07]">
+              <div className="space-y-1">
+                <div className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">cTrader Fleet</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#F4F4F5]">
+                  {fleet ? `${fleet.connectedCount} linked` : fleetLoading ? '…' : '—'}
                 </div>
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
-                <div className="text-[12px] text-[#8E8E93]">Journal Win / Loss</div>
-                <div className="text-[20px] font-mono font-semibold tabular-nums">
-                  <span className="text-[#34D399]">{journalStats.wins}W</span>
-                  <span className="text-[#52525B] mx-1">/</span>
-                  <span className="text-[#F87171]">{journalStats.losses}L</span>
+              <div className="space-y-1">
+                <div className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">All-Time Signals</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#F4F4F5]">
+                  {fleet ? fleet.totalSignalsAllTime.toLocaleString() : '—'}
                 </div>
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
-                <div className="text-[12px] text-[#8E8E93]">Taken Net P&amp;L</div>
-                <div
-                  className={`text-[20px] font-mono font-semibold tabular-nums ${
-                    journalStats.netUsd > 0
-                      ? 'text-[#34D399]'
-                      : journalStats.netUsd < 0
-                        ? 'text-[#F87171]'
-                        : 'text-[#FAFAFA]'
-                  }`}
-                >
-                  {journalStats.netUsd >= 0 ? '+' : '-'}${Math.abs(journalStats.netUsd).toFixed(2)}
+              <div className="space-y-1">
+                <div className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">TwelveData Keys</div>
+                <div className="text-[20px] font-mono font-semibold tabular-nums text-[#F4F4F5]">
+                  {health?.twelvedata?.availableKeys ?? '—'} avail
                 </div>
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-1">
-                <div className="text-[12px] text-[#8E8E93]">Feedback Engine</div>
+              <div className="space-y-1">
+                <div className="text-[11px] uppercase tracking-[0.12em] text-[#71717A]">Feedback Engine</div>
                 <div
                   className={`text-[17px] font-semibold mt-0.5 ${
                     optimizerStatus?.isFeedbackEngineEnabled ? 'text-[#34D399]' : 'text-[#A1A1AA]'
@@ -312,16 +305,38 @@ export default function AdminPanel() {
               <div className="px-1 text-[11.5px] font-medium uppercase tracking-[0.06em] text-[#71717A]">
                 Administration
               </div>
-              <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.07]">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('fleet')}
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <CTraderLogo className="w-7 h-7 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-[14.5px] font-medium text-[#FAFAFA]">
+                        Connected cTrader Fleet
+                      </div>
+                      <div className="text-[12.5px] text-[#8E8E93] truncate">
+                        Live balances, equities, open positions, RAW/Guarded modes across all linked accounts
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs font-mono text-[#A1A1AA]">
+                      {fleet ? `${fleet.connectedCount}` : '…'}
+                    </span>
+                    <PiCaretRight className="h-4 w-4 text-[#52525B] group-hover:text-[#FAFAFA]" />
+                  </div>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setActiveView('codes')}
-                  className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
+                  className="w-full py-4 px-1 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors group"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
-                      <PiKey className="h-4 w-4" />
-                    </div>
+                    <PiKey className="h-5 w-5 text-[#D4D4D8] shrink-0" />
                     <div className="min-w-0">
                       <div className="text-[14.5px] font-medium text-[#FAFAFA]">
                         Access Codes &amp; Lifetime Keys
@@ -427,6 +442,92 @@ export default function AdminPanel() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* SUB-PAGE: CONNECTED CTRADER FLEET */}
+        {activeView === 'fleet' && (
+          <section className="space-y-5">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.07]">
+              <div className="text-xs text-[#8E8E93]">
+                {fleet
+                  ? `${fleet.connectedCount} connected cTrader accounts · ${fleet.totalSignalsAllTime.toLocaleString()} all-time signals`
+                  : fleetLoading
+                    ? 'Loading live cTrader fleet…'
+                    : 'No cTrader fleet data loaded.'}
+              </div>
+              <button
+                type="button"
+                onClick={() => void fetchSystemDiagnostics()}
+                disabled={fleetLoading}
+                className="text-xs font-medium text-[#D4D4D8] hover:text-white inline-flex items-center gap-1.5"
+              >
+                <PiArrowsClockwise className={`w-3.5 h-3.5 ${fleetLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+
+            {fleet && fleet.accounts.length > 0 ? (
+              <div className="divide-y divide-white/[0.06] border-b border-white/[0.07]">
+                {fleet.accounts.map((acc) => {
+                  const symLabel =
+                    acc.allowedSymbols && acc.allowedSymbols.length > 0
+                      ? acc.allowedSymbols.length <= 3
+                        ? acc.allowedSymbols.join(', ')
+                        : `${acc.allowedSymbols.length} pairs`
+                      : 'All Markets'
+                  const currSym = acc.currency === 'EUR' ? '€' : acc.currency === 'GBP' ? '£' : '$'
+                  const balText =
+                    acc.balance != null ? `${currSym}${acc.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'
+                  const eqText =
+                    acc.equity != null ? `${currSym}${acc.equity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '—'
+
+                  return (
+                    <div
+                      key={acc.uid}
+                      className="py-4 px-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-medium text-[#F4F4F5] truncate">
+                            {acc.email}
+                          </span>
+                          <span
+                            className={`text-[10.5px] font-mono uppercase tracking-wider ${
+                              acc.mode === 'RAW' ? 'text-amber-400' : 'text-emerald-400'
+                            }`}
+                          >
+                            {acc.mode}
+                          </span>
+                          <span className="text-[10.5px] font-mono text-[#71717A]">
+                            {acc.environment} #{acc.accountId || '—'}
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#8E8E93] flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                          <span>{symLabel}</span>
+                          {acc.leverage && <span>1:{acc.leverage}</span>}
+                          <span>
+                            {acc.openPositions} open{acc.pendingOrders > 0 ? ` · ${acc.pendingOrders} pending` : ''}
+                          </span>
+                          <span className={acc.routingEnabled ? 'text-emerald-400' : 'text-[#71717A]'}>
+                            {acc.routingEnabled ? 'Routing ON' : 'Paused'}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-baseline sm:flex-col sm:items-end gap-3 sm:gap-0.5 shrink-0 font-mono">
+                        <div className="text-sm font-semibold text-[#F4F4F5]">{eqText}</div>
+                        <div className="text-[11px] text-[#71717A]">Bal {balText}</div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="py-12 text-center text-xs text-[#71717A]">
+                {fleetLoading ? 'Fetching live cTrader snapshots…' : 'No connected cTrader accounts found.'}
+              </div>
+            )}
+          </section>
         )}
 
         {/* SUB-PAGE: ACCESS CODES */}

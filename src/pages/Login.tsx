@@ -16,34 +16,7 @@ import { isAdminEmail } from '@/lib/userSignalScope'
 import { getFirebaseErrorMessage } from '@/lib/utils'
 
 const LoginAmbientBackdrop = memo(function LoginAmbientBackdrop() {
-  return (
-    <div
-      className="fixed inset-0 pointer-events-none overflow-hidden"
-      style={{
-        backgroundImage:
-          'radial-gradient(600px 320px at 50% 22%, rgba(52,211,153,0.08), transparent 70%), radial-gradient(rgba(255,255,255,0.14) 1px, transparent 1px)',
-        backgroundSize: '100% 100%, 32px 32px',
-      }}
-    >
-      {/* Ambient floating ticker telemetry badges */}
-      <div className="absolute top-8 left-8 hidden md:flex items-center gap-4 text-[11px] font-sans text-[#71717A]">
-        <span className="flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />
-          SYS.ONLINE · 14ms
-        </span>
-        <span className="text-white/10">/</span>
-        <span>EURUSD 1.0842 ▲</span>
-        <span className="text-white/10">/</span>
-        <span>XAUUSD 2742.80 ▼</span>
-      </div>
-
-      <div className="absolute top-8 right-8 hidden md:flex items-center gap-3 text-[11px] font-sans text-[#71717A]">
-        <span>ORCHESTRATOR v4.2</span>
-        <span className="w-1 h-1 rounded-full bg-white/30" />
-        <span className="text-[#34D399]">QUANT ENGINE ACTIVE</span>
-      </div>
-    </div>
-  )
+  return null
 })
 
 export default function Login() {
@@ -134,16 +107,13 @@ export default function Login() {
       {/* ── Center Open-Canvas Terminal: No Boxed Cards ─────────────────────── */}
       <main className="relative z-10 flex-1 flex flex-col justify-center items-center px-6 py-10 w-full max-w-md mx-auto">
         <div className="w-full space-y-7">
-          {/* Header Typography: Directly on canvas */}
+          {/* Header Typography: Metallic silver, directly on canvas */}
           <div className="text-center space-y-2">
-            <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-wider text-[#A1A1AA] uppercase">
-              <span>TERMINAL CLEARANCE</span>
-            </div>
-            <h1 className="text-[26px] sm:text-[30px] font-semibold text-[#FAFAFA] tracking-tight">
-              Sign in to your station
+            <h1 className="text-[28px] sm:text-[32px] font-semibold tracking-tight bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
+              Sign in to TRAXO
             </h1>
-            <p className="text-[13px] text-[#71717A]">
-              Connect to institutional signals and direct cTrader &amp; Paper execution
+            <p className="text-[13px] text-[#8E8E93]">
+              Live signals, Auto-Trader &amp; direct cTrader execution
             </p>
           </div>
 
@@ -166,7 +136,7 @@ export default function Login() {
             {/* Email input field */}
             <div className="space-y-1.5">
               <label htmlFor={emailId} className="text-[12px] font-medium text-[#A1A1AA] flex items-center justify-between">
-                <span>Operator Identifier / Email</span>
+                <span>Email</span>
                 <span className="text-[10px] text-white/40">Required</span>
               </label>
               <div className="relative flex items-center group">

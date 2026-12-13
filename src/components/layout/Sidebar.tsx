@@ -111,13 +111,11 @@ export function Sidebar({
           to="/dashboard"
           className="flex items-center gap-2.5 overflow-hidden group focus:outline-none"
         >
-          <div className="relative w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center shrink-0 group-hover:border-white/20 transition-colors">
-            <img
-              src="/brand/traxo-mark.png"
-              alt="TRAXO"
-              className="w-5 h-5 object-contain"
-            />
-          </div>
+          <img
+            src="/brand/traxo-mark.png"
+            alt="TRAXO"
+            className="w-6 h-6 object-contain shrink-0 transition-transform duration-150 group-hover:scale-105"
+          />
           {!collapsed && (
             <span className="text-[13px] font-bold tracking-[0.16em] uppercase text-[#FAFAFA] font-mono truncate">
               TRAXO
@@ -273,16 +271,14 @@ export function Sidebar({
                   onClick={onMobileClose}
                   className="flex items-center gap-2.5 focus:outline-none min-h-[44px]"
                 >
-                  <div className="relative w-7 h-7 rounded-lg bg-white/[0.06] border border-white/[0.08] flex items-center justify-center shrink-0">
-                    <img
-                      src="/brand/traxo-mark.png"
-                      onError={(e) => {
-                        e.currentTarget.src = '/TRAXO.png'
-                      }}
-                      alt="TRAXO"
-                      className="w-5 h-5 object-contain"
-                    />
-                  </div>
+                  <img
+                    src="/brand/traxo-mark.png"
+                    onError={(e) => {
+                      e.currentTarget.src = '/TRAXO.png'
+                    }}
+                    alt="TRAXO"
+                    className="w-6 h-6 object-contain shrink-0"
+                  />
                   <span className="text-[13px] font-bold tracking-[0.16em] uppercase text-[#FAFAFA] font-mono">
                     TRAXO
                   </span>
