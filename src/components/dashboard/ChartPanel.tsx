@@ -1479,7 +1479,7 @@ export function ChartPanel({
                   className={cn(
                     'w-full h-9 rounded-lg text-[12.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-70',
                     setupExecuted
-                      ? 'bg-[#34D399]/15 border border-[#34D399]/30 text-[#34D399] cursor-default'
+                      ? 'bg-[#18181B] border border-white/[0.10] text-[#34D399] cursor-default'
                       : 'bg-[#FAFAFA] hover:bg-[#E4E4E7] text-[#09090B] disabled:opacity-50'
                   )}
                 >

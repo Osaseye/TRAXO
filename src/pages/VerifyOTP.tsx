@@ -118,7 +118,7 @@ export default function VerifyOTP() {
               animate={{ scale: 1, opacity: 1 }}
               className="py-8 text-center space-y-4"
             >
-              <div className="w-12 h-12 rounded-full bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center text-[#34D399] mx-auto">
+              <div className="w-12 h-12 rounded-full bg-[#18181B] border border-white/[0.10] flex items-center justify-center text-[#34D399] mx-auto">
                 <PiCheckCircle size={28} />
               </div>
               <div>

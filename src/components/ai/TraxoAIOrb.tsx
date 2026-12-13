@@ -83,6 +83,7 @@ export function TraxoAIOrb() {
   const [accountMeta, setAccountMeta] = useState<{ balance: number; hasBroker: boolean } | null>(null)
 
   const spotlightTimerRef = useRef<number | null>(null)
+  const dragMovedRef = useRef(false)
   const currentRouteRef = useRef(currentRouteKey)
   currentRouteRef.current = currentRouteKey
 
@@ -500,11 +501,21 @@ export function TraxoAIOrb() {
         )}
       </AnimatePresence>
 
-      {/* Pure Standalone Glowing Liquid-Silver Orb with TRAXO Logo Imprinted Inside */}
+      {/* Pure Standalone Draggable Glowing Liquid-Silver Orb with TRAXO Logo Imprinted Inside */}
       <AnimatePresence>
         {!open && (
           <motion.button
             type="button"
+            drag
+            dragMomentum={false}
+            onDragStart={() => {
+              dragMovedRef.current = true
+            }}
+            onDragEnd={() => {
+              window.setTimeout(() => {
+                dragMovedRef.current = false
+              }, 140)
+            }}
             initial={{ opacity: 0, scale: 0.88 }}
             animate={{
               opacity: 1,
@@ -519,10 +530,13 @@ export function TraxoAIOrb() {
             }}
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              if (dragMovedRef.current) return
+              setOpen(true)
+            }}
             aria-label="Open TRAXO AI Guide"
-            title="Click to ask TRAXO AI"
-            className="fixed bottom-6 right-5 z-[74] w-12 h-12 rounded-full flex items-center justify-center cursor-pointer focus:outline-none overflow-hidden"
+            title="Drag to move · Click to ask TRAXO AI"
+            className="fixed bottom-6 right-5 z-[74] w-12 h-12 rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing focus:outline-none overflow-hidden touch-none"
             style={{
               background:
                 'radial-gradient(circle at 30% 26%, #FFFFFF 0%, #E4E4E7 30%, #A1A1AA 62%, #27272A 100%)',

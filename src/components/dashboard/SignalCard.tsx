@@ -143,13 +143,13 @@ function statusBadgeMeta(status?: string): { label: string; className: string } 
   if (!status) return null
   const lower = status.toLowerCase()
   if (lower === 'live') {
-    return { label: 'Live', className: 'text-[#34D399] bg-[#34D399]/10' }
+    return { label: 'Live', className: 'text-[#34D399] bg-[#18181B]' }
   }
   if (lower === 'win' || lower === 'tp_hit' || lower === 'tp') {
-    return { label: 'Win', className: 'text-[#34D399] bg-[#34D399]/10' }
+    return { label: 'Win', className: 'text-[#34D399] bg-[#18181B]' }
   }
   if (lower === 'loss' || lower === 'sl_hit' || lower === 'sl') {
-    return { label: 'Loss', className: 'text-[#F87171] bg-[#F87171]/10' }
+    return { label: 'Loss', className: 'text-[#F87171] bg-[#18181B]' }
   }
   if (lower === 'expired') {
     return { label: 'Expired', className: 'text-[#71717A] bg-white/[0.05]' }
@@ -289,9 +289,9 @@ export function SignalCard({
             className={cn(
               'text-[12px] font-semibold px-2 py-0.5 rounded-md shrink-0',
               isBuy
-                ? 'bg-[#34D399]/15 text-[#34D399]'
+                ? 'bg-[#18181B] text-[#34D399]'
                 : isSell
-                ? 'bg-[#F87171]/15 text-[#F87171]'
+                ? 'bg-[#18181B] text-[#F87171]'
                 : 'bg-white/[0.06] text-[#71717A]'
             )}
           >
@@ -402,7 +402,7 @@ export function SignalCard({
             className={cn(
               'flex-1 h-8 px-3 rounded-lg border text-[13px] font-medium flex items-center justify-center gap-1.5 transition-colors',
               alreadyExecuted
-                ? 'bg-[#161619] border-[#34D399]/25 text-[#34D399] cursor-default'
+                ? 'bg-[#161619] border-white/[0.10] text-[#34D399] cursor-default'
                 : 'bg-[#161619] hover:bg-white/[0.08] border-white/[0.08] text-[#FAFAFA] disabled:opacity-50'
             )}
             title={
@@ -489,7 +489,7 @@ export function SignalCard({
                     e.stopPropagation()
                     onLogDecision(signal, true)
                   }}
-                  className="h-7 px-3 rounded-lg bg-[#161619] hover:bg-white/[0.08] border border-white/[0.08] hover:border-[#34D399]/50 text-[12px] font-medium text-[#FAFAFA] transition-colors"
+                  className="h-7 px-3 rounded-lg bg-[#161619] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.20] text-[12px] font-medium text-[#FAFAFA] transition-colors"
                 >
                   Took it
                 </button>

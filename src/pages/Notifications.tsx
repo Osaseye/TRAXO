@@ -1097,7 +1097,7 @@ export default function Notifications() {
                 </span>
               </span>
               {unreadCount > 0 && (
-                <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/15 text-[12px] font-mono tabular-nums text-[#34D399]">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[12px] font-mono tabular-nums text-[#34D399]">
                   {unreadCount} new
                 </span>
               )}
@@ -1137,8 +1137,8 @@ export default function Notifications() {
           <div
             className={`px-4 py-3 rounded-2xl border text-[13px] flex items-center justify-between gap-3 ${
               manualScanNotice.tone === 'ok'
-                ? 'bg-[#111113] border-[#34D399]/30 text-[#34D399]'
-                : 'bg-[#111113] border-[#F87171]/30 text-[#F87171]'
+                ? 'bg-[#111113] border-white/[0.10] text-[#34D399]'
+                : 'bg-[#111113] border-white/[0.10] text-[#F87171]'
             }`}
           >
             <span>{manualScanNotice.text}</span>
@@ -1497,8 +1497,8 @@ export default function Notifications() {
                                   <span
                                     className={`inline-flex px-2.5 py-0.5 rounded-full text-[11.5px] font-semibold ${
                                       sig.direction === 'BUY'
-                                        ? 'bg-[#34D399]/15 text-[#34D399]'
-                                        : 'bg-[#F87171]/15 text-[#F87171]'
+                                        ? 'bg-[#18181B] text-[#34D399]'
+                                        : 'bg-[#18181B] text-[#F87171]'
                                     }`}
                                   >
                                     {sig.direction}
@@ -1517,9 +1517,9 @@ export default function Notifications() {
                               <span
                                 className={`lg:hidden inline-flex px-2.5 py-1 rounded-full text-[11.5px] font-medium shrink-0 ${
                                   sig.status === 'WIN'
-                                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                                    ? 'bg-[#18181B] text-[#34D399]'
                                     : sig.status === 'LOSS'
-                                      ? 'bg-[#F87171]/15 text-[#F87171]'
+                                      ? 'bg-[#18181B] text-[#F87171]'
                                       : sig.status === 'LIVE'
                                         ? 'bg-white/[0.08] text-[#FAFAFA]'
                                         : 'bg-[#18181B] text-[#71717A]'
@@ -1581,9 +1581,9 @@ export default function Notifications() {
                               <span
                                 className={`hidden lg:inline-flex px-2.5 py-1 rounded-full text-[12px] font-medium min-w-[64px] justify-center ${
                                   sig.status === 'WIN'
-                                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                                    ? 'bg-[#18181B] text-[#34D399]'
                                     : sig.status === 'LOSS'
-                                      ? 'bg-[#F87171]/15 text-[#F87171]'
+                                      ? 'bg-[#18181B] text-[#F87171]'
                                       : sig.status === 'LIVE'
                                         ? 'bg-white/[0.08] text-[#FAFAFA]'
                                         : 'bg-[#18181B] text-[#71717A]'
@@ -1795,7 +1795,7 @@ export default function Notifications() {
             </div>
 
             {rejectionsError && (
-              <div className="px-4 py-3 rounded-2xl bg-[#111113] border border-[#F87171]/30 text-[13px] text-[#F87171] flex items-center gap-2.5">
+              <div className="px-4 py-3 rounded-2xl bg-[#111113] border border-white/[0.10] text-[13px] text-[#F87171] flex items-center gap-2.5">
                 <PiWarning className="h-4 w-4 shrink-0" />
                 <span>{rejectionsError}</span>
               </div>
@@ -1924,7 +1924,7 @@ export default function Notifications() {
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[12px] font-medium shrink-0 ${
                       effectiveRunning
-                        ? 'bg-[#34D399]/10 text-[#34D399]'
+                        ? 'bg-[#18181B] text-[#34D399]'
                         : 'bg-[#18181B] text-[#A1A1AA]'
                     }`}
                   >
@@ -2157,7 +2157,7 @@ export default function Notifications() {
                         }
                         className={`min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-medium transition-colors ${
                           optimizerStatus?.isFeedbackEngineEnabled
-                            ? 'bg-[#34D399]/10 text-[#34D399]'
+                            ? 'bg-[#18181B] text-[#34D399]'
                             : 'bg-[#18181B] text-[#A1A1AA]'
                         }`}
                       >

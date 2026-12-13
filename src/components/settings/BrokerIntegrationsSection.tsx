@@ -208,7 +208,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
                 type="button"
                 onClick={handleDisconnect}
                 disabled={busy}
-                className="h-9 px-4 rounded-full border border-white/[0.14] text-xs font-medium text-[#A1A1AA] hover:text-rose-400 hover:border-rose-400/40 transition-colors disabled:opacity-50"
+                className="h-9 px-4 rounded-full border border-white/[0.14] text-xs font-medium text-[#A1A1AA] hover:text-rose-400 hover:border-white/[0.20] transition-colors disabled:opacity-50"
               >
                 Disconnect
               </button>

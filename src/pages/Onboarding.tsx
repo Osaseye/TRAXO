@@ -128,7 +128,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
     <div className="space-y-6 sm:space-y-9 text-center max-w-xl mx-auto font-sans">
       {/* Floating Mark directly on canvas with ambient glow */}
       <div className="relative inline-block mx-auto pt-2 sm:pt-4">
-        <div className="absolute inset-0 rounded-full bg-[#34D399]/15 blur-2xl pointer-events-none" />
+        <div className="absolute inset-0 rounded-full bg-[#18181B] blur-2xl pointer-events-none" />
         <img src="/brand/traxo-mark.png" className="w-12 h-12 sm:w-14 sm:h-14 object-contain mx-auto relative z-10" alt="TRAXO" />
       </div>
 
@@ -233,14 +233,14 @@ function StepProfile({ onNext, onBack }: { onNext: () => void; onBack: () => voi
                 className={cn(
                   'w-full flex items-start gap-3.5 p-3.5 rounded-xl border transition-all text-left cursor-pointer',
                   active
-                    ? 'bg-white/[0.06] border-[#34D399]/50 shadow-[0_0_15px_rgba(52,211,153,0.08)]'
+                    ? 'bg-white/[0.06] border-white/[0.10] shadow-[0_0_15px_rgba(52,211,153,0.08)]'
                     : 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.12] hover:bg-white/[0.03]'
                 )}
               >
                 <div
                   className={cn(
                     'w-4 h-4 rounded-full border flex items-center justify-center shrink-0 mt-0.5 transition-colors',
-                    active ? 'border-[#34D399] bg-[#34D399]/20' : 'border-[#52525B]'
+                    active ? 'border-[#34D399] bg-[#18181B]' : 'border-[#52525B]'
                   )}
                 >
                   {active && <div className="w-1.5 h-1.5 rounded-full bg-[#34D399]" />}
@@ -271,7 +271,7 @@ function StepProfile({ onNext, onBack }: { onNext: () => void; onBack: () => voi
                 className={cn(
                   'p-3 rounded-xl border text-left transition-all cursor-pointer',
                   active
-                    ? 'bg-white/[0.08] border-[#34D399]/60 text-[#FAFAFA]'
+                    ? 'bg-white/[0.08] border-white/[0.10] text-[#FAFAFA]'
                     : 'bg-white/[0.02] border-white/[0.06] hover:border-white/[0.14] text-[#A1A1AA]'
                 )}
               >
@@ -394,7 +394,7 @@ function StepPersonal({ onNext, onBack }: { onNext: () => void; onBack: () => vo
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Alex Vance"
-              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
             />
           </div>
           <div className="space-y-1.5">
@@ -406,7 +406,7 @@ function StepPersonal({ onNext, onBack }: { onNext: () => void; onBack: () => vo
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="Vance_FX"
-              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
             />
           </div>
         </div>
@@ -421,7 +421,7 @@ function StepPersonal({ onNext, onBack }: { onNext: () => void; onBack: () => vo
               type="date"
               value={dob}
               onChange={(e) => setDob(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 text-[13px] text-[#FAFAFA] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
             />
           </div>
           <div className="space-y-1.5">
@@ -433,7 +433,7 @@ function StepPersonal({ onNext, onBack }: { onNext: () => void; onBack: () => vo
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               placeholder="United Kingdom"
-              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+              className="w-full h-11 px-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
             />
           </div>
         </div>
@@ -448,13 +448,13 @@ function StepPersonal({ onNext, onBack }: { onNext: () => void; onBack: () => vo
             onChange={(e) => setBio(e.target.value)}
             placeholder="Focusing on London open liquidity sweeps and New York continuation setups."
             rows={2}
-            className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+            className="w-full p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
           />
         </div>
       </div>
 
       {error && (
-        <div className="rounded-xl border border-[#F87171]/25 bg-[#F87171]/10 px-4 py-2.5 text-[12px] text-[#F87171] font-mono">
+        <div className="rounded-xl border border-white/[0.10] bg-[#18181B] px-4 py-2.5 text-[12px] text-[#F87171] font-mono">
           {error}
         </div>
       )}
@@ -526,7 +526,7 @@ function StepStrategies({ onNext, onBack }: { onNext: () => void; onBack: () => 
                   className={cn(
                     'relative inline-flex items-center shrink-0 w-10 h-6 sm:w-8 sm:h-[18px] p-[3px] sm:p-[2px] rounded-full transition-colors duration-200',
                     active
-                      ? 'bg-[#064E3B] border border-[#34D399]/40'
+                      ? 'bg-[#064E3B] border border-white/[0.10]'
                       : 'bg-[#18181B] border border-white/10'
                   )}
                 >
@@ -714,8 +714,8 @@ function StepComplete() {
     <div className="space-y-6 sm:space-y-8 max-w-xl mx-auto text-center">
       {/* Ready Icon with Calm Ambient Glow */}
       <div className="relative inline-block mx-auto pt-2 sm:pt-3">
-        <div className="absolute inset-0 rounded-full bg-[#34D399]/20 blur-xl" />
-        <div className="relative w-16 h-16 rounded-full bg-[#34D399]/15 border border-[#34D399]/40 flex items-center justify-center text-[#34D399] mx-auto shadow-xl">
+        <div className="absolute inset-0 rounded-full bg-[#18181B] blur-xl" />
+        <div className="relative w-16 h-16 rounded-full bg-[#18181B] border border-white/[0.10] flex items-center justify-center text-[#34D399] mx-auto shadow-xl">
           <PiShieldCheck size={32} />
         </div>
       </div>

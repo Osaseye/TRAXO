@@ -166,7 +166,7 @@ export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetPro
                 disabled={loading}
                 className={`h-9 px-3.5 rounded-xl text-[13px] font-medium inline-flex items-center gap-1.5 border transition-colors disabled:opacity-50 ${
                   isEnabled
-                    ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25 hover:bg-[#34D399]/15'
+                    ? 'bg-[#18181B] text-[#34D399] border-white/[0.10] hover:bg-white/[0.08]'
                     : 'bg-[#18181B] text-[#A1A1AA] border-white/[0.08] hover:text-[#FAFAFA] hover:border-white/[0.16]'
                 }`}
               >
@@ -286,8 +286,8 @@ export function AdaptiveFeedbackWidget({ strategyId }: AdaptiveFeedbackWidgetPro
                             !row.isModified
                               ? 'bg-[#111113] text-[#71717A]'
                               : row.multiplier > 1
-                              ? 'bg-[#34D399]/10 text-[#34D399]'
-                              : 'bg-[#F87171]/10 text-[#F87171]'
+                              ? 'bg-[#18181B] text-[#34D399]'
+                              : 'bg-[#18181B] text-[#F87171]'
                           }`}
                         >
                           {row.multiplier.toFixed(2)}x

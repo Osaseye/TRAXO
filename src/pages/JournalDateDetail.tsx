@@ -67,10 +67,10 @@ function getEntryOriginBadge(entry: JournalEntry): { label: string; className: s
     return { label: 'Auto / Paper', className: 'bg-[#38BDF8]/10 text-[#38BDF8]' }
   }
   if (entry.mode === 'metaapi') {
-    return { label: 'MT5', className: 'bg-[#34D399]/10 text-[#34D399]' }
+    return { label: 'MT5', className: 'bg-[#18181B] text-[#34D399]' }
   }
   if (entry.mode === 'signal' || !entry.taken) {
-    return { label: 'Signal', className: 'bg-[#FBBF24]/10 text-[#FBBF24]' }
+    return { label: 'Signal', className: 'bg-[#18181B] text-[#FBBF24]' }
   }
   return { label: 'Manual', className: 'bg-white/[0.08] text-[#FAFAFA]' }
 }
@@ -424,8 +424,8 @@ function JournalTradeCard({ entry, defaultRiskUsd, linkedTrade, onEdit, onDelete
             <span
               className={`px-2.5 py-0.5 rounded-full text-[11.5px] sm:text-[12px] font-medium ${
                 entry.action === 'BUY'
-                  ? 'bg-[#34D399]/10 text-[#34D399]'
-                  : 'bg-[#F87171]/10 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#34D399]'
+                  : 'bg-[#18181B] text-[#F87171]'
               }`}
             >
               {entry.action}

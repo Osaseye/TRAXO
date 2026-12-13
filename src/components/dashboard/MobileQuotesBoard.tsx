@@ -281,8 +281,8 @@ export function MobileQuotesBoard({
               className={cn(
                 'h-7 px-2.5 rounded-full border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-70',
                 autoTradeEnabled
-                  ? 'bg-[#34D399]/12 border-[#34D399]/30 text-[#34D399]'
-                  : 'bg-[#F87171]/12 border-[#F87171]/30 text-[#F87171]'
+                  ? 'bg-[#18181B] border-white/[0.10] text-[#34D399]'
+                  : 'bg-[#18181B] border-white/[0.10] text-[#F87171]'
               )}
               title="Toggle automated paper execution"
             >
@@ -506,8 +506,8 @@ export function MobileQuotesBoard({
                           className={cn(
                             'px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold tabular-nums leading-none whitespace-nowrap',
                             topSignal.direction === 'BUY'
-                              ? 'bg-[#34D399]/15 text-[#34D399]'
-                              : 'bg-[#F87171]/15 text-[#F87171]'
+                              ? 'bg-[#18181B] text-[#34D399]'
+                              : 'bg-[#18181B] text-[#F87171]'
                           )}
                         >
                           {topSignal.direction} {topConfPct}%
@@ -596,8 +596,8 @@ export function MobileQuotesBoard({
                         className={cn(
                           'w-full h-9 px-3 rounded-lg border text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-65',
                           isExecutedQuick
-                            ? 'bg-[#161619] border-[#34D399]/30 text-[#34D399]'
-                            : 'bg-[#34D399]/15 border-[#34D399]/35 text-[#34D399] active:bg-[#34D399]/25'
+                            ? 'bg-[#161619] border-white/[0.10] text-[#34D399]'
+                            : 'bg-[#18181B] border-white/[0.10] text-[#34D399] active:bg-white/[0.10]'
                         )}
                       >
                         {isExecutedQuick ? (

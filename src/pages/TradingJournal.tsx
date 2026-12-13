@@ -78,10 +78,10 @@ function getEntryOriginBadge(entry: JournalEntry): { label: string; className: s
     return { label: 'Auto / Paper', className: 'bg-[#38BDF8]/10 text-[#38BDF8]' }
   }
   if (entry.mode === 'metaapi') {
-    return { label: 'MT5', className: 'bg-[#34D399]/10 text-[#34D399]' }
+    return { label: 'MT5', className: 'bg-[#18181B] text-[#34D399]' }
   }
   if (entry.mode === 'signal' || !entry.taken) {
-    return { label: 'Signal', className: 'bg-[#FBBF24]/10 text-[#FBBF24]' }
+    return { label: 'Signal', className: 'bg-[#18181B] text-[#FBBF24]' }
   }
   return { label: 'Manual', className: 'bg-white/[0.08] text-[#FAFAFA]' }
 }
@@ -951,7 +951,7 @@ export default function TradingJournal() {
                 className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-medium transition-colors ${
                   autoTradeGuardrailsEnabled
                     ? 'bg-[#161619] text-[#A1A1AA] hover:text-[#FAFAFA]'
-                    : 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                    : 'bg-[#18181B] text-[#FBBF24]'
                 }`}
               >
                 {autoTradeGuardrailsEnabled ? 'Guarded' : 'Raw Signal Mode'} · ${defaultRiskUsd}/trade
@@ -1060,7 +1060,7 @@ export default function TradingJournal() {
                 type="button"
                 onClick={() => void stepOfflineReplay(5)}
                 disabled={paperLoading}
-                className="h-9 px-3.5 rounded-xl bg-[#34D399]/10 border border-[#34D399]/25 hover:bg-[#34D399]/15 text-[12.5px] font-medium text-[#34D399] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                className="h-9 px-3.5 rounded-xl bg-[#18181B] border border-white/[0.10] hover:bg-white/[0.08] text-[12.5px] font-medium text-[#34D399] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
                 <PiFastForward className="h-4 w-4" />
                 Step +5 Replay Bars
@@ -1306,8 +1306,8 @@ export default function TradingJournal() {
                               <span
                                 className={`inline-flex px-2 py-0.5 rounded-full text-[11.5px] font-medium ${
                                   t.direction === 'BUY'
-                                    ? 'bg-[#34D399]/10 text-[#34D399]'
-                                    : 'bg-[#F87171]/10 text-[#F87171]'
+                                    ? 'bg-[#18181B] text-[#34D399]'
+                                    : 'bg-[#18181B] text-[#F87171]'
                                 }`}
                               >
                                 {t.direction} {t.initialVolume}
@@ -1351,9 +1351,9 @@ export default function TradingJournal() {
                               <span
                                 className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-medium ${
                                   isWin
-                                    ? 'bg-[#34D399]/10 text-[#34D399]'
+                                    ? 'bg-[#18181B] text-[#34D399]'
                                     : isLoss
-                                      ? 'bg-[#F87171]/10 text-[#F87171]'
+                                      ? 'bg-[#18181B] text-[#F87171]'
                                       : 'bg-[#18181B] text-[#A1A1AA]'
                                 }`}
                               >
@@ -1861,8 +1861,8 @@ export default function TradingJournal() {
                             <span
                               className={`inline-flex px-2 py-0.5 rounded-full text-[11.5px] font-medium ${
                                 entry.action === 'BUY'
-                                  ? 'bg-[#34D399]/10 text-[#34D399]'
-                                  : 'bg-[#F87171]/10 text-[#F87171]'
+                                  ? 'bg-[#18181B] text-[#34D399]'
+                                  : 'bg-[#18181B] text-[#F87171]'
                               }`}
                             >
                               {entry.action}
@@ -2096,8 +2096,8 @@ export default function TradingJournal() {
                             <span
                               className={`inline-flex px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
                                 entry.action === 'BUY'
-                                  ? 'bg-[#34D399]/10 text-[#34D399]'
-                                  : 'bg-[#F87171]/10 text-[#F87171]'
+                                  ? 'bg-[#18181B] text-[#34D399]'
+                                  : 'bg-[#18181B] text-[#F87171]'
                               }`}
                             >
                               {entry.action}

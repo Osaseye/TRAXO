@@ -395,8 +395,8 @@ function MonochromeCharts({
           <span
             className={`px-2.5 py-1 rounded-full text-[12px] font-mono tabular-nums shrink-0 ${
               lastEquity >= startingCapital
-                ? 'bg-[#34D399]/10 text-[#34D399]'
-                : 'bg-[#F87171]/10 text-[#F87171]'
+                ? 'bg-[#18181B] text-[#34D399]'
+                : 'bg-[#18181B] text-[#F87171]'
             }`}
           >
             {lastEquity >= startingCapital ? '+' : ''}
@@ -517,7 +517,7 @@ function MonochromeCharts({
               </span>
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-full bg-[#F87171]/10 text-[#F87171] text-[12px] font-mono tabular-nums shrink-0">
+          <span className="px-2.5 py-1 rounded-full bg-[#18181B] text-[#F87171] text-[12px] font-mono tabular-nums shrink-0">
             Max {minDd.toFixed(2)}%
           </span>
         </div>
@@ -632,8 +632,8 @@ function TradeLedgerRow({
         <span
           className={`px-2 py-0.5 rounded-md text-[12px] font-medium text-center ${
             sig.direction === 'BUY'
-              ? 'bg-[#34D399]/10 text-[#34D399]'
-              : 'bg-[#F87171]/10 text-[#F87171]'
+              ? 'bg-[#18181B] text-[#34D399]'
+              : 'bg-[#18181B] text-[#F87171]'
           }`}
         >
           {sig.direction}
@@ -675,9 +675,9 @@ function TradeLedgerRow({
         <span
           className={`px-2 py-0.5 rounded-full text-[12px] font-medium text-center capitalize ${
             isWin
-              ? 'bg-[#34D399]/10 text-[#34D399]'
+              ? 'bg-[#18181B] text-[#34D399]'
               : isLoss
-              ? 'bg-[#F87171]/10 text-[#F87171]'
+              ? 'bg-[#18181B] text-[#F87171]'
               : 'bg-[#18181B] text-[#A1A1AA]'
           }`}
         >
@@ -758,8 +758,8 @@ function MobileTradeCard({
             <span
               className={`px-2 py-0.5 rounded-md text-[11.5px] font-semibold ${
                 sig.direction === 'BUY'
-                  ? 'bg-[#34D399]/10 text-[#34D399]'
-                  : 'bg-[#F87171]/10 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#34D399]'
+                  : 'bg-[#18181B] text-[#F87171]'
               }`}
             >
               {sig.direction}
@@ -776,9 +776,9 @@ function MobileTradeCard({
             <span
               className={`px-2 py-0.5 rounded-full text-[11.5px] font-medium capitalize ${
                 isWin
-                  ? 'bg-[#34D399]/10 text-[#34D399]'
+                  ? 'bg-[#18181B] text-[#34D399]'
                   : isLoss
-                  ? 'bg-[#F87171]/10 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#F87171]'
                   : 'bg-[#18181B] text-[#A1A1AA]'
               }`}
             >
@@ -1267,7 +1267,7 @@ export default function Backtesting() {
 
         {/* Error State */}
         {status === 'error' && error && (
-          <div className="p-4 rounded-2xl bg-[#F87171]/10 border border-[#F87171]/25 flex items-center gap-3 text-[13.5px] text-[#F87171]">
+          <div className="p-4 rounded-2xl bg-[#18181B] border border-white/[0.10] flex items-center gap-3 text-[13.5px] text-[#F87171]">
             <PiWarning size={17} className="shrink-0" />
             <span>{error}</span>
           </div>

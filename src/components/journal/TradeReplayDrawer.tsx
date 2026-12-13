@@ -177,8 +177,8 @@ export function TradeReplayDrawer({
             <span
               className={`px-2.5 py-1 rounded-full text-[11.5px] font-semibold ${
                 trade?.direction === 'BUY'
-                  ? 'bg-[#34D399]/15 text-[#34D399]'
-                  : 'bg-[#F87171]/15 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#34D399]'
+                  : 'bg-[#18181B] text-[#F87171]'
               }`}
             >
               {trade?.direction || '—'}
@@ -192,9 +192,9 @@ export function TradeReplayDrawer({
                   <span
                     className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-medium ${
                       isWin
-                        ? 'bg-[#34D399]/10 text-[#34D399] border border-[#34D399]/25'
+                        ? 'bg-[#18181B] text-[#34D399] border border-white/[0.10]'
                         : trade.status === 'LOSS_SL'
-                        ? 'bg-[#F87171]/10 text-[#F87171] border border-[#F87171]/25'
+                        ? 'bg-[#18181B] text-[#F87171] border border-white/[0.10]'
                         : 'bg-[#18181B] text-[#A1A1AA] border border-white/[0.08]'
                     }`}
                   >

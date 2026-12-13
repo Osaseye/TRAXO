@@ -311,7 +311,7 @@ export default function Profile() {
                   <span className="text-[15px] sm:text-[16px] font-semibold text-[#FAFAFA] truncate">
                     {displayName}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#34D399]/10 text-[#34D399] text-[12px] font-medium shrink-0">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[#34D399] text-[12px] font-medium shrink-0">
                     Session Active
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export default function Profile() {
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={authLoading}
-                className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#F87171]/10 hover:bg-[#F87171]/15 text-[13px] font-medium text-[#F87171] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] hover:bg-white/[0.08] text-[13px] font-medium text-[#F87171] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
               >
                 <PiSignOut className="h-4 w-4 shrink-0" />
                 <span>Sign Out</span>
@@ -545,7 +545,7 @@ export default function Profile() {
           </div>
 
           {saveError && (
-            <div className="p-4 rounded-2xl border border-[#F87171]/30 bg-[#111113] text-[13px] text-[#F87171] flex items-center gap-2">
+            <div className="p-4 rounded-2xl border border-white/[0.10] bg-[#111113] text-[13px] text-[#F87171] flex items-center gap-2">
               <PiWarningCircle className="h-4 w-4 shrink-0" />
               <span>{saveError}</span>
             </div>
@@ -847,7 +847,7 @@ export default function Profile() {
                 className={cn(
                   'w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2.5 sm:px-3.5 sm:py-1.5 rounded-xl text-[13px] font-medium shrink-0 transition-colors',
                   twoFaEnabled
-                    ? 'bg-[#34D399]/15 text-[#34D399]'
+                    ? 'bg-[#18181B] text-[#34D399]'
                     : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]',
                 )}
               >

@@ -147,7 +147,7 @@ export function AccessCodeManagerPanel() {
     <section className="rounded-2xl bg-[#111113] border border-white/[0.07] p-4 sm:p-6 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-start gap-3">
-          <div className="h-10 w-10 rounded-xl bg-[#34D399]/10 border border-[#34D399]/20 flex items-center justify-center shrink-0">
+          <div className="h-10 w-10 rounded-xl bg-[#18181B] border border-white/[0.10] flex items-center justify-center shrink-0">
             <PiKey className="h-5 w-5 text-[#34D399]" />
           </div>
           <div>
@@ -172,7 +172,7 @@ export function AccessCodeManagerPanel() {
       </div>
 
       {error && (
-        <div className="px-3.5 py-2.5 rounded-xl bg-[#F87171]/10 border border-[#F87171]/25 text-[12.5px] text-[#F87171]">
+        <div className="px-3.5 py-2.5 rounded-xl bg-[#18181B] border border-white/[0.10] text-[12.5px] text-[#F87171]">
           {error}
         </div>
       )}
@@ -214,7 +214,7 @@ export function AccessCodeManagerPanel() {
                 ? 'Required: user email to permanently lock this Lifetime code to'
                 : 'Optional: lock code to specific user email (or leave blank for any user)'
             }
-            className="flex-1 h-10 px-3.5 rounded-xl bg-[#161619] border border-white/[0.08] focus:border-[#34D399]/50 text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
+            className="flex-1 h-10 px-3.5 rounded-xl bg-[#161619] border border-white/[0.08] focus:border-white/[0.25] text-[13px] text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none"
           />
           <button
             type="button"
@@ -244,7 +244,7 @@ export function AccessCodeManagerPanel() {
           className={`rounded-xl px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${
             latestCode.isLifetime
               ? 'bg-[#38BDF8]/10 border-[#38BDF8]/30'
-              : 'bg-[#34D399]/10 border-[#34D399]/30'
+              : 'bg-[#18181B] border-white/[0.10]'
           }`}
         >
           <div>
@@ -315,7 +315,7 @@ export function AccessCodeManagerPanel() {
                         isLifetime: false,
                       })
                     }
-                    className="h-8 px-3 rounded-lg bg-[#34D399]/15 hover:bg-[#34D399]/25 border border-[#34D399]/30 text-[#34D399] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+                    className="h-8 px-3 rounded-lg bg-[#18181B] hover:bg-white/[0.08] border border-white/[0.10] text-[#34D399] text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <PiKey size={13} />
                     <span>1-Time</span>
@@ -374,10 +374,10 @@ export function AccessCodeManagerPanel() {
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                             item.status === 'ACTIVE'
-                              ? 'bg-[#34D399]/15 text-[#34D399]'
+                              ? 'bg-[#18181B] text-[#34D399]'
                               : item.status === 'USED'
                                 ? 'bg-white/[0.08] text-[#A1A1AA]'
-                                : 'bg-[#F87171]/15 text-[#F87171]'
+                                : 'bg-[#18181B] text-[#F87171]'
                           }`}
                         >
                           {item.status}
@@ -414,7 +414,7 @@ export function AccessCodeManagerPanel() {
                             <button
                               type="button"
                               onClick={() => void handleRevoke(item.code)}
-                              className="h-7 px-2 rounded-lg bg-[#161619] hover:bg-[#F87171]/15 border border-white/[0.08] text-[#F87171] inline-flex items-center"
+                              className="h-7 px-2 rounded-lg bg-[#161619] hover:bg-white/[0.08] border border-white/[0.08] text-[#F87171] inline-flex items-center"
                               title="Revoke code"
                             >
                               <PiTrash size={13} />

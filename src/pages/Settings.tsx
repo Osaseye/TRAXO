@@ -105,7 +105,7 @@ function TogglePill({
       <span
         className={cn(
           'relative inline-flex h-7 w-12 sm:h-6 sm:w-11 shrink-0 items-center overflow-hidden rounded-full p-1 transition-colors',
-          enabled ? 'bg-[#34D399]/25' : 'bg-[#18181B]',
+          enabled ? 'bg-[#18181B]' : 'bg-[#18181B]',
         )}
       >
         <span
@@ -591,7 +591,7 @@ export default function Settings() {
                   className={cn(
                     'min-h-[38px] px-4 py-1.5 rounded-xl text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60',
                     settingsSavedState === 'saved'
-                      ? 'bg-[#34D399]/15 border border-[#34D399]/35 text-[#34D399]'
+                      ? 'bg-[#18181B] border border-white/[0.10] text-[#34D399]'
                       : 'bg-[#FAFAFA] hover:bg-[#E4E4E7] text-[#09090B]',
                   )}
                 >
@@ -663,7 +663,7 @@ export default function Settings() {
                   className={cn(
                     'h-9 w-9 rounded-xl flex items-center justify-center shrink-0',
                     autoTradeEnabled
-                      ? 'bg-[#34D399]/15 text-[#34D399]'
+                      ? 'bg-[#18181B] text-[#34D399]'
                       : 'bg-white/[0.06] text-[#8E8E93]',
                   )}
                 >
@@ -853,7 +853,7 @@ export default function Settings() {
                     className="w-full p-4 sm:px-5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors group"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="h-9 w-9 rounded-xl bg-[#34D399]/12 text-[#34D399] flex items-center justify-center shrink-0">
+                      <div className="h-9 w-9 rounded-xl bg-[#18181B] text-[#34D399] flex items-center justify-center shrink-0">
                         <PiWrench className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
@@ -889,14 +889,14 @@ export default function Settings() {
                 className={cn(
                   'px-2.5 py-0.5 rounded-full text-[11.5px] font-medium',
                   autoTradeEnabled
-                    ? 'bg-[#34D399]/10 text-[#34D399]'
+                    ? 'bg-[#18181B] text-[#34D399]'
                     : 'bg-[#18181B] text-[#71717A]',
                 )}
               >
                 {autoTradeEnabled ? 'Auto-Trade ON' : 'Auto-Trade OFF'}
               </span>
               {!autoTradeGuardrailsEnabled && (
-                <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-mono font-medium bg-[#FBBF24]/15 text-[#FBBF24]">
+                <span className="px-2.5 py-0.5 rounded-full text-[11.5px] font-mono font-medium bg-[#18181B] text-[#FBBF24]">
                   RAW SIGNAL MODE
                 </span>
               )}
@@ -941,7 +941,7 @@ export default function Settings() {
               </div>
 
               {!autoTradeGuardrailsEnabled && (
-                <div className="rounded-xl bg-[#0D0D10] border border-[#FBBF24]/30 px-3.5 py-2.5 text-[12.5px] text-[#FBBF24]">
+                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.10] px-3.5 py-2.5 text-[12.5px] text-[#FBBF24]">
                   RAW SIGNAL MODE ACTIVE — Trading every incoming signal with ${fixedRiskAmount || 50} risk
                 </div>
               )}
@@ -1022,7 +1022,7 @@ export default function Settings() {
                     className={cn(
                       'px-2.5 py-0.5 rounded-full text-[12px] font-medium',
                       paperAccount?.connected
-                        ? 'bg-[#34D399]/10 text-[#34D399]'
+                        ? 'bg-[#18181B] text-[#34D399]'
                         : 'bg-[#18181B] text-[#A1A1AA]',
                     )}
                   >
@@ -1081,8 +1081,8 @@ export default function Settings() {
                   className={cn(
                     'min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50',
                     autoTradeEnabled
-                      ? 'bg-[#34D399]/15 text-[#34D399] hover:bg-[#34D399]/20'
-                      : 'bg-[#F87171]/15 text-[#F87171] hover:bg-[#F87171]/20',
+                      ? 'bg-[#18181B] text-[#34D399] hover:bg-white/[0.08]'
+                      : 'bg-[#18181B] text-[#F87171] hover:bg-white/[0.08]',
                   )}
                 >
                   <PiPower className="h-4 w-4 shrink-0" />
@@ -1192,7 +1192,7 @@ export default function Settings() {
               className={cn(
                 'min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-xl text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors shrink-0 disabled:opacity-60',
                 settingsSavedState === 'saved'
-                  ? 'bg-[#34D399]/15 border border-[#34D399]/35 text-[#34D399]'
+                  ? 'bg-[#18181B] border border-white/[0.10] text-[#34D399]'
                   : 'bg-[#18181B] hover:bg-[#222227] border border-white/[0.1] text-[#FAFAFA]'
               )}
             >
@@ -1224,8 +1224,8 @@ export default function Settings() {
                       className={cn(
                         'px-2 py-0.5 rounded-full text-[11px] font-mono font-medium',
                         autoTradeGuardrailsEnabled
-                          ? 'bg-[#34D399]/10 text-[#34D399]'
-                          : 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                          ? 'bg-[#18181B] text-[#34D399]'
+                          : 'bg-[#18181B] text-[#FBBF24]'
                       )}
                     >
                       {autoTradeGuardrailsEnabled ? 'GUARDED' : 'RAW SIGNAL MODE'}
@@ -1243,7 +1243,7 @@ export default function Settings() {
               </div>
 
               {!autoTradeGuardrailsEnabled && (
-                <div className="rounded-xl bg-[#0D0D10] border border-[#FBBF24]/30 px-3.5 py-2.5 text-[12.5px] text-[#FBBF24]">
+                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.10] px-3.5 py-2.5 text-[12.5px] text-[#FBBF24]">
                   All execution filters (Min Confidence, Min R:R, Max Positions, Spread Cap, Session, News Freeze, Correlation Shield, Daily Loss &amp; Loss Cooldown) are currently bypassed. Every incoming signal will be auto-traded and recorded in your Trading Journal.
                 </div>
               )}
@@ -1381,7 +1381,7 @@ export default function Settings() {
                 <span className="text-[12px] text-[#71717A]">
                   Individual rule thresholds &amp; filters below
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#FBBF24]/15 text-[#FBBF24] text-[11px] font-mono font-medium">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[#FBBF24] text-[11px] font-mono font-medium">
                   Bypassed in Raw Signal Mode
                 </span>
               </div>
@@ -1395,7 +1395,7 @@ export default function Settings() {
                   <span className="text-[14px] font-medium text-[#FAFAFA]">
                     Account Tier Profile
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#34D399]/10 text-[#34D399]">
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-medium bg-[#18181B] text-[#34D399]">
                     {autoTradeAccountTier === 'auto'
                       ? `Auto → ${resolveClientAccountTier('auto', accountBalance).label}`
                       : resolveClientAccountTier(autoTradeAccountTier, accountBalance).label}
@@ -1783,7 +1783,7 @@ export default function Settings() {
                     <span className="text-[14px] font-medium text-[#FAFAFA]">
                       Allowed Auto-Trade Symbols
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#34D399]/12 text-[11px] font-medium text-[#34D399]">
+                    <span className="px-2 py-0.5 rounded-full bg-[#18181B] text-[11px] font-medium text-[#34D399]">
                       Active even in RAW Mode
                     </span>
                   </div>
@@ -1807,7 +1807,7 @@ export default function Settings() {
                   className={cn(
                     'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
                     (autoTradeAllowedSymbols || []).length === 1 && (autoTradeAllowedSymbols || [])[0] === 'XAUUSD'
-                      ? 'bg-[#FBBF24]/20 text-[#FBBF24] border-[#FBBF24]/40'
+                      ? 'bg-[#18181B] text-[#FBBF24] border-white/[0.10]'
                       : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
                   )}
                 >
@@ -1826,7 +1826,7 @@ export default function Settings() {
                     'min-h-[36px] sm:min-h-0 px-3 py-1.5 rounded-xl text-[12px] font-medium transition-colors border',
                     (autoTradeAllowedSymbols || []).length === 3 &&
                       ['USDJPY', 'GBPUSD', 'AUDUSD'].every((s) => (autoTradeAllowedSymbols || []).includes(s))
-                      ? 'bg-[#34D399]/20 text-[#34D399] border-[#34D399]/40'
+                      ? 'bg-[#18181B] text-[#34D399] border-white/[0.10]'
                       : 'bg-[#18181B] text-[#E4E4E7] border-white/[0.08] hover:border-white/[0.18]',
                   )}
                 >
@@ -1885,7 +1885,7 @@ export default function Settings() {
                     <span className="text-[14px] font-medium text-[#FAFAFA]">
                       Auto-Trade Strategy Filter
                     </span>
-                    <span className="px-2 py-0.5 rounded-full bg-[#34D399]/12 text-[11px] font-medium text-[#34D399]">
+                    <span className="px-2 py-0.5 rounded-full bg-[#18181B] text-[11px] font-medium text-[#34D399]">
                       Active even in RAW Mode
                     </span>
                   </div>
@@ -1937,7 +1937,7 @@ export default function Settings() {
                       'success'
                     )
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 text-[12px] font-semibold text-[#34D399] hover:bg-[#34D399]/25 transition-colors"
+                  className="px-3.5 py-2 rounded-xl bg-[#18181B] border border-white/[0.10] text-[12px] font-semibold text-[#34D399] hover:bg-white/[0.08] transition-colors"
                 >
                   $100 Live Safe Preset
                 </button>

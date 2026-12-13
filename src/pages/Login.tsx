@@ -119,14 +119,14 @@ export default function Login() {
 
           {/* Session timeout notice */}
           {timedOutNotice && !error && (
-            <div className="px-3.5 py-2.5 rounded-lg bg-[#FBBF24]/10 border border-[#FBBF24]/25 text-[12px] text-[#FBBF24] text-center">
+            <div className="px-3.5 py-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[12px] text-[#FBBF24] text-center">
               {timedOutNotice}
             </div>
           )}
 
           {/* Error notice */}
           {error && (
-            <div className="px-3.5 py-2.5 rounded-lg bg-[#F87171]/10 border border-[#F87171]/20 text-[12px] text-[#F87171] text-center">
+            <div className="px-3.5 py-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[12px] text-[#F87171] text-center">
               {error}
             </div>
           )}
@@ -149,7 +149,7 @@ export default function Login() {
                   placeholder="operator@hedgefund.com"
                   required
                   autoComplete="email"
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
                 />
               </div>
             </div>
@@ -177,7 +177,7 @@ export default function Login() {
                   placeholder="••••••••••••"
                   required
                   autoComplete="current-password"
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
+                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all font-sans"
                 />
                 <button
                   type="button"
@@ -221,7 +221,7 @@ export default function Login() {
                     placeholder="Enter 5-digit code (e.g. 48291)"
                     required
                     autoComplete="one-time-code"
-                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#34D399]/60 focus:bg-white/[0.05] text-[14px] font-mono tracking-[0.22em] text-[#FAFAFA] placeholder:text-[#52525B] placeholder:tracking-normal placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] focus:bg-white/[0.05] text-[14px] font-mono tracking-[0.22em] text-[#FAFAFA] placeholder:text-[#52525B] placeholder:tracking-normal placeholder:font-sans focus:outline-none focus:ring-1 focus:ring-[#34D399]/20 transition-all"
                   />
                 </div>
                 {requestNotice && (

@@ -66,8 +66,8 @@ export function SignalToast({ toast }: { toast: SignalToastItem }) {
             className={cn(
               'h-5 px-2 rounded-md text-[11px] font-medium flex items-center gap-1 shrink-0',
               isBuy
-                ? 'bg-[#34D399]/12 text-[#34D399]'
-                : 'bg-[#F87171]/12 text-[#F87171]',
+                ? 'bg-[#18181B] text-[#34D399]'
+                : 'bg-[#18181B] text-[#F87171]',
             )}
           >
             {isBuy ? <PiArrowUpRight size={13} /> : <PiArrowDownRight size={13} />}

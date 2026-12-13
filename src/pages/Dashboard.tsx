@@ -2266,9 +2266,9 @@ export default function Dashboard() {
                             'h-7 rounded-lg text-[12px] font-medium transition-colors',
                             lockedJournal.outcome === outcome
                               ? outcome === 'win'
-                                ? 'bg-[#34D399]/15 text-[#34D399]'
+                                ? 'bg-[#18181B] text-[#34D399]'
                                 : outcome === 'loss'
-                                ? 'bg-[#F87171]/15 text-[#F87171]'
+                                ? 'bg-[#18181B] text-[#F87171]'
                                 : 'bg-white/[0.1] text-[#FAFAFA]'
                               : 'bg-[#111113] text-[#71717A] hover:text-[#FAFAFA]'
                           )}
@@ -2361,8 +2361,8 @@ export default function Dashboard() {
                           'h-11 lg:h-9 rounded-xl border text-[13px] font-semibold transition-colors',
                           active
                             ? side === 'BUY'
-                              ? 'bg-[#34D399]/15 border-[#34D399]/40 text-[#34D399]'
-                              : 'bg-[#F87171]/15 border-[#F87171]/40 text-[#F87171]'
+                              ? 'bg-[#18181B] border-white/[0.10] text-[#34D399]'
+                              : 'bg-[#18181B] border-white/[0.10] text-[#F87171]'
                             : 'bg-[#161619] border-white/[0.06] text-[#71717A] hover:text-[#FAFAFA]'
                         )}
                       >
@@ -2521,7 +2521,7 @@ export default function Dashboard() {
                         step="any"
                         value={manualPlanner.sl}
                         onChange={(e) => handlePlannerFieldChange('sl', e.target.value)}
-                        className="h-9 flex-1 px-3 rounded-xl bg-[#161619] border border-[#F87171]/25 focus:border-[#F87171]/60 text-[13px] font-mono tabular-nums text-[#F87171] focus:outline-none"
+                        className="h-9 flex-1 px-3 rounded-xl bg-[#161619] border border-white/[0.10] focus:border-white/[0.25] text-[13px] font-mono tabular-nums text-[#F87171] focus:outline-none"
                       />
                     </div>
                     <div className="flex items-center gap-3">
@@ -2531,7 +2531,7 @@ export default function Dashboard() {
                         step="any"
                         value={manualPlanner.tp}
                         onChange={(e) => handlePlannerFieldChange('tp', e.target.value)}
-                        className="h-9 flex-1 px-3 rounded-xl bg-[#161619] border border-[#34D399]/25 focus:border-[#34D399]/60 text-[13px] font-mono tabular-nums text-[#34D399] focus:outline-none"
+                        className="h-9 flex-1 px-3 rounded-xl bg-[#161619] border border-white/[0.10] focus:border-white/[0.25] text-[13px] font-mono tabular-nums text-[#34D399] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -2582,10 +2582,10 @@ export default function Dashboard() {
                     className={cn(
                       'w-full h-11 lg:h-10 rounded-xl border text-[13px] font-semibold flex items-center justify-center gap-2 transition-colors disabled:opacity-70',
                       isPlannerJustPlaced
-                        ? 'bg-[#34D399]/15 border-[#34D399]/35 text-[#34D399] cursor-default'
+                        ? 'bg-[#18181B] border-white/[0.10] text-[#34D399] cursor-default'
                         : manualPlanner.action === 'BUY'
-                        ? 'bg-[#34D399]/15 border-[#34D399]/30 text-[#34D399] hover:bg-[#34D399]/25 disabled:opacity-50'
-                        : 'bg-[#F87171]/15 border-[#F87171]/30 text-[#F87171] hover:bg-[#F87171]/25 disabled:opacity-50'
+                        ? 'bg-[#18181B] border-white/[0.10] text-[#34D399] hover:bg-white/[0.08] disabled:opacity-50'
+                        : 'bg-[#18181B] border-white/[0.10] text-[#F87171] hover:bg-white/[0.08] disabled:opacity-50'
                     )}
                   >
                     {isPlannerJustPlaced ? (
@@ -2705,7 +2705,7 @@ export default function Dashboard() {
                         key={notice.id}
                         className={cn(
                           'p-3.5 rounded-xl border bg-[#161619] flex items-start justify-between gap-2.5',
-                          notice.critical ? 'border-[#F87171]/30' : 'border-white/[0.06]'
+                          notice.critical ? 'border-white/[0.10]' : 'border-white/[0.06]'
                         )}
                       >
                         <div className="min-w-0">
@@ -2922,7 +2922,7 @@ export default function Dashboard() {
                                   e.stopPropagation()
                                   void handleClosePosition(pos.id, pos.symbol)
                                 }}
-                                className="h-7 px-2.5 rounded-lg bg-[#161619] hover:bg-[#F87171]/15 border border-white/[0.08] hover:border-[#F87171]/40 text-[12px] font-medium text-[#F87171] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                                className="h-7 px-2.5 rounded-lg bg-[#161619] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.20] text-[12px] font-medium text-[#F87171] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
                               >
                                 {closingPosId === pos.id ? (
                                   <PiSpinnerGap size={15} className="animate-spin" />
@@ -2969,8 +2969,8 @@ export default function Dashboard() {
                                 className={cn(
                                   'px-2 py-0.5 rounded-md text-[11px] font-semibold',
                                   isBuy
-                                    ? 'bg-[#34D399]/10 text-[#34D399]'
-                                    : 'bg-[#F87171]/10 text-[#F87171]'
+                                    ? 'bg-[#18181B] text-[#34D399]'
+                                    : 'bg-[#18181B] text-[#F87171]'
                                 )}
                               >
                                 {order.type.replace('ORDER_TYPE_', '').replace(/_/g, ' ')}
@@ -3012,7 +3012,7 @@ export default function Dashboard() {
                               e.stopPropagation()
                               void handleCancelPendingOrder(order.id)
                             }}
-                            className="w-full h-10 rounded-xl bg-[#111113] hover:bg-[#F87171]/15 border border-white/[0.08] hover:border-[#F87171]/40 text-[13px] font-medium text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                            className="w-full h-10 rounded-xl bg-[#111113] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.20] text-[13px] font-medium text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                           >
                             {cancelingOrderId === order.id ? (
                               <PiSpinnerGap size={15} className="animate-spin" />
@@ -3096,7 +3096,7 @@ export default function Dashboard() {
                                 e.stopPropagation()
                                 void handleCancelPendingOrder(order.id)
                               }}
-                              className="h-7 px-2.5 rounded-lg bg-[#161619] hover:bg-[#F87171]/15 border border-white/[0.08] hover:border-[#F87171]/40 text-[12px] font-medium text-[#F87171] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                              className="h-7 px-2.5 rounded-lg bg-[#161619] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.20] text-[12px] font-medium text-[#F87171] inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
                             >
                               {cancelingOrderId === order.id ? (
                                 <PiSpinnerGap size={15} className="animate-spin" />

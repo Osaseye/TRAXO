@@ -98,7 +98,7 @@ export default function AdminLogin() {
             <motion.div
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
-              className="px-3.5 py-2.5 rounded-lg bg-[#F87171]/15 border border-[#F87171]/30 text-[12px] text-[#F87171] text-center flex items-center justify-center gap-2"
+              className="px-3.5 py-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[12px] text-[#F87171] text-center flex items-center justify-center gap-2"
             >
               <PiWarning size={15} className="shrink-0" />
               <span>{error}</span>
@@ -122,7 +122,7 @@ export default function AdminLogin() {
                   placeholder="admin@traxo.io"
                   required
                   autoComplete="email"
-                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#F87171]/60 focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#F87171]/20 transition-all font-sans"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#F87171]/20 transition-all font-sans"
                 />
               </div>
             </div>
@@ -141,7 +141,7 @@ export default function AdminLogin() {
                   placeholder="••••••••••••"
                   required
                   autoComplete="current-password"
-                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-[#F87171]/60 focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#F87171]/20 transition-all font-sans"
+                  className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/[0.03] border border-white/[0.08] hover:border-white/[0.14] focus:border-white/[0.25] focus:bg-white/[0.05] text-[13px] text-[#FAFAFA] placeholder:text-[#52525B] focus:outline-none focus:ring-1 focus:ring-[#F87171]/20 transition-all font-sans"
                 />
                 <button
                   type="button"

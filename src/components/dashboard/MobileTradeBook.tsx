@@ -155,8 +155,8 @@ export function MobileTradeBook({
             className={cn(
               'h-7 px-2.5 rounded-full border text-[11.5px] font-semibold inline-flex items-center gap-1.5 transition-colors',
               autoTradeEnabled
-                ? 'bg-[#34D399]/12 border-[#34D399]/30 text-[#34D399]'
-                : 'bg-[#F87171]/12 border-[#F87171]/30 text-[#F87171]'
+                ? 'bg-[#18181B] border-white/[0.10] text-[#34D399]'
+                : 'bg-[#18181B] border-white/[0.10] text-[#F87171]'
             )}
           >
             <PiPower size={13} />
@@ -170,7 +170,7 @@ export function MobileTradeBook({
             className={cn(
               'h-7 px-2.5 rounded-full border text-[11.5px] font-medium inline-flex items-center gap-1 transition-colors disabled:cursor-default',
               isRawMode
-                ? 'bg-[#FBBF24]/12 border-[#FBBF24]/30 text-[#FBBF24]'
+                ? 'bg-[#18181B] border-white/[0.10] text-[#FBBF24]'
                 : 'bg-[#111113] border-white/[0.08] text-[#A1A1AA]'
             )}
           >
@@ -230,7 +230,7 @@ export function MobileTradeBook({
               className={cn(
                 'text-[10.5px] font-sans font-medium px-1.5 py-0.5 rounded',
                 isRawMode
-                  ? 'bg-[#FBBF24]/12 text-[#FBBF24]'
+                  ? 'bg-[#18181B] text-[#FBBF24]'
                   : 'bg-white/[0.06] text-[#A1A1AA]'
               )}
             >
@@ -405,7 +405,7 @@ export function MobileTradeBook({
                             type="button"
                             disabled={isClosing}
                             onClick={() => void onClosePosition(pos.id, pos.symbol)}
-                            className="h-9 px-2 rounded-lg bg-[#F87171]/12 active:bg-[#F87171]/25 border border-[#F87171]/35 text-[12px] font-semibold text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                            className="h-9 px-2 rounded-lg bg-[#18181B] active:bg-white/[0.10] border border-white/[0.10] text-[12px] font-semibold text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                           >
                             {isClosing ? (
                               <PiSpinnerGap size={14} className="animate-spin" />
@@ -528,7 +528,7 @@ export function MobileTradeBook({
                               type="button"
                               disabled={isCanceling}
                               onClick={() => void onCancelOrder(order.id)}
-                              className="h-9 px-2 rounded-lg bg-[#F87171]/12 active:bg-[#F87171]/25 border border-[#F87171]/35 text-[12px] font-semibold text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                              className="h-9 px-2 rounded-lg bg-[#18181B] active:bg-white/[0.10] border border-white/[0.10] text-[12px] font-semibold text-[#F87171] inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
                             >
                               {isCanceling ? (
                                 <PiSpinnerGap size={14} className="animate-spin" />

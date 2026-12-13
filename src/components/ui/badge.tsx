@@ -7,13 +7,13 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default:  'bg-primary/15 text-primary',
-        buy:      'bg-success/15 text-success',
-        sell:     'bg-danger/15 text-danger',
-        warning:  'bg-warning/15 text-warning',
-        muted:    'bg-border text-text-muted',
-        success:  'bg-success/15 text-success',
-        danger:   'bg-danger/15 text-danger',
+        default:  'bg-[#18181B] border border-white/[0.09] text-[#E4E4E7]',
+        buy:      'bg-[#18181B] border border-white/[0.09] text-[#34D399]',
+        sell:     'bg-[#18181B] border border-white/[0.09] text-[#F87171]',
+        warning:  'bg-[#18181B] border border-white/[0.09] text-[#D4D4D8]',
+        muted:    'bg-[#141417] border border-white/[0.07] text-[#A1A1AA]',
+        success:  'bg-[#18181B] border border-white/[0.09] text-[#E4E4E7]',
+        danger:   'bg-[#18181B] border border-white/[0.09] text-[#F87171]',
       },
     },
     defaultVariants: {

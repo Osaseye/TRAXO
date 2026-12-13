@@ -90,8 +90,8 @@ export function RiskPanel({
               className={cn(
                 'h-7 px-2.5 rounded-lg text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60',
                 autoTradeEnabled
-                  ? 'bg-[#34D399]/15 text-[#34D399] hover:bg-[#34D399]/20'
-                  : 'bg-[#F87171]/15 text-[#F87171] hover:bg-[#F87171]/20'
+                  ? 'bg-[#18181B] text-[#34D399] hover:bg-white/[0.08]'
+                  : 'bg-[#18181B] text-[#F87171] hover:bg-white/[0.08]'
               )}
             >
               <PiPower size={13} />
@@ -105,7 +105,7 @@ export function RiskPanel({
               className={cn(
                 'h-7 px-2.5 rounded-lg text-[11.5px] font-mono font-medium transition-colors disabled:opacity-60',
                 isBypassed
-                  ? 'bg-[#FBBF24]/15 text-[#FBBF24] hover:bg-[#FBBF24]/25'
+                  ? 'bg-[#18181B] text-[#FBBF24] hover:bg-white/[0.08]'
                   : 'bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]'
               )}
             >
@@ -153,12 +153,12 @@ export function RiskPanel({
             className={cn(
               'text-[11.5px] font-medium px-2.5 py-0.5 rounded-full',
               isBypassed
-                ? 'bg-[#FBBF24]/15 text-[#FBBF24]'
+                ? 'bg-[#18181B] text-[#FBBF24]'
                 : status === 'danger'
-                  ? 'bg-[#F87171]/15 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#F87171]'
                   : status === 'caution'
                     ? 'bg-white/[0.08] text-[#FAFAFA]'
-                    : 'bg-[#34D399]/15 text-[#34D399]'
+                    : 'bg-[#18181B] text-[#34D399]'
             )}
           >
             {isBypassed
@@ -266,7 +266,7 @@ export function RiskPanel({
       {/* Execution Guardrails List */}
       <div className="py-3 space-y-2 text-[13px]">
         {isBypassed && (
-          <div className="rounded-xl bg-[#FBBF24]/10 border border-[#FBBF24]/25 px-3 py-2 text-[12px] text-[#FBBF24]">
+          <div className="rounded-xl bg-[#18181B] border border-white/[0.10] px-3 py-2 text-[12px] text-[#FBBF24]">
             Raw Signal Mode (Bypassed) — All 9 execution limits are disabled; incoming signals route directly.
           </div>
         )}
@@ -324,7 +324,7 @@ export function RiskPanel({
               className={cn(
                 'text-[12px] font-medium px-2 py-0.5 rounded-full',
                 marketRiskLevel === 'High'
-                  ? 'bg-[#F87171]/15 text-[#F87171]'
+                  ? 'bg-[#18181B] text-[#F87171]'
                   : 'bg-white/[0.06] text-[#A1A1AA]'
               )}
             >

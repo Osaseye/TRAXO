@@ -579,8 +579,8 @@ export default function AdminSignals() {
                           <span
                             className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium ${
                               s.direction === 'BUY'
-                                ? 'bg-[#34D399]/10 text-[#34D399]'
-                                : 'bg-[#F87171]/10 text-[#F87171]'
+                                ? 'bg-[#18181B] text-[#34D399]'
+                                : 'bg-[#18181B] text-[#F87171]'
                             }`}
                           >
                             {s.direction}
@@ -589,9 +589,9 @@ export default function AdminSignals() {
                         <span
                           className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0 ${
                             s.status === 'WIN'
-                              ? 'bg-[#34D399]/10 text-[#34D399]'
+                              ? 'bg-[#18181B] text-[#34D399]'
                               : s.status === 'LOSS'
-                                ? 'bg-[#F87171]/10 text-[#F87171]'
+                                ? 'bg-[#18181B] text-[#F87171]'
                                 : s.status === 'LIVE'
                                   ? 'bg-[#18181B] text-[#FAFAFA]'
                                   : 'bg-[#161619] text-[#71717A]'
@@ -740,8 +740,8 @@ export default function AdminSignals() {
                             <span
                               className={`inline-flex px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
                                 s.direction === 'BUY'
-                                  ? 'bg-[#34D399]/10 text-[#34D399]'
-                                  : 'bg-[#F87171]/10 text-[#F87171]'
+                                  ? 'bg-[#18181B] text-[#34D399]'
+                                  : 'bg-[#18181B] text-[#F87171]'
                               }`}
                             >
                               {s.direction}
@@ -766,9 +766,9 @@ export default function AdminSignals() {
                             <span
                               className={`inline-flex px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
                                 s.status === 'WIN'
-                                  ? 'bg-[#34D399]/10 text-[#34D399]'
+                                  ? 'bg-[#18181B] text-[#34D399]'
                                   : s.status === 'LOSS'
-                                    ? 'bg-[#F87171]/10 text-[#F87171]'
+                                    ? 'bg-[#18181B] text-[#F87171]'
                                     : s.status === 'LIVE'
                                       ? 'bg-[#18181B] text-[#FAFAFA]'
                                       : 'bg-[#161619] text-[#71717A]'

@@ -119,7 +119,7 @@ export function AutoTraderWidget() {
             disabled={loading}
             className={`h-9 px-3.5 rounded-xl text-[13px] font-medium inline-flex items-center gap-1.5 border transition-colors disabled:opacity-50 ${
               autoTradeEnabled
-                ? 'bg-[#34D399]/10 text-[#34D399] border-[#34D399]/25 hover:bg-[#34D399]/15'
+                ? 'bg-[#F4F4F5] text-[#09090B] border-white/20 hover:bg-white'
                 : 'bg-[#18181B] text-[#A1A1AA] border-white/[0.08] hover:text-[#FAFAFA] hover:border-white/[0.16]'
             }`}
           >
@@ -262,7 +262,7 @@ export function AutoTraderWidget() {
                 <button
                   type="button"
                   onClick={() => void pauseOfflineReplay()}
-                  className="h-8 px-2.5 rounded-lg bg-[#FBBF24]/10 border border-[#FBBF24]/25 text-[#FBBF24] text-[12px] inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[#FBBF24] text-[12px] inline-flex items-center gap-1"
                 >
                   <PiPause size={13} />
                   Pause
@@ -271,7 +271,7 @@ export function AutoTraderWidget() {
                 <button
                   type="button"
                   onClick={() => void resumeOfflineReplay()}
-                  className="h-8 px-2.5 rounded-lg bg-[#34D399]/10 border border-[#34D399]/25 text-[#34D399] text-[12px] inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[#34D399] text-[12px] inline-flex items-center gap-1"
                 >
                   <PiPlay size={13} />
                   Resume
@@ -281,7 +281,7 @@ export function AutoTraderWidget() {
                   type="button"
                   onClick={() => void startOfflineReplay({ speedMs: 650 })}
                   disabled={loading}
-                  className="h-8 px-2.5 rounded-lg bg-[#34D399]/10 border border-[#34D399]/25 text-[#34D399] text-[12px] inline-flex items-center gap-1"
+                  className="h-8 px-2.5 rounded-lg bg-[#18181B] border border-white/[0.10] text-[#34D399] text-[12px] inline-flex items-center gap-1"
                 >
                   <PiPlay size={13} />
                   Run Replay
@@ -332,8 +332,8 @@ export function AutoTraderWidget() {
                         <span
                           className={`px-2 py-0.5 rounded-md text-[11px] font-medium ${
                             isBuy
-                              ? 'bg-[#34D399]/10 text-[#34D399]'
-                              : 'bg-[#F87171]/10 text-[#F87171]'
+                              ? 'bg-[#18181B] text-[#34D399]'
+                              : 'bg-[#18181B] text-[#F87171]'
                           }`}
                         >
                           {isBuy ? 'Buy' : 'Sell'}
@@ -350,7 +350,7 @@ export function AutoTraderWidget() {
                               </span>
                             )}
                             {pos.status === 'PARTIAL_TP1' && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#34D399]/15 text-[10px] font-mono text-[#34D399]">
+                              <span className="px-1.5 py-0.5 rounded bg-[#18181B] text-[10px] font-mono text-[#34D399]">
                                 TP1 HIT · SL @ BE
                               </span>
                             )}
@@ -374,7 +374,7 @@ export function AutoTraderWidget() {
                           onClick={() => void closeOpenPosition(pos.id)}
                           disabled={loading}
                           title="Close position at market"
-                          className="h-7 px-2.5 rounded-lg bg-[#111113] border border-white/[0.08] hover:border-[#F87171]/40 hover:text-[#F87171] text-[#A1A1AA] text-[12px] font-medium inline-flex items-center gap-1 transition-colors disabled:opacity-50"
+                          className="h-7 px-2.5 rounded-lg bg-[#111113] border border-white/[0.08] hover:border-white/[0.20] hover:text-[#F87171] text-[#A1A1AA] text-[12px] font-medium inline-flex items-center gap-1 transition-colors disabled:opacity-50"
                         >
                           <PiX size={13} />
                           Close
