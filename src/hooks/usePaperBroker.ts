@@ -615,9 +615,17 @@ export function usePaperBroker() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ positionId, uid }),
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({
+          success: false,
+          error: `Close failed (HTTP ${res.status})`,
+        }));
+        if (data?.success) {
+          setPositions((prev) => prev.filter((p) => p.id !== positionId));
+        }
         await Promise.all([fetchPositions(), fetchOrders(), fetchAccount(), fetchPaperTrades()]);
         return data;
+      } catch (err: any) {
+        return { success: false, error: err?.message || 'Network error closing position' };
       } finally {
         setLoading(false);
       }

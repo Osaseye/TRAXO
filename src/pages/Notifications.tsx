@@ -489,8 +489,11 @@ export default function Notifications() {
     try {
       const [liveRes, histRes] = await Promise.allSettled([
         getLiveSignals(),
-        getHistoricalSignals(),
+        getHistoricalSignals(null, 5000),
       ])
+      if (histRes.status === 'fulfilled' && typeof histRes.value?.totalCount === 'number') {
+        useAnalysisSignalStore.getState().setTotalServerCount(histRes.value.totalCount)
+      }
       const liveArr =
         liveRes.status === 'fulfilled' && Array.isArray(liveRes.value)
           ? (liveRes.value as Record<string, unknown>[])
@@ -691,6 +694,7 @@ export default function Notifications() {
   }, [fetchLedgerSignals, fetchRejections, fetchTelemetry])
 
   // Build ledgerSignals directly from storeSignals and annotate with notification read status (no phantom rows)
+  const totalServerSignalCount = useAnalysisSignalStore((s) => s.totalServerCount)
   const ledgerSignals = useMemo<LedgerSignal[]>(() => {
     const notifByKey = new Map<string, { id: string; read: boolean }>()
     for (const n of notifications) {
@@ -801,8 +805,9 @@ export default function Notifications() {
     }
     const decided = win + loss
     const winRate = decided > 0 ? Math.round((win / decided) * 100) : 0
-    return { total: ledgerSignals.length, live, win, loss, expired, winRate }
-  }, [ledgerSignals])
+    const displayTotal = Math.max(ledgerSignals.length, totalServerSignalCount ?? 0)
+    return { total: displayTotal, live, win, loss, expired, winRate }
+  }, [ledgerSignals, totalServerSignalCount])
 
   const availableSymbols = useMemo(() => {
     const set = new Set<string>()
@@ -1236,7 +1241,7 @@ export default function Notifications() {
                   activeTab === 'ledger' ? 'text-[#52525B]' : 'text-[#71717A]'
                 }`}
               >
-                {ledgerSignals.length}
+                {Math.max(ledgerSignals.length, totalServerSignalCount ?? 0).toLocaleString()}
               </span>
             </button>
 

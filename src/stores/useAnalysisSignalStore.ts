@@ -89,8 +89,10 @@ export interface StoredSignal extends AnalysisSignal {
 
 export interface AnalysisSignalState {
   signals: StoredSignal[]
+  totalServerCount: number | null
   _uid: string | null
   addSignals: (signals: StoredSignal[]) => void
+  setTotalServerCount: (count: number | null) => void
   clearSignals: () => void
   updateSignalStatus: (signalId: string, status: string) => void
   setUid: (uid: string | null) => void
@@ -197,13 +199,15 @@ export const selectLiveSignalCount = (state: AnalysisSignalState): number =>
 
 export const useAnalysisSignalStore = create<AnalysisSignalState>()((set) => ({
   signals: [],
+  totalServerCount: null,
   _uid: null,
 
   setUid: (uid) => set({ _uid: uid }),
+  setTotalServerCount: (count) => set({ totalServerCount: count }),
 
   addSignals: (newSignals) =>
     set((state) => {
-      const next = dedupeSignals([...newSignals, ...state.signals]).slice(0, 1000)
+      const next = dedupeSignals([...newSignals, ...state.signals]).slice(0, 5000)
       if (
         next.length === state.signals.length &&
         next.every(
@@ -252,7 +256,7 @@ export const useAnalysisSignalStore = create<AnalysisSignalState>()((set) => ({
       const { collection, getDocs, query, orderBy, limit } = await import('firebase/firestore')
       const { db } = await import('@/lib/firebase')
       const colRef = uid ? collection(db, 'users', uid, 'signals') : collection(db, 'signals')
-      const q = query(colRef, orderBy('time', 'desc'), limit(1000))
+      const q = query(colRef, orderBy('time', 'desc'), limit(5000))
       const snap = await getDocs(q)
       if (!snap.empty) {
         const signals: StoredSignal[] = snap.docs
