@@ -20,54 +20,45 @@ import {
 function MarketBadgeIcon({ symbol }: { symbol: string }) {
   if (symbol === 'XAUUSD') {
     return (
-      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label="Gold">
-        <circle cx="14" cy="14" r="13" fill="#18181B" stroke="#D4AF37" strokeWidth="1.2" />
-        <path d="M8.5 18.5L10.3 12h7.4l1.8 6.5H8.5z" fill="#F5C451" />
-        <path d="M10.8 10.8L12 7.8h4l1.2 3h-6.4z" fill="#FDE68A" />
-      </svg>
+      <img
+        src="/markets/gold.svg"
+        alt="Gold XAUUSD"
+        className="w-6 h-6 rounded-full object-cover shrink-0"
+      />
     )
   }
   if (symbol === 'MNQ') {
     return (
-      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label="Nasdaq MNQ">
-        <circle cx="14" cy="14" r="13" fill="#0B192C" stroke="#38BDF8" strokeWidth="1.2" />
-        <path d="M7.5 18.5L11.5 9.5h2.6l-4 9H7.5zm6.4 0l4-9h2.6l-4 9h-2.6z" fill="#38BDF8" />
-      </svg>
+      <img
+        src="/markets/nasdaq.svg"
+        alt="Nasdaq-100 MNQ"
+        className="w-6 h-6 rounded-full object-cover shrink-0"
+      />
     )
   }
 
-  // Crisp dual-flag circular currency pair icons (EU/US, UK/US, US/JP, AU/US, US/CA)
-  const pairColors: Record<string, [string, string, string]> = {
-    EURUSD: ['#1D4ED8', '#DC2626', '€$'],
-    GBPUSD: ['#1E3A8A', '#DC2626', '£$'],
-    USDJPY: ['#1E40AF', '#EF4444', '$¥'],
-    AUDUSD: ['#0369A1', '#DC2626', 'A$'],
-    USDCAD: ['#1E40AF', '#E11D48', '$C'],
+  const pairFlags: Record<string, [string, string]> = {
+    EURUSD: ['/markets/eu.svg', '/markets/us.svg'],
+    GBPUSD: ['/markets/gb.svg', '/markets/us.svg'],
+    USDJPY: ['/markets/us.svg', '/markets/jp.svg'],
+    AUDUSD: ['/markets/au.svg', '/markets/us.svg'],
+    USDCAD: ['/markets/us.svg', '/markets/ca.svg'],
   }
-  const [c1, c2, txt] = pairColors[symbol] || ['#3F3F46', '#71717A', 'FX']
+  const [baseFlag, quoteFlag] = pairFlags[symbol] || ['/markets/eu.svg', '/markets/us.svg']
 
   return (
-    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label={symbol}>
-      <defs>
-        <linearGradient id={`fx-${symbol}`} x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={c1} />
-          <stop offset="100%" stopColor={c2} />
-        </linearGradient>
-      </defs>
-      <circle cx="14" cy="14" r="13" fill={`url(#fx-${symbol})`} fillOpacity="0.88" />
-      <circle cx="14" cy="14" r="12.4" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-      <text
-        x="14"
-        y="17.5"
-        textAnchor="middle"
-        fill="#FFFFFF"
-        fontSize="9.5"
-        fontWeight="700"
-        fontFamily="system-ui, sans-serif"
-      >
-        {txt}
-      </text>
-    </svg>
+    <div className="relative w-8 h-6 shrink-0 flex items-center" aria-label={symbol}>
+      <img
+        src={baseFlag}
+        alt=""
+        className="w-5 h-5 rounded-full object-cover ring-1 ring-[#09090B] z-10"
+      />
+      <img
+        src={quoteFlag}
+        alt=""
+        className="w-5 h-5 rounded-full object-cover ring-1 ring-[#09090B] -ml-2"
+      />
+    </div>
   )
 }
 
@@ -918,44 +909,56 @@ export function TradeReplayDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 7. TRAXO AI ORB SHOWCASE (Minimalist Liquid-Silver Autonomous Guide)       */
+/* 7. TRAXO AI ORB SHOWCASE (Autonomous Gliding Liquid-Silver Orb Experience) */
 /* -------------------------------------------------------------------------- */
 
 const AI_DEMO_STEPS = [
   {
     prompt: '“Where do I connect my live broker?”',
-    reply: 'Navigating to Broker Connections. Are you linking a Live or Demo cTrader account?',
+    reply: 'Taking you straight to Broker Connections. Are you linking a Live or Demo cTrader account?',
+    route: '/settings?section=brokers',
+    choices: ['Live cTrader', 'Demo cTrader'],
+    orbTop: 18,
     targetIdx: 0,
   },
   {
     prompt: '“How do I turn on TRAXO Paper and set my balance?”',
-    reply: 'Highlighting TRAXO Paper & Capital — tap here to activate Paper and set your starting capital.',
+    reply: 'Highlighting TRAXO Paper & Capital — tap here to activate Paper and choose your starting capital.',
+    route: '/settings?section=paper',
+    choices: ['Set $500 Paper', 'Set $10,000 Paper'],
+    orbTop: 84,
     targetIdx: 1,
   },
   {
     prompt: '“Where do I switch between Guarded and RAW mode?”',
-    reply: 'Circling Risk & Execution Mode — choose Guarded protection or full-speed RAW execution.',
+    reply: 'Circling Risk & Execution Mode — choose protected Guarded execution or full-speed RAW.',
+    route: '/settings?section=guardrails',
+    choices: ['Guarded Mode', 'RAW Mode'],
+    orbTop: 150,
     targetIdx: 2,
   },
 ]
 
-const AI_TARGETS = ['Broker Connections (cTrader)', 'TRAXO Paper & Capital', 'Risk & Execution Mode']
+const AI_TARGETS = [
+  { title: 'Broker Connections', sub: 'cTrader Open API — FxPro, Fusion, IC Markets' },
+  { title: 'TRAXO Paper & Capital', sub: 'Turn Paper ON, set starting balance & risk' },
+  { title: 'Risk & Execution Mode', sub: 'Switch Guarded protection or full-speed RAW' },
+]
 
 export function TraxoAIOrbDemo() {
   const [idx, setIdx] = useState(0)
 
   useEffect(() => {
-    const t = setInterval(() => setIdx((p) => (p + 1) % AI_DEMO_STEPS.length), 4200)
+    const t = setInterval(() => setIdx((p) => (p + 1) % AI_DEMO_STEPS.length), 4400)
     return () => clearInterval(t)
   }, [])
 
   const cur = AI_DEMO_STEPS[idx]
 
   return (
-    <div className="w-full font-sans select-none space-y-6">
-      {/* Floating Prompt & Reply */}
+    <div className="w-full font-sans select-none space-y-7">
+      {/* Top Living Liquid-Silver Orb Prompt Header */}
       <div className="flex items-start gap-4 pb-5 border-b border-white/[0.08]">
-        {/* Minimalist Liquid-Silver Sphere */}
         <motion.div
           animate={{ y: [0, -4, 0] }}
           transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -964,42 +967,80 @@ export function TraxoAIOrbDemo() {
             background:
               'radial-gradient(circle at 30% 26%, #FFFFFF 0%, #E4E4E7 28%, #A1A1AA 60%, #27272A 100%)',
             boxShadow:
-              '0 8px 24px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.85), 0 0 18px rgba(228,228,231,0.22)',
+              '0 8px 24px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.85), 0 0 22px rgba(228,228,231,0.28)',
           }}
         />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={idx}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.25 }}
-            className="space-y-1.5"
-          >
-            <div className="text-sm font-medium text-[#F4F4F5]">{cur.prompt}</div>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">{cur.reply}</p>
-          </motion.div>
-        </AnimatePresence>
+        <div className="flex-1 min-w-0 space-y-2.5">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={idx}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24 }}
+              className="space-y-1.5"
+            >
+              <div className="flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-base font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent">
+                  {cur.prompt}
+                </span>
+                <span className="text-[11px] font-mono text-[#71717A]">{cur.route}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">{cur.reply}</p>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {cur.choices.map((ch) => (
+                  <span
+                    key={ch}
+                    className="px-3 py-1 rounded-full border border-white/[0.14] text-[11px] text-[#E4E4E7]"
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </div>
+            </motion.div>
+          </AnimatePresence>
+        </div>
       </div>
 
-      {/* Live Simulated Spatial Spotlight Target List */}
-      <div className="space-y-2">
-        {AI_TARGETS.map((label, i) => {
+      {/* Live Spatial Guidance Stage — The Mini Liquid-Silver Orb Glides Directly to Each Target */}
+      <div className="relative pl-12 space-y-3">
+        {/* Vertical faint spatial guide rail */}
+        <div className="absolute left-4 top-3 bottom-3 w-px bg-gradient-to-b from-white/[0.04] via-white/[0.14] to-white/[0.04]" />
+
+        {/* Autonomous Gliding Mini Liquid-Silver Orb */}
+        <motion.div
+          animate={{ y: cur.orbTop }}
+          transition={{ type: 'spring', stiffness: 210, damping: 24 }}
+          className="absolute left-1 top-0 w-6 h-6 rounded-full z-10 pointer-events-none"
+          style={{
+            background:
+              'radial-gradient(circle at 30% 26%, #FFFFFF 0%, #E4E4E7 32%, #A1A1AA 65%, #27272A 100%)',
+            boxShadow:
+              '0 0 18px rgba(244,244,245,0.45), inset 0 1px 1.5px rgba(255,255,255,0.9)',
+          }}
+        />
+
+        {AI_TARGETS.map((item, i) => {
           const isLit = i === cur.targetIdx
           return (
             <button
-              key={label}
+              key={item.title}
               type="button"
               onClick={() => setIdx(i)}
-              className={`w-full py-3 px-4 rounded-xl flex items-center justify-between text-left text-sm transition-all ${
+              className={`w-full py-3.5 px-4 rounded-xl flex items-center justify-between gap-4 text-left transition-all ${
                 isLit
-                  ? 'border border-[#E4E4E7]/85 shadow-[0_0_0_4px_rgba(228,228,231,0.10),0_0_24px_rgba(255,255,255,0.16)] text-white font-medium'
-                  : 'border border-white/[0.06] text-[#71717A] hover:text-[#D4D4D8]'
+                  ? 'border border-[#E4E4E7]/85 shadow-[0_0_0_4px_rgba(228,228,231,0.10),0_0_28px_rgba(255,255,255,0.18)]'
+                  : 'border border-white/[0.06] opacity-55 hover:opacity-90'
               }`}
             >
-              <span>{label}</span>
-              <span className="text-[11px] font-mono">
-                {isLit ? 'Spotlight Active' : 'Tap to preview'}
+              <div className="min-w-0">
+                <div className="text-sm font-medium bg-gradient-to-b from-white via-[#E4E4E7] to-[#A1A1AA] bg-clip-text text-transparent">
+                  {item.title}
+                </div>
+                <div className="text-xs text-[#8E8E93] truncate mt-0.5">{item.sub}</div>
+              </div>
+              <span className="text-[11px] font-mono text-[#D4D4D8] shrink-0">
+                {isLit ? 'Guided' : 'Preview'}
               </span>
             </button>
           )
