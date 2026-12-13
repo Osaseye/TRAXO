@@ -19,12 +19,12 @@ const LEGACY_NAMES: Record<string, string> = {
 }
 
 export default function StrategyDetail() {
-  const { id } = useParams<{ id: string }>()
+  const { strategyId, id } = useParams<{ strategyId?: string; id?: string }>()
   const { selectedStrategyIds, toggleSelectedStrategy } = useOnboardingStore()
   const journal = useTradingContextStore((s) => s.journal)
 
   const resolvedStrategy = useMemo(() => {
-    const raw = String(id || '').trim()
+    const raw = String(strategyId || id || '').trim()
     const normalized = normalizeTraxoStrategyId(raw)
     if (normalized && TRAXO_STRATEGY_MAP[normalized]) {
       return {
@@ -42,7 +42,7 @@ export default function StrategyDetail() {
       return { id: raw as any, name: LEGACY_NAMES[raw] }
     }
     return null
-  }, [id])
+  }, [strategyId, id])
 
   const accountHistory = useMemo(() => {
     if (!resolvedStrategy) return []

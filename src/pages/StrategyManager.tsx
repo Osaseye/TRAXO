@@ -13,9 +13,24 @@ import { useOnboardingStore } from '@/stores/useOnboardingStore'
 
 type StrategyHubView = 'hub' | 'autotrader' | 'feedback'
 
+// Strategies currently excluded / cut from live catalog
+const EXCLUDED_STRATEGY_IDS = new Set<string>([
+  'traxo-barrier-grid',
+  'traxo-london-apex',
+  'traxo-macro-vector',
+  'traxo-aurum-sweep',
+  'wick-rejection',
+  'breakout',
+])
+
 export default function StrategyManager() {
   const { selectedStrategyIds, toggleSelectedStrategy, setSelectedStrategy } = useOnboardingStore()
   const [view, setView] = useState<StrategyHubView>('hub')
+
+  const visibleStrategies = useMemo(
+    () => TRAXO_STRATEGIES.filter((s) => !EXCLUDED_STRATEGY_IDS.has(s.id) && !EXCLUDED_STRATEGY_IDS.has(s.snakeId)),
+    []
+  )
 
   const activeSet = useMemo(() => new Set(selectedStrategyIds), [selectedStrategyIds])
 
@@ -127,19 +142,19 @@ export default function StrategyManager() {
         </div>
       </div>
 
-      {/* Section 2: Clean 1-Line-Per-Row TRAXO Strategies (Names Only — Zero IP Leak, Zero Bulky Cards) */}
+      {/* Section 2: Clean 1-Line-Per-Row Active TRAXO Strategies (Names Only — Zero IP Leak, Zero Bulky Cards) */}
       <div className="space-y-2">
         <div className="flex items-center justify-between px-1">
           <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717A]">
-            TRAXO Strategies ({TRAXO_STRATEGIES.length})
+            TRAXO Strategies ({visibleStrategies.length})
           </span>
           <span className="text-[11px] text-[#71717A]">
-            {activeSet.size} active
+            {visibleStrategies.filter((s) => activeSet.has(s.id)).length} active
           </span>
         </div>
 
         <div className="divide-y divide-white/[0.06] border-y border-white/[0.07]">
-          {TRAXO_STRATEGIES.map((strategy) => {
+          {visibleStrategies.map((strategy) => {
             const isActive = activeSet.has(strategy.id)
             return (
               <div
