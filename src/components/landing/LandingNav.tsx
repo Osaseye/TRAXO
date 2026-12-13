@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { label: 'Modes', href: '#modes' },
   { label: 'Journal', href: '#journal' },
   { label: 'Replay', href: '#replay' },
+  { label: 'TRAXO AI', href: '#traxo-ai' },
 ]
 
 export function LandingNav() {

@@ -4,30 +4,81 @@ import {
   PiPlayFill,
   PiPauseFill,
   PiSkipForwardFill,
-  PiCheck,
-  PiSlidersHorizontal,
   PiCalendarBlank,
+  PiCheckCircle,
+  PiProhibit,
 } from 'react-icons/pi'
 import {
   CTraderLogo,
   CTRADER_SUPPORTED_BROKERS,
-  SilverGoldIcon,
-  SilverForexIcon,
-  SilverFuturesIcon,
 } from '@/components/brand/BrokerAndMarketIcons'
 
 /* -------------------------------------------------------------------------- */
-/* 0. INFINITE TRACKED MARKETS MARQUEE (Hero Bottom Strip)                    */
+/* 0. MARKET LOGOS & INFINITE MARQUEE (Real Emblem Badges, Clean Sans Font)   */
 /* -------------------------------------------------------------------------- */
 
+function MarketBadgeIcon({ symbol }: { symbol: string }) {
+  if (symbol === 'XAUUSD') {
+    return (
+      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label="Gold">
+        <circle cx="14" cy="14" r="13" fill="#18181B" stroke="#D4AF37" strokeWidth="1.2" />
+        <path d="M8.5 18.5L10.3 12h7.4l1.8 6.5H8.5z" fill="#F5C451" />
+        <path d="M10.8 10.8L12 7.8h4l1.2 3h-6.4z" fill="#FDE68A" />
+      </svg>
+    )
+  }
+  if (symbol === 'MNQ') {
+    return (
+      <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label="Nasdaq MNQ">
+        <circle cx="14" cy="14" r="13" fill="#0B192C" stroke="#38BDF8" strokeWidth="1.2" />
+        <path d="M7.5 18.5L11.5 9.5h2.6l-4 9H7.5zm6.4 0l4-9h2.6l-4 9h-2.6z" fill="#38BDF8" />
+      </svg>
+    )
+  }
+
+  // Crisp dual-flag circular currency pair icons (EU/US, UK/US, US/JP, AU/US, US/CA)
+  const pairColors: Record<string, [string, string, string]> = {
+    EURUSD: ['#1D4ED8', '#DC2626', '€$'],
+    GBPUSD: ['#1E3A8A', '#DC2626', '£$'],
+    USDJPY: ['#1E40AF', '#EF4444', '$¥'],
+    AUDUSD: ['#0369A1', '#DC2626', 'A$'],
+    USDCAD: ['#1E40AF', '#E11D48', '$C'],
+  }
+  const [c1, c2, txt] = pairColors[symbol] || ['#3F3F46', '#71717A', 'FX']
+
+  return (
+    <svg viewBox="0 0 28 28" className="w-6 h-6 shrink-0" aria-label={symbol}>
+      <defs>
+        <linearGradient id={`fx-${symbol}`} x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={c1} />
+          <stop offset="100%" stopColor={c2} />
+        </linearGradient>
+      </defs>
+      <circle cx="14" cy="14" r="13" fill={`url(#fx-${symbol})`} fillOpacity="0.88" />
+      <circle cx="14" cy="14" r="12.4" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+      <text
+        x="14"
+        y="17.5"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontSize="9.5"
+        fontWeight="700"
+        fontFamily="system-ui, sans-serif"
+      >
+        {txt}
+      </text>
+    </svg>
+  )
+}
+
 const MARKET_ITEMS = [
-  { symbol: 'XAUUSD', name: 'Spot Gold', kind: 'gold' as const },
-  { symbol: 'EURUSD', name: 'Euro / US Dollar', kind: 'fx' as const },
-  { symbol: 'GBPUSD', name: 'British Pound / USD', kind: 'fx' as const },
-  { symbol: 'USDJPY', name: 'US Dollar / Japanese Yen', kind: 'fx' as const },
-  { symbol: 'AUDUSD', name: 'Australian Dollar / USD', kind: 'fx' as const },
-  { symbol: 'USDCAD', name: 'US Dollar / Canadian Dollar', kind: 'fx' as const },
-  { symbol: 'MNQ', name: 'Micro E-mini Nasdaq-100', kind: 'futures' as const },
+  { symbol: 'XAUUSD', name: 'Spot Gold' },
+  { symbol: 'EURUSD', name: 'Euro / US Dollar' },
+  { symbol: 'GBPUSD', name: 'British Pound / USD' },
+  { symbol: 'USDJPY', name: 'US Dollar / Japanese Yen' },
+  { symbol: 'AUDUSD', name: 'Australian Dollar / USD' },
+  { symbol: 'USDCAD', name: 'US Dollar / Canadian Dollar' },
+  { symbol: 'MNQ', name: 'Nasdaq-100 Futures' },
 ]
 
 export function MarketMarquee() {
@@ -43,15 +94,9 @@ export function MarketMarquee() {
       >
         {doubled.map((m, i) => (
           <div key={`${m.symbol}-${i}`} className="flex items-center gap-3 shrink-0 select-none">
-            {m.kind === 'gold' ? (
-              <SilverGoldIcon className="w-5 h-5" />
-            ) : m.kind === 'futures' ? (
-              <SilverFuturesIcon className="w-5 h-5" />
-            ) : (
-              <SilverForexIcon className="w-5 h-5" />
-            )}
-            <div className="flex items-baseline gap-2">
-              <span className="text-sm font-mono font-semibold tracking-wide text-[#F4F4F5]">
+            <MarketBadgeIcon symbol={m.symbol} />
+            <div className="flex items-baseline gap-2 font-sans">
+              <span className="text-sm font-semibold tracking-tight text-[#F4F4F5]">
                 {m.symbol}
               </span>
               <span className="text-xs text-[#71717A]">{m.name}</span>
@@ -64,7 +109,7 @@ export function MarketMarquee() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Helper: Crisp Monochrome Metallic Candlestick SVG Renderer                 */
+/* Helper: TradingView-Style Colored Candlestick Chart + Shaded SL/TP1/TP2    */
 /* -------------------------------------------------------------------------- */
 
 interface SimpleCandle {
@@ -74,93 +119,116 @@ interface SimpleCandle {
   c: number
 }
 
-function MiniCandleChart({
+function TradingViewCandleChart({
   candles,
   visibleCount,
   entryY,
   slY,
   tp1Y,
   tp2Y,
-  slLabel,
+  zoneStartX = 72,
 }: {
   candles: SimpleCandle[]
   visibleCount?: number
-  entryY?: number
-  slY?: number
-  tp1Y?: number
+  entryY: number
+  slY: number
+  tp1Y: number
   tp2Y?: number
-  slLabel?: string
+  zoneStartX?: number
 }) {
   const shown = visibleCount != null ? candles.slice(0, visibleCount) : candles
-  const step = 420 / Math.max(candles.length, 1)
+  const step = 440 / Math.max(candles.length, 1)
+  const zoneW = 440 - zoneStartX
+
+  const slTop = Math.min(entryY, slY)
+  const slH = Math.max(4, Math.abs(slY - entryY))
+
+  const tp1Top = Math.min(entryY, tp1Y)
+  const tp1H = Math.max(4, Math.abs(tp1Y - entryY))
+
+  const hasTp2 = tp2Y != null
+  const tp2Top = hasTp2 ? Math.min(tp1Y, tp2Y!) : 0
+  const tp2H = hasTp2 ? Math.max(4, Math.abs(tp2Y! - tp1Y)) : 0
 
   return (
-    <svg viewBox="0 0 420 190" className="w-full h-[190px] overflow-visible select-none">
-      {/* Subtle horizontal grid hairlines */}
-      {[38, 76, 114, 152].map((y) => (
-        <line key={y} x1="0" y1={y} x2="420" y2={y} stroke="rgba(255,255,255,0.04)" />
+    <svg viewBox="0 0 440 210" className="w-full h-[210px] sm:h-[230px] overflow-visible select-none">
+      {/* Subtle horizontal grid */}
+      {[42, 84, 126, 168].map((y) => (
+        <line key={y} x1="0" y1={y} x2="440" y2={y} stroke="rgba(255,255,255,0.045)" />
       ))}
 
-      {/* Price levels */}
-      {tp2Y != null && (
+      {/* TradingView Shaded Risk/Reward Position Rectangles */}
+      {/* Stop Loss Red Box */}
+      <rect
+        x={zoneStartX}
+        y={slTop}
+        width={zoneW}
+        height={slH}
+        fill="rgba(239, 83, 80, 0.16)"
+        stroke="rgba(239, 83, 80, 0.45)"
+        strokeWidth="1"
+      />
+      <text x="434" y={slY - 4} textAnchor="end" fill="#F87171" fontSize="9.5" fontWeight="600" fontFamily="monospace">
+        SL
+      </text>
+
+      {/* TP1 Green Box */}
+      <rect
+        x={zoneStartX}
+        y={tp1Top}
+        width={zoneW}
+        height={tp1H}
+        fill="rgba(38, 166, 154, 0.18)"
+        stroke="rgba(52, 211, 153, 0.48)"
+        strokeWidth="1"
+      />
+      <text x="434" y={tp1Y - 4} textAnchor="end" fill="#34D399" fontSize="9.5" fontWeight="600" fontFamily="monospace">
+        TP1
+      </text>
+
+      {/* TP2 Blue Runner Box */}
+      {hasTp2 && (
         <>
-          <line x1="0" y1={tp2Y} x2="420" y2={tp2Y} stroke="rgba(244,244,245,0.45)" strokeDasharray="3 4" />
-          <text x="416" y={tp2Y - 4} textAnchor="end" fill="#E4E4E7" fontSize="9" fontFamily="monospace">
+          <rect
+            x={zoneStartX}
+            y={tp2Top}
+            width={zoneW}
+            height={tp2H}
+            fill="rgba(56, 189, 248, 0.14)"
+            stroke="rgba(56, 189, 248, 0.45)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+          <text x="434" y={tp2Y! - 4} textAnchor="end" fill="#38BDF8" fontSize="9.5" fontWeight="600" fontFamily="monospace">
             TP2
           </text>
         </>
       )}
-      {tp1Y != null && (
-        <>
-          <line x1="0" y1={tp1Y} x2="420" y2={tp1Y} stroke="rgba(212,212,216,0.32)" strokeDasharray="3 4" />
-          <text x="416" y={tp1Y - 4} textAnchor="end" fill="#A1A1AA" fontSize="9" fontFamily="monospace">
-            TP1
-          </text>
-        </>
-      )}
-      {entryY != null && (
-        <>
-          <line x1="0" y1={entryY} x2="420" y2={entryY} stroke="rgba(255,255,255,0.22)" />
-          <text x="416" y={entryY - 4} textAnchor="end" fill="#D4D4D8" fontSize="9" fontFamily="monospace">
-            ENTRY
-          </text>
-        </>
-      )}
-      {slY != null && (
-        <motion.g animate={{ y: slY }} transition={{ duration: 0.55, ease: 'easeInOut' }}>
-          <line x1="0" y1="0" x2="420" y2="0" stroke="rgba(161,161,170,0.65)" strokeWidth="1.2" />
-          <text x="4" y="-5" fill="#E4E4E7" fontSize="9" fontFamily="monospace" fontWeight="600">
-            {slLabel || 'SL'}
-          </text>
-        </motion.g>
-      )}
 
-      {/* Real OHLC Candlesticks (Silver Bull / Dark-Zinc Bear) */}
+      {/* Entry Sky-Blue Baseline */}
+      <line x1={zoneStartX} y1={entryY} x2="440" y2={entryY} stroke="#38BDF8" strokeWidth="1.4" />
+      <text x={zoneStartX + 4} y={entryY - 5} fill="#38BDF8" fontSize="9.5" fontWeight="600" fontFamily="monospace">
+        ENTRY
+      </text>
+
+      {/* Real TradingView Colored OHLC Candlesticks (Green Bull / Red Bear) */}
       {shown.map((c, i) => {
         const x = i * step + step * 0.5
-        const bull = c.c <= c.o // SVG y is inverted (smaller y = higher price)
+        const bull = c.c <= c.o
         const bodyTop = Math.min(c.o, c.c)
-        const bodyH = Math.max(2.5, Math.abs(c.c - c.o))
-        const bodyW = Math.max(4, step * 0.52)
+        const bodyH = Math.max(3, Math.abs(c.c - c.o))
+        const bodyW = Math.max(5, step * 0.54)
+        const color = bull ? '#26A69A' : '#EF5350'
         return (
           <g key={i}>
-            <line
-              x1={x}
-              y1={c.h}
-              x2={x}
-              y2={c.l}
-              stroke={bull ? '#D4D4D8' : '#71717A'}
-              strokeWidth="1.2"
-            />
+            <line x1={x} y1={c.h} x2={x} y2={c.l} stroke={color} strokeWidth="1.4" />
             <rect
               x={x - bodyW / 2}
               y={bodyTop}
               width={bodyW}
               height={bodyH}
               rx="1"
-              fill={bull ? '#E4E4E7' : '#27272A'}
-              stroke={bull ? '#F4F4F5' : '#71717A'}
-              strokeWidth="0.9"
+              fill={color}
             />
           </g>
         )
@@ -170,7 +238,7 @@ function MiniCandleChart({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. LIVE SIGNAL GENERATION ENGINE (Real Terminal Panel + Live Feed)         */
+/* 1. SIGNAL GENERATION ENGINE (Zero Cards, TradingView Colored Zones)        */
 /* -------------------------------------------------------------------------- */
 
 const LIVE_SETUPS = [
@@ -187,18 +255,18 @@ const LIVE_SETUPS = [
     rr: '2.0R',
     session: 'London Open',
     candles: [
-      { o: 146, h: 138, l: 154, c: 141 },
-      { o: 141, h: 134, l: 148, c: 145 },
-      { o: 145, h: 140, l: 156, c: 151 },
-      { o: 151, h: 135, l: 158, c: 138 },
-      { o: 138, h: 126, l: 142, c: 129 },
-      { o: 129, h: 122, l: 135, c: 132 },
-      { o: 132, h: 114, l: 136, c: 118 },
-      { o: 118, h: 102, l: 122, c: 106 },
-      { o: 106, h: 92, l: 110, c: 96 },
-      { o: 96, h: 80, l: 100, c: 84 },
-      { o: 84, h: 66, l: 88, c: 70 },
-      { o: 70, h: 52, l: 74, c: 58 },
+      { o: 162, h: 152, l: 170, c: 156 },
+      { o: 156, h: 148, l: 164, c: 160 },
+      { o: 160, h: 152, l: 174, c: 168 },
+      { o: 168, h: 146, l: 172, c: 148 },
+      { o: 148, h: 132, l: 152, c: 136 },
+      { o: 136, h: 126, l: 144, c: 140 },
+      { o: 140, h: 118, l: 144, c: 122 },
+      { o: 122, h: 104, l: 126, c: 108 },
+      { o: 108, h: 90, l: 112, c: 94 },
+      { o: 94, h: 76, l: 98, c: 82 },
+      { o: 82, h: 60, l: 86, c: 64 },
+      { o: 64, h: 42, l: 68, c: 48 },
     ],
   },
   {
@@ -214,18 +282,18 @@ const LIVE_SETUPS = [
     rr: '2.0R',
     session: 'NY Overlap',
     candles: [
-      { o: 150, h: 142, l: 158, c: 146 },
-      { o: 146, h: 136, l: 150, c: 139 },
-      { o: 139, h: 132, l: 144, c: 142 },
-      { o: 142, h: 128, l: 146, c: 131 },
-      { o: 131, h: 118, l: 135, c: 122 },
-      { o: 122, h: 114, l: 128, c: 125 },
-      { o: 125, h: 108, l: 128, c: 112 },
-      { o: 112, h: 98, l: 116, c: 102 },
-      { o: 102, h: 86, l: 106, c: 90 },
-      { o: 90, h: 74, l: 95, c: 78 },
-      { o: 78, h: 64, l: 82, c: 68 },
-      { o: 68, h: 50, l: 72, c: 55 },
+      { o: 166, h: 156, l: 174, c: 160 },
+      { o: 160, h: 148, l: 164, c: 152 },
+      { o: 152, h: 144, l: 158, c: 156 },
+      { o: 156, h: 138, l: 160, c: 140 },
+      { o: 140, h: 124, l: 144, c: 128 },
+      { o: 128, h: 120, l: 134, c: 132 },
+      { o: 132, h: 114, l: 136, c: 118 },
+      { o: 118, h: 100, l: 122, c: 104 },
+      { o: 104, h: 86, l: 108, c: 90 },
+      { o: 90, h: 72, l: 94, c: 76 },
+      { o: 76, h: 58, l: 80, c: 62 },
+      { o: 62, h: 44, l: 66, c: 48 },
     ],
   },
   {
@@ -241,18 +309,18 @@ const LIVE_SETUPS = [
     rr: '2.0R',
     session: 'London Impulse',
     candles: [
-      { o: 58, h: 48, l: 64, c: 52 },
-      { o: 52, h: 46, l: 62, c: 60 },
-      { o: 60, h: 54, l: 72, c: 68 },
-      { o: 68, h: 62, l: 84, c: 80 },
-      { o: 80, h: 74, l: 92, c: 76 },
-      { o: 76, h: 70, l: 98, c: 94 },
-      { o: 94, h: 88, l: 112, c: 108 },
-      { o: 108, h: 102, l: 126, c: 122 },
-      { o: 122, h: 116, l: 136, c: 132 },
-      { o: 132, h: 126, l: 148, c: 144 },
-      { o: 144, h: 138, l: 158, c: 152 },
-      { o: 152, h: 146, l: 166, c: 160 },
+      { o: 58, h: 46, l: 66, c: 50 },
+      { o: 50, h: 42, l: 62, c: 58 },
+      { o: 58, h: 52, l: 74, c: 70 },
+      { o: 70, h: 64, l: 88, c: 84 },
+      { o: 84, h: 76, l: 96, c: 78 },
+      { o: 78, h: 72, l: 104, c: 98 },
+      { o: 98, h: 92, l: 120, c: 114 },
+      { o: 114, h: 108, l: 136, c: 130 },
+      { o: 130, h: 124, l: 148, c: 142 },
+      { o: 142, h: 136, l: 162, c: 156 },
+      { o: 156, h: 148, l: 174, c: 168 },
+      { o: 168, h: 160, l: 184, c: 178 },
     ],
   },
 ]
@@ -261,78 +329,70 @@ export function LiveSignalEngineDemo() {
   const [selectedIdx, setSelectedIdx] = useState(0)
 
   useEffect(() => {
-    const t = setInterval(() => setSelectedIdx((p) => (p + 1) % LIVE_SETUPS.length), 4500)
+    const t = setInterval(() => setSelectedIdx((p) => (p + 1) % LIVE_SETUPS.length), 4600)
     return () => clearInterval(t)
   }, [])
 
   const active = LIVE_SETUPS[selectedIdx]
 
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
-      {/* Top Bar */}
-      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
-        <div className="flex items-center gap-4">
+    <div className="w-full font-sans select-none space-y-6">
+      {/* Floating Pair Switcher */}
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-6">
           {LIVE_SETUPS.map((s, idx) => (
             <button
               key={s.id}
               type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`font-mono transition-colors ${
+              className={`flex items-center gap-2 text-sm pb-1 -mb-[13px] border-b-2 transition-colors ${
                 idx === selectedIdx
-                  ? 'text-[#FAFAFA] font-semibold'
-                  : 'text-[#71717A] hover:text-[#D4D4D8]'
+                  ? 'text-[#FAFAFA] font-semibold border-[#E4E4E7]'
+                  : 'text-[#71717A] border-transparent hover:text-[#D4D4D8]'
               }`}
             >
-              {s.symbol} <span className="text-[10.5px] opacity-70">{s.tf}</span>
+              <MarketBadgeIcon symbol={s.symbol} />
+              <span>{s.symbol}</span>
+              <span className="text-[11px] text-[#71717A]">{s.tf}</span>
             </button>
           ))}
         </div>
-        <span className="text-[11px] font-mono text-[#A1A1AA]">{active.session}</span>
+        <span className="text-xs text-[#A1A1AA] hidden sm:inline">{active.session}</span>
       </div>
 
-      {/* Main Split: Real Candlesticks + Clean Price Specification */}
-      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
-        <div className="md:col-span-7 p-5">
-          <MiniCandleChart
-            candles={active.candles}
-            entryY={active.direction === 'BUY' ? 126 : 68}
-            slY={active.direction === 'BUY' ? 156 : 44}
-            tp1Y={active.direction === 'BUY' ? 84 : 122}
-            tp2Y={active.direction === 'BUY' ? 52 : 160}
-          />
+      {/* Floating TradingView-Colored Chart */}
+      <TradingViewCandleChart
+        candles={active.candles}
+        entryY={active.direction === 'BUY' ? 140 : 70}
+        slY={active.direction === 'BUY' ? 174 : 42}
+        tp1Y={active.direction === 'BUY' ? 92 : 134}
+        tp2Y={active.direction === 'BUY' ? 46 : 180}
+        zoneStartX={90}
+      />
+
+      {/* Floating Price Levels Strip — Zero Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 pt-3 border-t border-white/[0.07]">
+        <div>
+          <div className="text-[11px] text-[#71717A]">Direction</div>
+          <div className={`text-sm font-semibold mt-0.5 ${active.direction === 'BUY' ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
+            {active.direction} · {active.confidence}%
+          </div>
         </div>
-
-        <div className="md:col-span-5 p-5 flex flex-col justify-between space-y-5">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
-                {active.direction} Setup
-              </span>
-              <span className="text-xs font-mono text-[#F4F4F5]">{active.confidence}% Confidence</span>
-            </div>
-            <div className="text-2xl font-semibold tracking-tight text-[#F4F4F5]">
-              {active.symbol}
-            </div>
-          </div>
-
-          <div className="divide-y divide-white/[0.06] text-xs font-mono">
-            <div className="py-2 flex justify-between">
-              <span className="text-[#71717A]">Entry</span>
-              <span className="text-[#F4F4F5]">{active.entry}</span>
-            </div>
-            <div className="py-2 flex justify-between">
-              <span className="text-[#71717A]">Stop Loss</span>
-              <span className="text-[#A1A1AA]">{active.sl}</span>
-            </div>
-            <div className="py-2 flex justify-between">
-              <span className="text-[#71717A]">Target 1</span>
-              <span className="text-[#E4E4E7]">{active.tp1}</span>
-            </div>
-            <div className="py-2 flex justify-between">
-              <span className="text-[#71717A]">Target 2 ({active.rr})</span>
-              <span className="text-[#FAFAFA] font-semibold">{active.tp2}</span>
-            </div>
-          </div>
+        <div>
+          <div className="text-[11px] text-[#38BDF8]/80">Entry</div>
+          <div className="text-sm font-mono text-[#38BDF8] mt-0.5">{active.entry}</div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#F87171]/80">Stop Loss</div>
+          <div className="text-sm font-mono text-[#F87171] mt-0.5">{active.sl}</div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#34D399]/80">Target 1</div>
+          <div className="text-sm font-mono text-[#34D399] mt-0.5">{active.tp1}</div>
+        </div>
+        <div>
+          <div className="text-[11px] text-[#38BDF8]/80">Target 2 ({active.rr})</div>
+          <div className="text-sm font-mono text-[#38BDF8] mt-0.5">{active.tp2}</div>
         </div>
       </div>
     </div>
@@ -340,308 +400,328 @@ export function LiveSignalEngineDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. AUTONOMOUS AUTO-TRADER + DYNAMIC TP1 / BE / TP2 EXECUTION DESK          */
+/* 2. AUTONOMOUS AUTO-TRADER (1-Click Arming -> Routes to cTrader / Paper)    */
 /* -------------------------------------------------------------------------- */
 
 const AUTO_CANDLES: SimpleCandle[] = [
-  { o: 148, h: 142, l: 156, c: 144 },
-  { o: 144, h: 138, l: 150, c: 146 },
-  { o: 146, h: 132, l: 148, c: 134 },
-  { o: 134, h: 120, l: 138, c: 124 },
-  { o: 124, h: 112, l: 128, c: 115 },
-  { o: 115, h: 102, l: 118, c: 105 },
-  { o: 105, h: 90, l: 109, c: 93 },
-  { o: 93, h: 78, l: 97, c: 82 },
-  { o: 82, h: 66, l: 86, c: 70 },
-  { o: 70, h: 52, l: 74, c: 56 },
-  { o: 56, h: 36, l: 60, c: 40 },
-  { o: 40, h: 28, l: 44, c: 32 },
-]
-
-const AUTO_LIFECYCLE = [
-  {
-    id: 0,
-    title: '01 · Order Executed Automatically',
-    detail: 'Auto-Trader sizes 0.10 lots to your exact $50 risk and fills at 2,654.40.',
-    visibleCandles: 5,
-    slY: 156,
-    slLabel: 'SL 2,649.10',
-    status: 'OPEN',
-    pnl: '$0.00',
-  },
-  {
-    id: 1,
-    title: '02 · TP1 Filled · SL Locked at Break-Even',
-    detail: 'At +1.0R, TRAXO banks partial profit and slides your Stop Loss to Break-Even (+0.1R).',
-    visibleCandles: 9,
-    slY: 120,
-    slLabel: 'SL → BE (+0.1R)',
-    status: 'TP1 → BE',
-    pnl: '+$68.40',
-  },
-  {
-    id: 2,
-    title: '03 · Trailing Runner Captures TP2',
-    detail: 'Remaining position trails cleanly into TP2 (+2.4R) and closes automatically.',
-    visibleCandles: 12,
-    slY: 74,
-    slLabel: 'TRAIL +1.0R',
-    status: 'TP2 HIT',
-    pnl: '+$142.80',
-  },
+  { o: 162, h: 154, l: 170, c: 158 },
+  { o: 158, h: 150, l: 166, c: 161 },
+  { o: 161, h: 146, l: 165, c: 148 },
+  { o: 148, h: 134, l: 152, c: 138 },
+  { o: 138, h: 124, l: 142, c: 128 },
+  { o: 128, h: 112, l: 132, c: 116 },
+  { o: 116, h: 100, l: 120, c: 104 },
+  { o: 104, h: 86, l: 108, c: 90 },
+  { o: 90, h: 72, l: 94, c: 76 },
+  { o: 76, h: 56, l: 80, c: 60 },
+  { o: 60, h: 42, l: 64, c: 46 },
 ]
 
 export function AutoTraderTpDemo() {
-  const [step, setStep] = useState(0)
-
-  useEffect(() => {
-    const t = setInterval(() => setStep((p) => (p + 1) % AUTO_LIFECYCLE.length), 3600)
-    return () => clearInterval(t)
-  }, [])
-
-  const cur = AUTO_LIFECYCLE[step]
+  const [armed, setArmed] = useState(true)
+  const [venue, setVenue] = useState<'ctrader' | 'paper'>('ctrader')
 
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
-      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
-        <div className="flex items-center gap-3">
-          <span className="font-semibold text-[#F4F4F5]">Auto-Trader</span>
-          <span className="font-mono text-[11px] text-[#A1A1AA]">XAUUSD · 0.10 lots</span>
-        </div>
-        <div className="flex items-center gap-3 font-mono">
-          <span className="text-[11px] text-[#A1A1AA]">{cur.status}</span>
-          <span className="text-[#F4F4F5] font-semibold">{cur.pnl}</span>
-        </div>
-      </div>
-
-      <div className="p-5">
-        <MiniCandleChart
-          candles={AUTO_CANDLES}
-          visibleCount={cur.visibleCandles}
-          entryY={126}
-          slY={cur.slY}
-          slLabel={cur.slLabel}
-          tp1Y={78}
-          tp2Y={34}
-        />
-      </div>
-
-      {/* Step Selector Footer */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 border-t border-white/[0.07] divide-y sm:divide-y-0 sm:divide-x divide-white/[0.07]">
-        {AUTO_LIFECYCLE.map((item) => (
+    <div className="w-full font-sans select-none space-y-6">
+      {/* Top 1-Click Auto-Trader Control Bar (Floating, No Card) */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+        <div className="flex items-center gap-3.5">
           <button
-            key={item.id}
             type="button"
-            onClick={() => setStep(item.id)}
-            className={`p-4 text-left transition-colors ${
-              step === item.id ? 'bg-white/[0.05]' : 'hover:bg-white/[0.02]'
+            role="switch"
+            aria-checked={armed}
+            onClick={() => setArmed((v) => !v)}
+            className={`relative inline-flex h-7 w-13 items-center rounded-full transition-colors ${
+              armed ? 'bg-[#34D399]' : 'bg-white/[0.14]'
             }`}
           >
-            <div
-              className={`text-xs font-medium ${
-                step === item.id ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
+            <span
+              className={`inline-block h-5 w-5 rounded-full bg-[#09090B] transition-transform ${
+                armed ? 'translate-x-7' : 'translate-x-1'
               }`}
-            >
-              {item.title}
-            </div>
-            <p className="text-[11.5px] text-[#71717A] mt-1 leading-relaxed">{item.detail}</p>
+            />
           </button>
-        ))}
+          <div>
+            <div className="text-sm font-semibold text-[#F4F4F5]">
+              Auto-Trader {armed ? 'Armed' : 'Standby'}
+            </div>
+            <div className="text-xs text-[#8E8E93]">
+              {armed
+                ? 'Automatically locking in every valid trade without manual clicks'
+                : 'Flip ON to arm autonomous trade execution'}
+            </div>
+          </div>
+        </div>
+
+        {/* Venue Switcher: Real cTrader Logo vs TRAXO Paper Logo */}
+        <div className="flex items-center gap-4 text-xs">
+          <button
+            type="button"
+            onClick={() => setVenue('ctrader')}
+            className={`flex items-center gap-2 pb-1 border-b-2 transition-colors ${
+              venue === 'ctrader'
+                ? 'border-[#E4E4E7] text-[#F4F4F5] font-medium'
+                : 'border-transparent text-[#71717A] hover:text-[#D4D4D8]'
+            }`}
+          >
+            <CTraderLogo className="w-5 h-5" />
+            <span>cTrader Live</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setVenue('paper')}
+            className={`flex items-center gap-2 pb-1 border-b-2 transition-colors ${
+              venue === 'paper'
+                ? 'border-[#E4E4E7] text-[#F4F4F5] font-medium'
+                : 'border-transparent text-[#71717A] hover:text-[#D4D4D8]'
+            }`}
+          >
+            <img src="/brand/traxo-mark.png" alt="TRAXO Paper" className="w-5 h-5 object-contain" />
+            <span>TRAXO Paper</span>
+          </button>
+        </div>
+      </div>
+
+      {/* TradingView-Colored Chart Showing Locked-In Trade */}
+      <TradingViewCandleChart
+        candles={AUTO_CANDLES}
+        visibleCount={armed ? AUTO_CANDLES.length : 4}
+        entryY={144}
+        slY={176}
+        tp1Y={92}
+        tp2Y={44}
+        zoneStartX={96}
+      />
+
+      {/* Live Execution Strip — Floating, Zero Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-3 border-t border-white/[0.07] text-xs">
+        <div>
+          <div className="text-[#71717A]">Execution Venue</div>
+          <div className="text-[#F4F4F5] font-medium mt-0.5 flex items-center gap-1.5">
+            {venue === 'ctrader' ? (
+              <>
+                <CTraderLogo className="w-4 h-4" /> cTrader Open API
+              </>
+            ) : (
+              <>
+                <img src="/brand/traxo-mark.png" alt="TRAXO" className="w-4 h-4 object-contain" /> TRAXO Paper
+              </>
+            )}
+          </div>
+        </div>
+        <div>
+          <div className="text-[#71717A]">Position Sizing</div>
+          <div className="text-[#E4E4E7] font-mono mt-0.5">Auto · 0.10 lots ($50 risk)</div>
+        </div>
+        <div>
+          <div className="text-[#71717A]">Order Status</div>
+          <div className={`font-mono font-semibold mt-0.5 ${armed ? 'text-[#34D399]' : 'text-[#71717A]'}`}>
+            {armed ? 'LOCKED IN · 148ms' : 'PAUSED'}
+          </div>
+        </div>
+        <div>
+          <div className="text-[#71717A]">Unrealized P&amp;L</div>
+          <div className={`font-mono font-semibold mt-0.5 ${armed ? 'text-[#34D399]' : 'text-[#71717A]'}`}>
+            {armed ? '+$142.80' : '$0.00'}
+          </div>
+        </div>
       </div>
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. CTRADER DIRECT BROKER CONNECTION (REAL OFFICIAL LOGOS, ZERO GREEN BARS) */
+/* 3. DIRECT BROKER CONNECTIVITY (Zero Cards, Zero Boxes — Pure Floating)     */
 /* -------------------------------------------------------------------------- */
 
 export function LiveBrokerSyncDemo() {
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 p-6 space-y-6">
-      {/* Header Row with REAL cTrader Logo */}
-      <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/[0.07]">
-        <div className="flex items-center gap-3.5">
-          <CTraderLogo className="w-9 h-9" />
+    <div className="w-full font-sans select-none space-y-8">
+      <div className="flex items-center justify-between gap-4 pb-5 border-b border-white/[0.08]">
+        <div className="flex items-center gap-4">
+          <CTraderLogo className="w-10 h-10" />
           <div>
-            <div className="text-base font-semibold text-[#F4F4F5]">cTrader Open API</div>
-            <div className="text-xs text-[#8E8E93]">Direct OAuth 2.0 · Live &amp; Demo Accounts</div>
+            <div className="text-lg font-semibold text-[#F4F4F5]">cTrader Open API</div>
+            <div className="text-xs text-[#8E8E93]">
+              Official OAuth 2.0 · Live &amp; Demo Accounts · Zero Passwords Stored
+            </div>
           </div>
         </div>
-        <div className="text-right font-mono">
-          <div className="text-sm font-semibold text-[#F4F4F5]">$10,885.46</div>
-          <div className="text-[11px] text-[#71717A]">Synced Equity</div>
+        <div className="text-right font-mono hidden sm:block">
+          <div className="text-base font-semibold text-[#F4F4F5]">$10,885.46</div>
+          <div className="text-[11px] text-[#71717A]">Synced Live Balance</div>
         </div>
       </div>
 
-      {/* Real Official Broker Marks Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {/* Real Official Broker Marks — Floating Directly on Canvas, Zero Boxes */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-6">
         {CTRADER_SUPPORTED_BROKERS.map((b) => (
-          <div
-            key={b.id}
-            className="flex items-center gap-3 py-2.5 px-3 rounded-lg border border-white/[0.06] bg-white/[0.015]"
-          >
-            {b.renderIcon('w-7 h-7')}
+          <div key={b.id} className="flex items-center gap-3">
+            {b.renderIcon('w-8 h-8')}
             <div className="min-w-0">
-              <div className="text-xs font-medium text-[#F4F4F5] truncate">{b.name}</div>
-              <div className="text-[10.5px] text-[#71717A] truncate">cTrader Ready</div>
+              <div className="text-sm font-medium text-[#F4F4F5] truncate">{b.name}</div>
+              <div className="text-[11px] text-[#71717A] truncate">{b.tagline}</div>
             </div>
           </div>
         ))}
       </div>
-
-      {/* Clean Factual Footer */}
-      <div className="pt-4 border-t border-white/[0.06] grid grid-cols-3 gap-4 text-xs">
-        <div>
-          <div className="text-[#71717A]">Setup Time</div>
-          <div className="text-[#E4E4E7] font-mono mt-0.5">Under 60 seconds</div>
-        </div>
-        <div>
-          <div className="text-[#71717A]">Credentials</div>
-          <div className="text-[#E4E4E7] font-mono mt-0.5">OAuth · No Passwords</div>
-        </div>
-        <div>
-          <div className="text-[#71717A]">Infrastructure</div>
-          <div className="text-[#E4E4E7] font-mono mt-0.5">Cloud · Zero VPS</div>
-        </div>
-      </div>
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* 4. GUARDED VS RAW EXECUTION MODES (Clear Side-by-Side + Interactive Scope) */
+/* 4. GUARDED VS RAW VISUAL EXECUTION FILTER PIPELINE (Zero Cards)            */
 /* -------------------------------------------------------------------------- */
+
+const SAMPLE_SIGNAL_FLOW = [
+  { sym: 'XAUUSD', label: 'London Open Breakout', spread: '1.4p', session: '08:15 UTC', guarded: 'EXECUTED', raw: 'EXECUTED' },
+  { sym: 'XAUUSD', label: 'Momentum Burst #2', spread: '1.6p', session: '08:22 UTC', guarded: 'EXECUTED', raw: 'EXECUTED' },
+  { sym: 'XAUUSD', label: 'Momentum Burst #3 (Stack)', spread: '1.8p', session: '08:29 UTC', guarded: 'FILTERED (Cap)', raw: 'EXECUTED' },
+  { sym: 'USDJPY', label: 'Rollover Spike', spread: '4.9p', session: '22:05 UTC', guarded: 'BLOCKED (Spread)', raw: 'EXECUTED' },
+  { sym: 'GBPUSD', label: 'NY Overlap Continuation', spread: '0.9p', session: '14:10 UTC', guarded: 'EXECUTED', raw: 'EXECUTED' },
+]
 
 export function ExecutionModeSwitcherDemo() {
-  const [scope, setScope] = useState<'gold' | 'forex' | 'all'>('gold')
-
-  const scopeLabels: Record<'gold' | 'forex' | 'all', string> = {
-    gold: 'XAUUSD (Gold Only)',
-    forex: 'USDJPY · GBPUSD · AUDUSD',
-    all: 'Gold + FX Majors + MNQ',
-  }
+  const [mode, setMode] = useState<'guarded' | 'raw'>('guarded')
 
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
-      {/* Scope Bar */}
-      <div className="px-5 py-3 border-b border-white/[0.07] flex flex-wrap items-center justify-between gap-3 text-xs">
-        <span className="flex items-center gap-2 text-[#A1A1AA]">
-          <PiSlidersHorizontal className="w-4 h-4" />
-          Market Scope: <strong className="text-[#F4F4F5] font-mono">{scopeLabels[scope]}</strong>
-        </span>
-        <div className="flex items-center gap-1.5">
-          {(['gold', 'forex', 'all'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setScope(k)}
-              className={`px-2.5 py-1 rounded-full text-[11px] transition-colors ${
-                scope === k
-                  ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
-                  : 'text-[#A1A1AA] hover:text-white border border-white/[0.1]'
-              }`}
-            >
-              {k === 'gold' ? 'Gold Only' : k === 'forex' ? 'Clean Forex' : 'All Markets'}
-            </button>
-          ))}
+    <div className="w-full font-sans select-none space-y-6">
+      {/* Clean Underline Switcher */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.08]">
+        <div className="flex items-center gap-8">
+          <button
+            type="button"
+            onClick={() => setMode('guarded')}
+            className={`text-sm pb-1 -mb-[13px] border-b-2 transition-colors ${
+              mode === 'guarded'
+                ? 'border-[#E4E4E7] text-[#FAFAFA] font-semibold'
+                : 'border-transparent text-[#71717A] hover:text-[#D4D4D8]'
+            }`}
+          >
+            Guarded Mode (Protected)
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('raw')}
+            className={`text-sm pb-1 -mb-[13px] border-b-2 transition-colors ${
+              mode === 'raw'
+                ? 'border-[#E4E4E7] text-[#FAFAFA] font-semibold'
+                : 'border-transparent text-[#71717A] hover:text-[#D4D4D8]'
+            }`}
+          >
+            RAW Mode (Full Speed)
+          </button>
         </div>
+
+        <span className="text-xs text-[#8E8E93]">
+          {mode === 'guarded'
+            ? 'Protects funded & personal accounts from wide spreads and over-stacking'
+            : 'Fires every valid signal immediately on your chosen markets'}
+        </span>
       </div>
 
-      {/* True Side-by-Side Comparison */}
-      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
-        <div className="p-6 space-y-3">
-          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
-            Guarded Mode
-          </div>
-          <div className="text-lg font-semibold text-[#F4F4F5]">
-            Disciplined Protection for Prop &amp; Personal Capital
-          </div>
-          <p className="text-xs text-[#8E8E93] leading-relaxed">
-            Built for steady compounding. Automatically blocks trades during wide rollover spreads,
-            caps daily drawdown, and sizes positions cleanly to your account tier.
-          </p>
-          <ul className="space-y-1.5 pt-2 text-xs text-[#D4D4D8]">
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Automatic daily drawdown cap</li>
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Spread &amp; rollover session filter</li>
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Max simultaneous positions control</li>
-          </ul>
-        </div>
+      {/* Live Visual Signal Filter Decision Table — Zero Cards */}
+      <div className="divide-y divide-white/[0.06]">
+        {SAMPLE_SIGNAL_FLOW.map((item, idx) => {
+          const decision = mode === 'guarded' ? item.guarded : item.raw
+          const passed = decision === 'EXECUTED'
+          return (
+            <div key={idx} className="py-3.5 flex items-center justify-between gap-4 text-xs sm:text-sm">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <MarketBadgeIcon symbol={item.sym} />
+                <div className="min-w-0">
+                  <div className="font-medium text-[#F4F4F5] truncate">
+                    {item.sym} · {item.label}
+                  </div>
+                  <div className="text-[11px] text-[#71717A] font-mono">
+                    {item.session} · Spread {item.spread}
+                  </div>
+                </div>
+              </div>
 
-        <div className="p-6 space-y-3">
-          <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#A1A1AA]">
-            RAW Mode
-          </div>
-          <div className="text-lg font-semibold text-[#F4F4F5]">
-            Unthrottled Speed on Your Chosen Markets
-          </div>
-          <p className="text-xs text-[#8E8E93] leading-relaxed">
-            Built for aggressive momentum capture. Fires every valid setup immediately across{' '}
-            <span className="text-[#E4E4E7] font-mono">{scopeLabels[scope]}</span> while still
-            honoring your market scope and TP1/BE/TP2 exit engine.
-          </p>
-          <ul className="space-y-1.5 pt-2 text-xs text-[#D4D4D8]">
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Zero signal throttling on breakout runs</li>
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Full respect for your chosen Market Scope</li>
-            <li className="flex items-center gap-2"><PiCheck className="w-3.5 h-3.5 text-[#A1A1AA]" /> Automatic TP1 → Break-Even → TP2 trailing</li>
-          </ul>
-        </div>
+              <div
+                className={`flex items-center gap-1.5 font-mono text-xs shrink-0 ${
+                  passed ? 'text-[#34D399]' : 'text-[#F87171]'
+                }`}
+              >
+                {passed ? <PiCheckCircle className="w-4 h-4" /> : <PiProhibit className="w-4 h-4" />}
+                <span>{decision}</span>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </div>
   )
 }
 
 /* -------------------------------------------------------------------------- */
-/* 5. ANIMATED TRADING JOURNAL: CALENDAR -> DAY DRILLDOWN -> SCROLLABLE LOG   */
+/* 5. AUTOMATED CALENDAR JOURNAL (Zero Cards + Rich Green/Red P&L Colors)     */
 /* -------------------------------------------------------------------------- */
 
 const JOURNAL_DAYS: Array<{
   day: number
   label: string
   net: string
+  positive: boolean
   tradesCount: number
-  trades: Array<{ time: string; sym: string; dir: string; lots: string; exit: string; pnl: string }>
+  trades: Array<{ time: string; sym: string; dir: 'BUY' | 'SELL'; lots: string; exit: string; pnl: string; win: boolean }>
 }> = [
+  {
+    day: 8,
+    label: 'Tue, Dec 8',
+    net: '-$310.40',
+    positive: false,
+    tradesCount: 3,
+    trades: [
+      { time: '04:10 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.10', exit: 'SL HIT', pnl: '-$185.00', win: false },
+      { time: '09:20 UTC', sym: 'GBPUSD', dir: 'SELL', lots: '0.15', exit: 'SL HIT', pnl: '-$165.40', win: false },
+      { time: '14:40 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.20', exit: 'TP1 HIT', pnl: '+$40.00', win: true },
+    ],
+  },
   {
     day: 9,
     label: 'Wed, Dec 9',
     net: '+$1,831.96',
+    positive: true,
     tradesCount: 4,
     trades: [
-      { time: '08:14 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$642.40' },
-      { time: '10:32 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.30', exit: 'TP2 HIT', pnl: '+$488.20' },
-      { time: '14:05 UTC', sym: 'GBPUSD', dir: 'SELL', lots: '0.20', exit: 'SL HIT', pnl: '-$140.00' },
-      { time: '19:18 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$841.36' },
+      { time: '08:14 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$642.40', win: true },
+      { time: '10:32 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.30', exit: 'TP2 HIT', pnl: '+$488.20', win: true },
+      { time: '14:05 UTC', sym: 'GBPUSD', dir: 'SELL', lots: '0.20', exit: 'SL HIT', pnl: '-$140.00', win: false },
+      { time: '19:18 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.15', exit: 'TP2 HIT', pnl: '+$841.36', win: true },
     ],
   },
   {
     day: 10,
     label: 'Thu, Dec 10',
     net: '+$914.20',
+    positive: true,
     tradesCount: 4,
     trades: [
-      { time: '07:45 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TP1 → BE', pnl: '+$312.50' },
-      { time: '13:20 UTC', sym: 'AUDUSD', dir: 'BUY', lots: '0.35', exit: 'TP2 HIT', pnl: '+$418.90' },
-      { time: '15:10 UTC', sym: 'EURUSD', dir: 'SELL', lots: '0.25', exit: 'SL HIT', pnl: '-$115.00' },
-      { time: '19:40 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TRAIL', pnl: '+$297.80' },
+      { time: '07:45 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TP1 → BE', pnl: '+$312.50', win: true },
+      { time: '13:20 UTC', sym: 'AUDUSD', dir: 'BUY', lots: '0.35', exit: 'TP2 HIT', pnl: '+$418.90', win: true },
+      { time: '15:10 UTC', sym: 'EURUSD', dir: 'SELL', lots: '0.25', exit: 'SL HIT', pnl: '-$115.00', win: false },
+      { time: '19:40 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.12', exit: 'TRAIL', pnl: '+$297.80', win: true },
     ],
   },
   {
     day: 11,
     label: 'Fri, Dec 11',
     net: '+$2,311.43',
+    positive: true,
     tradesCount: 4,
     trades: [
-      { time: '08:05 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$924.10' },
-      { time: '14:12 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.35', exit: 'TP1 → BE', pnl: '+$465.00' },
-      { time: '19:04 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$710.33' },
-      { time: '20:42 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.10', exit: 'TRAIL', pnl: '+$212.00' },
+      { time: '08:05 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$924.10', win: true },
+      { time: '14:12 UTC', sym: 'USDJPY', dir: 'BUY', lots: '0.35', exit: 'TP1 → BE', pnl: '+$465.00', win: true },
+      { time: '19:04 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.20', exit: 'TP2 HIT', pnl: '+$710.33', win: true },
+      { time: '20:42 UTC', sym: 'XAUUSD', dir: 'BUY', lots: '0.10', exit: 'TRAIL', pnl: '+$212.00', win: true },
     ],
   },
 ]
 
 export function JournalCalendarDemo() {
-  const [selectedDayIdx, setSelectedDayIdx] = useState(0)
+  const [selectedDayIdx, setSelectedDayIdx] = useState(1)
 
   useEffect(() => {
     const t = setInterval(() => setSelectedDayIdx((p) => (p + 1) % JOURNAL_DAYS.length), 4600)
@@ -652,18 +732,20 @@ export function JournalCalendarDemo() {
   const calendarDays = Array.from({ length: 14 }, (_, i) => i + 1)
 
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
-      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+    <div className="w-full font-sans select-none space-y-6">
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] text-xs">
         <span className="flex items-center gap-2 font-medium text-[#F4F4F5]">
           <PiCalendarBlank className="w-4 h-4 text-[#A1A1AA]" />
-          December Journal · Automated Sync
+          December Journal · Tap any day to inspect
         </span>
-        <span className="font-mono text-[#E4E4E7]">{activeDay.label} · {activeDay.net}</span>
+        <span className={`font-mono font-semibold ${activeDay.positive ? 'text-[#34D399]' : 'text-[#F87171]'}`}>
+          {activeDay.label} · {activeDay.net}
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
-        {/* Interactive Calendar Grid */}
-        <div className="md:col-span-5 p-5 space-y-3">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
+        {/* Interactive Colored Calendar Grid — No Outer Card */}
+        <div className="md:col-span-5 space-y-3">
           <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-mono text-[#71717A]">
             {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
               <span key={i}>{d}</span>
@@ -674,23 +756,28 @@ export function JournalCalendarDemo() {
               const matchIdx = JOURNAL_DAYS.findIndex((jd) => jd.day === d)
               const isSelected = matchIdx === selectedDayIdx
               const hasData = matchIdx !== -1
+              const isPos = hasData && JOURNAL_DAYS[matchIdx].positive
               return (
                 <button
                   key={d}
                   type="button"
                   disabled={!hasData}
                   onClick={() => hasData && setSelectedDayIdx(matchIdx)}
-                  className={`h-10 rounded-lg font-mono text-xs flex flex-col items-center justify-center transition-all ${
+                  className={`h-11 rounded-lg font-mono text-xs flex flex-col items-center justify-center transition-all ${
                     isSelected
-                      ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
+                      ? isPos
+                        ? 'bg-[#34D399]/20 text-[#34D399] border border-[#34D399]/60 font-semibold'
+                        : 'bg-[#F87171]/20 text-[#F87171] border border-[#F87171]/60 font-semibold'
                       : hasData
-                        ? 'border border-white/[0.14] text-[#E4E4E7] hover:border-white/[0.3]'
+                        ? isPos
+                          ? 'text-[#34D399]/80 hover:bg-[#34D399]/10 border border-[#34D399]/20'
+                          : 'text-[#F87171]/80 hover:bg-[#F87171]/10 border border-[#F87171]/20'
                         : 'text-[#52525B] cursor-default'
                   }`}
                 >
                   <span>{d}</span>
                   {hasData && (
-                    <span className={`text-[8.5px] ${isSelected ? 'text-[#27272A]' : 'text-[#8E8E93]'}`}>
+                    <span className="text-[8.5px] opacity-80">
                       {JOURNAL_DAYS[matchIdx].tradesCount}tr
                     </span>
                   )}
@@ -698,18 +785,10 @@ export function JournalCalendarDemo() {
               )
             })}
           </div>
-          <p className="text-[11px] text-[#71717A] pt-1">
-            Tap any active trading day to drill down into every individual trade logged automatically.
-          </p>
         </div>
 
         {/* Scrollable Day-by-Day Trade List */}
-        <div className="md:col-span-7 p-5">
-          <div className="flex items-center justify-between pb-2.5 border-b border-white/[0.06] text-[11px] uppercase tracking-[0.12em] text-[#71717A]">
-            <span>{activeDay.label} Executions</span>
-            <span className="font-mono text-[#E4E4E7]">{activeDay.net}</span>
-          </div>
-
+        <div className="md:col-span-7">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeDay.day}
@@ -717,19 +796,23 @@ export function JournalCalendarDemo() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.22 }}
-              className="divide-y divide-white/[0.06] max-h-[200px] overflow-y-auto"
+              className="divide-y divide-white/[0.06] max-h-[210px] overflow-y-auto"
             >
               {activeDay.trades.map((tr, i) => (
                 <div key={i} className="py-3 flex items-center justify-between gap-3 text-xs font-mono">
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="text-[#71717A] hidden sm:inline">{tr.time}</span>
-                    <span className="font-semibold text-[#F4F4F5]">{tr.sym}</span>
-                    <span className="text-[#A1A1AA]">{tr.dir}</span>
+                    <span className="font-sans font-semibold text-[#F4F4F5]">{tr.sym}</span>
+                    <span className={tr.dir === 'BUY' ? 'text-[#34D399]' : 'text-[#F87171]'}>
+                      {tr.dir}
+                    </span>
                     <span className="text-[#71717A]">{tr.lots}</span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="text-[10.5px] text-[#8E8E93]">{tr.exit}</span>
-                    <span className="text-[#F4F4F5] font-semibold">{tr.pnl}</span>
+                    <span className={tr.win ? 'text-[#34D399] font-semibold' : 'text-[#F87171] font-semibold'}>
+                      {tr.pnl}
+                    </span>
                   </div>
                 </div>
               ))}
@@ -742,22 +825,22 @@ export function JournalCalendarDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 6. BAR-BY-BAR TRADE REPLAY & BACKTEST LAB (Previously Missing!)            */
+/* 6. BAR-BY-BAR TRADE REPLAY (Zero Cards + TradingView Colors)               */
 /* -------------------------------------------------------------------------- */
 
 const REPLAY_CANDLES: SimpleCandle[] = [
-  { o: 152, h: 146, l: 160, c: 148 },
-  { o: 148, h: 140, l: 152, c: 142 },
-  { o: 142, h: 136, l: 149, c: 146 },
-  { o: 146, h: 134, l: 150, c: 136 },
-  { o: 136, h: 124, l: 140, c: 126 },
-  { o: 126, h: 118, l: 132, c: 122 },
-  { o: 122, h: 108, l: 125, c: 112 },
-  { o: 112, h: 98, l: 116, c: 101 },
-  { o: 101, h: 88, l: 105, c: 92 },
-  { o: 92, h: 78, l: 96, c: 82 },
-  { o: 82, h: 68, l: 86, c: 71 },
-  { o: 71, h: 54, l: 75, c: 58 },
+  { o: 164, h: 156, l: 174, c: 160 },
+  { o: 160, h: 152, l: 166, c: 154 },
+  { o: 154, h: 146, l: 162, c: 158 },
+  { o: 158, h: 144, l: 164, c: 146 },
+  { o: 146, h: 132, l: 150, c: 136 },
+  { o: 136, h: 126, l: 142, c: 130 },
+  { o: 130, h: 116, l: 134, c: 118 },
+  { o: 118, h: 102, l: 122, c: 106 },
+  { o: 106, h: 90, l: 110, c: 94 },
+  { o: 94, h: 80, l: 98, c: 84 },
+  { o: 84, h: 68, l: 88, c: 72 },
+  { o: 72, h: 54, l: 76, c: 58 },
   { o: 58, h: 42, l: 62, c: 46 },
   { o: 46, h: 32, l: 50, c: 36 },
 ]
@@ -777,16 +860,16 @@ export function TradeReplayDemo() {
   }, [playing, speed])
 
   return (
-    <div className="w-full font-sans select-none border border-white/[0.08] rounded-xl bg-[#0C0C0F]/80 overflow-hidden">
-      <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs">
+    <div className="w-full font-sans select-none space-y-5">
+      <div className="flex items-center justify-between pb-3 border-b border-white/[0.08] text-xs">
         <span className="font-mono text-[#F4F4F5]">
-          Trade Replay · XAUUSD 5m · Bar {bar}/{REPLAY_CANDLES.length}
+          XAUUSD 5m · Bar {bar}/{REPLAY_CANDLES.length}
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="h-7 px-3 rounded-full bg-[#F4F4F5] text-[#09090B] text-[11px] font-semibold inline-flex items-center gap-1.5"
+            className="h-7 px-3.5 rounded-full bg-[#F4F4F5] text-[#09090B] text-[11px] font-semibold inline-flex items-center gap-1.5"
           >
             {playing ? <PiPauseFill className="w-3 h-3" /> : <PiPlayFill className="w-3 h-3" />}
             {playing ? 'Pause' : 'Play'}
@@ -794,7 +877,7 @@ export function TradeReplayDemo() {
           <button
             type="button"
             onClick={() => setBar((b) => (b >= REPLAY_CANDLES.length ? 3 : b + 1))}
-            className="h-7 px-2.5 rounded-full border border-white/[0.12] text-[#D4D4D8] hover:text-white inline-flex items-center"
+            className="h-7 px-2.5 rounded-full border border-white/[0.14] text-[#D4D4D8] hover:text-white inline-flex items-center"
             title="Step 1 bar"
           >
             <PiSkipForwardFill className="w-3 h-3" />
@@ -802,35 +885,125 @@ export function TradeReplayDemo() {
           <button
             type="button"
             onClick={() => setSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1))}
-            className="h-7 px-2.5 rounded-full border border-white/[0.12] text-[11px] font-mono text-[#D4D4D8] hover:text-white"
+            className="h-7 px-2.5 rounded-full border border-white/[0.14] text-[11px] font-mono text-[#D4D4D8] hover:text-white"
           >
             {speed}x
           </button>
         </div>
       </div>
 
-      <div className="p-5">
-        <MiniCandleChart
-          candles={REPLAY_CANDLES}
-          visibleCount={bar}
-          entryY={132}
-          slY={158}
-          tp1Y={82}
-          tp2Y={36}
-        />
-      </div>
+      <TradingViewCandleChart
+        candles={REPLAY_CANDLES}
+        visibleCount={bar}
+        entryY={142}
+        slY={174}
+        tp1Y={90}
+        tp2Y={40}
+        zoneStartX={92}
+      />
 
-      {/* Timeline Scrubber */}
-      <div className="px-5 py-3 border-t border-white/[0.07] flex items-center gap-4">
-        <div className="flex-1 h-1.5 bg-white/[0.08] rounded-full overflow-hidden">
+      <div className="flex items-center gap-4 pt-2">
+        <div className="flex-1 h-1 bg-white/[0.08] rounded-full overflow-hidden">
           <div
-            className="h-full bg-[#E4E4E7] transition-all duration-200"
+            className="h-full bg-[#38BDF8] transition-all duration-200"
             style={{ width: `${(bar / REPLAY_CANDLES.length) * 100}%` }}
           />
         </div>
-        <span className="text-[11px] font-mono text-[#A1A1AA]">
-          {bar >= 13 ? 'TP2 Completed' : bar >= 9 ? 'TP1 Reached' : 'Unfolding…'}
+        <span className="text-xs font-mono text-[#A1A1AA]">
+          {bar >= 13 ? 'TP2 Completed' : bar >= 9 ? 'TP1 Reached' : 'Replaying…'}
         </span>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 7. TRAXO AI ORB SHOWCASE (Minimalist Liquid-Silver Autonomous Guide)       */
+/* -------------------------------------------------------------------------- */
+
+const AI_DEMO_STEPS = [
+  {
+    prompt: '“Where do I connect my live broker?”',
+    reply: 'Navigating to Broker Connections. Are you linking a Live or Demo cTrader account?',
+    targetIdx: 0,
+  },
+  {
+    prompt: '“How do I turn on TRAXO Paper and set my balance?”',
+    reply: 'Highlighting TRAXO Paper & Capital — tap here to activate Paper and set your starting capital.',
+    targetIdx: 1,
+  },
+  {
+    prompt: '“Where do I switch between Guarded and RAW mode?”',
+    reply: 'Circling Risk & Execution Mode — choose Guarded protection or full-speed RAW execution.',
+    targetIdx: 2,
+  },
+]
+
+const AI_TARGETS = ['Broker Connections (cTrader)', 'TRAXO Paper & Capital', 'Risk & Execution Mode']
+
+export function TraxoAIOrbDemo() {
+  const [idx, setIdx] = useState(0)
+
+  useEffect(() => {
+    const t = setInterval(() => setIdx((p) => (p + 1) % AI_DEMO_STEPS.length), 4200)
+    return () => clearInterval(t)
+  }, [])
+
+  const cur = AI_DEMO_STEPS[idx]
+
+  return (
+    <div className="w-full font-sans select-none space-y-6">
+      {/* Floating Prompt & Reply */}
+      <div className="flex items-start gap-4 pb-5 border-b border-white/[0.08]">
+        {/* Minimalist Liquid-Silver Sphere */}
+        <motion.div
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+          className="w-11 h-11 rounded-full shrink-0"
+          style={{
+            background:
+              'radial-gradient(circle at 30% 26%, #FFFFFF 0%, #E4E4E7 28%, #A1A1AA 60%, #27272A 100%)',
+            boxShadow:
+              '0 8px 24px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.85), 0 0 18px rgba(228,228,231,0.22)',
+          }}
+        />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={idx}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-1.5"
+          >
+            <div className="text-sm font-medium text-[#F4F4F5]">{cur.prompt}</div>
+            <p className="text-xs text-[#A1A1AA] leading-relaxed">{cur.reply}</p>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Live Simulated Spatial Spotlight Target List */}
+      <div className="space-y-2">
+        {AI_TARGETS.map((label, i) => {
+          const isLit = i === cur.targetIdx
+          return (
+            <button
+              key={label}
+              type="button"
+              onClick={() => setIdx(i)}
+              className={`w-full py-3 px-4 rounded-xl flex items-center justify-between text-left text-sm transition-all ${
+                isLit
+                  ? 'border border-[#E4E4E7]/85 shadow-[0_0_0_4px_rgba(228,228,231,0.10),0_0_24px_rgba(255,255,255,0.16)] text-white font-medium'
+                  : 'border border-white/[0.06] text-[#71717A] hover:text-[#D4D4D8]'
+              }`}
+            >
+              <span>{label}</span>
+              <span className="text-[11px] font-mono">
+                {isLit ? 'Spotlight Active' : 'Tap to preview'}
+              </span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

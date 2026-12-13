@@ -10,6 +10,7 @@ import {
   ExecutionModeSwitcherDemo,
   JournalCalendarDemo,
   TradeReplayDemo,
+  TraxoAIOrbDemo,
 } from '@/components/landing/LandingInteractiveDemos'
 
 const SILVER_HEADING =
@@ -21,19 +22,18 @@ export default function Landing() {
       <LandingNav />
 
       <main className="relative z-10">
-        {/* ── CENTERED FULL-WIDTH HERO ── */}
-        <section className="min-h-[82vh] flex flex-col justify-between pt-36 sm:pt-44">
-          <div className="max-w-4xl mx-auto px-6 sm:px-10 text-center flex flex-col items-center space-y-7 my-auto pb-16">
+        {/* ── CENTERED FULL-WIDTH HERO (Dead-Center in Viewport) ── */}
+        <section className="min-h-[78vh] flex flex-col justify-between pt-24 sm:pt-28">
+          <div className="max-w-4xl mx-auto px-6 sm:px-10 text-center flex flex-col items-center space-y-6 my-auto pb-10">
             <h1
-              className={`text-4xl sm:text-6xl lg:text-[72px] font-semibold tracking-[-0.035em] leading-[1.04] ${SILVER_HEADING}`}
+              className={`text-4xl sm:text-6xl lg:text-[76px] font-semibold tracking-[-0.035em] leading-[1.03] ${SILVER_HEADING}`}
             >
-              Signals that execute themselves on your live broker.
+              Institutional signals. Autonomous execution.
             </h1>
 
             <p className="text-base sm:text-lg text-[#A1A1AA] leading-relaxed max-w-2xl">
-              TRAXO scans Gold, major Forex pairs, and Nasdaq futures in real time, grades every
-              setup with a live confidence score, and routes trades straight to cTrader with
-              automatic Break-Even, trailing targets, journaling, and bar-by-bar replay.
+              Real-time trade setups across Gold, Forex, and Nasdaq futures—executed automatically
+              on your cTrader broker or TRAXO Paper, journaled by day, and guided by TRAXO AI.
             </p>
 
             <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
@@ -53,11 +53,11 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* Continuous Infinite Tracked Markets Marquee */}
+          {/* Continuous Infinite Tracked Markets Marquee with Real Market Logos */}
           <MarketMarquee />
         </section>
 
-        {/* ── 01 · LIVE SIGNAL ENGINE ── */}
+        {/* ── 01 · LIVE SIGNAL GENERATION ENGINE ── */}
         <section id="signals" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-4 space-y-4">
@@ -65,12 +65,12 @@ export default function Landing() {
                 01 · Signal Generation Engine
               </div>
               <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
-                Live multi-timeframe setups, graded in real time.
+                Live multi-timeframe setups, mapped with precision.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                TRAXO scans Gold, Forex majors, and MNQ every minute to detect high-conviction
-                price structure—mapping exact Entry, Stop Loss, TP1, and TP2 levels alongside a
-                transparent confidence score before you ever place an order.
+                Every minute, TRAXO scans Gold, Forex majors, and MNQ for institutional structure—
+                plotting exact Entry, Stop Loss, TP1, and TP2 zones directly on the chart with a
+                clear confidence grade.
               </p>
             </div>
             <div className="lg:col-span-8">
@@ -79,7 +79,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ── 02 · AUTONOMOUS AUTO-TRADER + DYNAMIC TP1 / BE / TP2 ── */}
+        {/* ── 02 · AUTONOMOUS AUTO-TRADER ── */}
         <section id="autotrader" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-8 order-2 lg:order-1">
@@ -90,18 +90,18 @@ export default function Landing() {
                 02 · Autonomous Auto-Trader
               </div>
               <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
-                Arm once. TRAXO sizes, enters, and trails every winner.
+                One switch. Every trade locked in automatically.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                Turn Auto-Trader on and let TRAXO calculate exact lot volume from your live
-                balance, execute instantaneously, lock your Stop Loss at Break-Even the moment
-                Target 1 hits, and trail runners cleanly into Target 2.
+                Flip Auto-Trader on and TRAXO takes every valid setup for you—sizing volume to your
+                exact dollar risk and routing orders straight into your connected cTrader broker or
+                TRAXO Paper account without you touching a button.
               </p>
             </div>
           </div>
         </section>
 
-        {/* ── 03 · DIRECT CTRADER BROKER CONNECTIVITY ── */}
+        {/* ── 03 · DIRECT BROKER CONNECTIVITY ── */}
         <section id="brokers" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-4 space-y-4">
@@ -113,8 +113,8 @@ export default function Landing() {
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
                 Link your FxPro, Fusion Markets, IC Markets, Pepperstone, FTMO, FundedNext, FP
-                Markets, or BlackBull cTrader account over official OAuth 2.0. Your real broker
-                balance and open positions sync automatically—no VPS, no passwords shared.
+                Markets, or BlackBull cTrader account over official OAuth 2.0. Your live balance
+                and open positions sync directly—no VPS, no passwords stored.
               </p>
             </div>
             <div className="lg:col-span-8">
@@ -125,20 +125,22 @@ export default function Landing() {
 
         {/* ── 04 · GUARDED MODE VS RAW MODE ── */}
         <section id="modes" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
-          <div className="space-y-10">
-            <div className="max-w-2xl space-y-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+            <div className="lg:col-span-4 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
-                04 · Execution Control
+                04 · Guarded vs. RAW Control
               </div>
               <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
-                Guarded protection or unthrottled RAW speed.
+                See exactly what gets filtered—or fired at full speed.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                Switch effortlessly between Guarded Mode for steady, protected prop-firm execution
-                or RAW Mode to fire every setup on the exact markets you choose.
+                Toggle between Guarded Mode to filter rollover spikes and protect daily drawdown,
+                or RAW Mode to fire every valid breakout immediately on your chosen markets.
               </p>
             </div>
-            <ExecutionModeSwitcherDemo />
+            <div className="lg:col-span-8">
+              <ExecutionModeSwitcherDemo />
+            </div>
           </div>
         </section>
 
@@ -150,12 +152,11 @@ export default function Landing() {
                 05 · Automated Trading Journal
               </div>
               <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
-                Every day mapped. Every trade logged automatically.
+                Every day color-mapped. Every trade logged.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                Track your performance on an interactive monthly calendar, click any trading day to
-                inspect every execution line-by-line, and review your true net P&amp;L without
-                touching a spreadsheet.
+                Review green and red trading days on an interactive monthly calendar, tap any day
+                to scroll through every execution, and track your real net performance automatically.
               </p>
             </div>
             <div className="lg:col-span-8">
@@ -164,7 +165,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ── 06 · BAR-BY-BAR TRADE REPLAY & BACKTEST LAB ── */}
+        {/* ── 06 · BAR-BY-BAR TRADE REPLAY ── */}
         <section id="replay" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-8 order-2 lg:order-1">
@@ -178,10 +179,31 @@ export default function Landing() {
                 Replay any trade candle-by-candle.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                Step through historical setups at 1x, 2x, or 4x speed to see exactly how entries,
-                stops, and Break-Even trailing behaved in real market conditions—before deploying
-                real capital.
+                Scrub through historical setups bar-by-bar at 1x, 2x, or 4x speed to study entries,
+                stops, and targets in real market conditions before risking real capital.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 07 · TRAXO AI ORB ── */}
+        <section id="traxo-ai" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <div className="lg:col-span-4 space-y-4">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
+                07 · TRAXO AI Orb
+              </div>
+              <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
+                An autonomous guide that moves with you.
+              </h2>
+              <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+                Not a static help chat. TRAXO AI is a draggable liquid-silver orb that understands
+                the entire platform—taking you straight to the right screen, circling the exact
+                button to click, and answering every question in plain English.
+              </p>
+            </div>
+            <div className="lg:col-span-8">
+              <TraxoAIOrbDemo />
             </div>
           </div>
         </section>
@@ -192,7 +214,7 @@ export default function Landing() {
             Start trading with TRAXO.
           </h2>
           <p className="text-sm sm:text-base text-[#A1A1AA] max-w-xl">
-            Configure TRAXO Paper in seconds or connect your cTrader account directly.
+            Activate TRAXO Paper in Settings or connect your cTrader broker in under a minute.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <Link
