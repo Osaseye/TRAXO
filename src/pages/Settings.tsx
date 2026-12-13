@@ -280,6 +280,13 @@ export default function Settings() {
   }
   const [activeSection, setActiveSection] = useState<SettingsSectionView>(resolveInitialSection)
 
+  // Sync sub-page when TRAXO AI or external links navigate to /settings?section=...
+  useEffect(() => {
+    const next = resolveInitialSection()
+    setActiveSection((prev) => (prev === next ? prev : next))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams])
+
   const navigateSection = (next: SettingsSectionView) => {
     setActiveSection(next)
     const params = new URLSearchParams(searchParams)

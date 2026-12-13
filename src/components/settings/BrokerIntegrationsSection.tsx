@@ -197,6 +197,7 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
+                data-traxo-guide="ctrader-connect-btn"
                 onClick={handleToggleRouting}
                 disabled={busy}
                 className="h-9 px-4 rounded-full bg-[#F4F4F5] text-[#09090B] text-xs font-semibold hover:bg-white transition-colors disabled:opacity-50"
