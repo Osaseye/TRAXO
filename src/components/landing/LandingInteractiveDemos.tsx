@@ -980,28 +980,15 @@ function SilverTraxoOrb({ sizeClass = 'w-11 h-11', markClass = 'w-5 h-5' }: { si
           '0 8px 24px rgba(0,0,0,0.7), inset 0 1px 2px rgba(255,255,255,0.85), 0 0 22px rgba(228,228,231,0.28)',
       }}
     >
-      <svg
-        viewBox="0 0 32 32"
-        fill="none"
-        aria-hidden="true"
-        className={`${markClass} select-none pointer-events-none`}
-        style={{ filter: 'drop-shadow(0 1px 0 rgba(255,255,255,0.65))' }}
-      >
-        <path
-          d="M5 7.5H17.5M11.25 7.5V24.5"
-          stroke="#18181B"
-          strokeOpacity="0.82"
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M16.5 24.5L26.5 9.5M18 11.5L26 24.5"
-          stroke="#18181B"
-          strokeOpacity="0.82"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-        />
-      </svg>
+      <img
+        src="/TRAXO-icon.png"
+        alt="TRAXO"
+        draggable={false}
+        className={`${markClass} object-contain select-none pointer-events-none opacity-75`}
+        style={{
+          filter: 'brightness(0) drop-shadow(0 1px 0 rgba(255,255,255,0.65))',
+        }}
+      />
     </div>
   )
 }

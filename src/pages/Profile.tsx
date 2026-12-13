@@ -3,15 +3,12 @@ import { Link, useNavigate } from 'react-router'
 import { sendPasswordResetEmail } from 'firebase/auth'
 import {
   PiArrowLeft,
-  PiCalendarBlank,
   PiCaretRight,
   PiCheck,
   PiCheckCircle,
   PiCopy,
-  PiEnvelopeSimple,
   PiFloppyDisk,
   PiKey,
-  PiMapPin,
   PiGauge,
   PiShieldCheck,
   PiSignOut,
@@ -133,13 +130,6 @@ export default function Profile() {
   const effectiveEmail = authUser?.email || fallbackEmail
   const operatorUid = authUser?.id || 'local-session'
   const displayName = authUser?.displayName || authUser?.fullName || 'TRAXO Operator'
-  const dobLabel = authUser?.dob
-    ? new Date(authUser.dob).toLocaleDateString(undefined, {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      })
-    : 'DOB not set'
 
   const [savedSuccess, setSavedSuccess] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -298,141 +288,107 @@ export default function Profile() {
           </div>
         )}
 
-        {/* Operator Identity & Telemetry Card (Hub Only) */}
-        <section className={cn('rounded-2xl bg-[#111113] border border-white/[0.07] overflow-hidden', activeView !== 'hub' && 'hidden')}>
-          <div className="p-4 sm:p-6 border-b border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-5">
-            <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#161619] flex items-center justify-center text-[16px] sm:text-[17px] font-semibold text-[#FAFAFA] shrink-0 font-mono">
+        {/* Floating Zero-Card Monochrome Profile Header (Hub Only) */}
+        <section className={cn('space-y-6', activeView !== 'hub' && 'hidden')}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-white/[0.07]">
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-12 h-12 rounded-full border border-white/[0.14] flex items-center justify-center text-sm font-semibold text-[#F4F4F5] shrink-0 font-mono">
                 {initials}
               </div>
 
-              <div className="space-y-1.5 min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[15px] sm:text-[16px] font-semibold text-[#FAFAFA] truncate">
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="text-lg font-semibold tracking-tight bg-gradient-to-b from-white via-[#E4E4E7] to-[#9CA3AF] bg-clip-text text-transparent truncate">
                     {displayName}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#18181B] text-[#34D399] text-[12px] font-medium shrink-0">
-                    Session Active
+                  <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
+                    Active
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] sm:text-[13px] text-[#A1A1AA]">
-                  <span className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
-                    <PiEnvelopeSimple className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
-                    <span className="truncate">{effectiveEmail}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <PiMapPin className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
-                    <span>{authUser?.country || 'Location unset'}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <PiCalendarBlank className="h-3.5 w-3.5 text-[#71717A] shrink-0" />
-                    <span>{dobLabel}</span>
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                  <span className="text-[12px] text-[#71717A]">UID</span>
-                  <code className="px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#161619] text-[12px] font-mono text-[#A1A1AA] truncate max-w-[165px] sm:max-w-[240px]">
-                    {operatorUid}
-                  </code>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#8E8E93]">
+                  <span className="truncate">{effectiveEmail}</span>
+                  <span>·</span>
+                  <span>{authUser?.country || 'Location unset'}</span>
                   <button
                     type="button"
                     onClick={() => void handleCopyUid()}
-                    className="inline-flex items-center gap-1 min-h-[34px] sm:min-h-0 px-2.5 py-1 sm:py-0.5 rounded-lg bg-[#18181B] hover:bg-[#222227] text-[12px] font-medium text-[#A1A1AA] hover:text-[#FAFAFA] transition-colors"
+                    className="inline-flex items-center gap-1 text-[#A1A1AA] hover:text-white transition-colors font-mono"
                     title="Copy UID"
                   >
-                    {copiedUid ? (
-                      <PiCheck className="h-3.5 w-3.5 text-[#34D399]" />
-                    ) : (
-                      <PiCopy className="h-3.5 w-3.5" />
-                    )}
-                    <span>{copiedUid ? 'Copied' : 'Copy'}</span>
+                    {copiedUid ? <PiCheck className="h-3.5 w-3.5" /> : <PiCopy className="h-3.5 w-3.5" />}
+                    <span>{copiedUid ? 'UID Copied' : `${operatorUid.slice(0, 8)}…`}</span>
                   </button>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full sm:w-auto shrink-0">
+            <div className="flex items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => void handlePasswordReset()}
                 disabled={resetState.status === 'sending'}
-                className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] hover:bg-[#222227] text-[13px] font-medium text-[#FAFAFA] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="h-9 px-4 rounded-full border border-white/[0.12] hover:border-white/[0.26] text-xs font-medium text-[#E4E4E7] hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
-                <PiKey className="h-4 w-4 text-[#A1A1AA] shrink-0" />
-                <span className="truncate">
-                  {resetState.status === 'sending' ? 'Sending...' : 'Reset Password'}
-                </span>
+                <PiKey className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                <span>{resetState.status === 'sending' ? 'Sending…' : 'Reset Password'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => void handleLogout()}
                 disabled={authLoading}
-                className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 sm:py-2 rounded-xl bg-[#18181B] hover:bg-white/[0.08] text-[13px] font-medium text-[#F87171] inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="h-9 px-4 rounded-full border border-white/[0.12] hover:border-white/[0.26] text-xs font-medium text-[#A1A1AA] hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
               >
-                <PiSignOut className="h-4 w-4 shrink-0" />
+                <PiSignOut className="h-3.5 w-3.5" />
                 <span>Sign Out</span>
               </button>
             </div>
           </div>
 
           {resetState.status !== 'idle' && resetState.message && (
-            <div
-              className={cn(
-                'px-4 sm:px-6 py-3 border-b border-white/[0.06] flex items-center gap-2 text-[13px]',
-                resetState.status === 'sent'
-                  ? 'bg-[#34D399]/[0.06] text-[#34D399]'
-                  : 'bg-[#F87171]/[0.06] text-[#F87171]',
-              )}
-            >
+            <div className="py-2 text-xs text-[#D4D4D8] flex items-center gap-2">
               {resetState.status === 'sent' ? (
-                <PiCheckCircle className="h-4 w-4 shrink-0" />
+                <PiCheckCircle className="h-4 w-4 shrink-0 text-[#E4E4E7]" />
               ) : (
-                <PiWarningCircle className="h-4 w-4 shrink-0" />
+                <PiWarningCircle className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
               )}
               <span>{resetState.message}</span>
             </div>
           )}
 
-          {/* Unboxed 4-Metric Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4">
-            <div className="p-4 sm:p-5 space-y-1 border-r border-b sm:border-b-0 border-white/[0.06]">
-              <span className="text-[12px] text-[#71717A] block">Account Baseline</span>
-              <span className="text-[17px] sm:text-[18px] font-semibold font-mono tabular-nums text-[#FAFAFA] block truncate">
+          {/* Clean Floating 4-Metric Hairline Strip (Zero Cards, Zero Colored Text) */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 pb-6 border-b border-white/[0.07]">
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase tracking-[0.12em] text-[#71717A] block">Account Baseline</span>
+              <span className="text-lg font-semibold font-mono tabular-nums text-[#F4F4F5] block truncate">
                 {formatCurrency(accountBalance)}
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-1 border-b sm:border-b-0 sm:border-r border-white/[0.06]">
-              <span className="text-[12px] text-[#71717A] block">Risk Sizing</span>
-              <span className="text-[17px] sm:text-[18px] font-semibold font-mono tabular-nums text-[#FAFAFA] block truncate">
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase tracking-[0.12em] text-[#71717A] block">Risk Sizing</span>
+              <span className="text-lg font-semibold font-mono tabular-nums text-[#F4F4F5] block truncate">
                 {riskMode === 'fixedAmount'
                   ? `${formatCurrency(fixedRiskAmount)}`
                   : `${riskPerTradePct.toFixed(1)}%`}
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-1 border-r border-white/[0.06]">
-              <span className="text-[12px] text-[#71717A] block">Daily Loss Cap</span>
-              <span className="text-[17px] sm:text-[18px] font-semibold font-mono tabular-nums text-[#F87171] block">
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase tracking-[0.12em] text-[#71717A] block">Daily Loss Cap</span>
+              <span className="text-lg font-semibold font-mono tabular-nums text-[#F4F4F5] block">
                 {maxDailyLossPct.toFixed(1)}%
               </span>
             </div>
 
-            <div className="p-4 sm:p-5 space-y-1">
-              <span className="text-[12px] text-[#71717A] block">Journal Record</span>
+            <div className="space-y-1">
+              <span className="text-[11px] uppercase tracking-[0.12em] text-[#71717A] block">Journal Record</span>
               <div className="flex items-baseline gap-2 flex-wrap">
-                <span
-                  className={cn(
-                    'text-[17px] sm:text-[18px] font-semibold font-mono tabular-nums',
-                    journalStats.winRate >= 50 ? 'text-[#34D399]' : 'text-[#FAFAFA]',
-                  )}
-                >
+                <span className="text-lg font-semibold font-mono tabular-nums text-[#F4F4F5]">
                   {journalStats.winRate}%
                 </span>
-                <span className="text-[12px] font-mono tabular-nums text-[#71717A]">
+                <span className="text-xs font-mono tabular-nums text-[#71717A]">
                   {journalStats.wins}W/{journalStats.losses}L
                 </span>
               </div>
