@@ -74,11 +74,12 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
     setError(null)
     try {
       const res = (await startOAuthBrokerConnect('ctrader', envChoice)) as {
+        authorizeUrl?: string
         authUrl?: string
         url?: string
         error?: string
       }
-      const targetUrl = res?.authUrl || res?.url
+      const targetUrl = res?.authorizeUrl || res?.authUrl || res?.url
       if (!targetUrl) {
         throw new Error(res?.error || 'Could not start cTrader OAuth flow.')
       }
