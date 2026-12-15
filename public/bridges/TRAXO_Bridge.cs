@@ -126,7 +126,7 @@ namespace cAlgo.Robots
                         : Math.Round(st.EntryPrice - riskDist * 0.10, sym.Digits);
                     double? nextTp = st.Tp2.HasValue ? Math.Round(st.Tp2.Value, sym.Digits) : pos.TakeProfit;
 
-                    var res = ModifyPosition(pos, beSl, nextTp);
+                    var res = ModifyPosition(pos, beSl, nextTp, ProtectionType.Absolute);
                     if (res.IsSuccessful)
                     {
                         st.BeMoved = true;
@@ -141,7 +141,7 @@ namespace cAlgo.Robots
                     double trailSl = st.Side == TradeType.Buy
                         ? Math.Round(st.EntryPrice + riskDist * 0.50, sym.Digits)
                         : Math.Round(st.EntryPrice - riskDist * 0.50, sym.Digits);
-                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit);
+                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit, ProtectionType.Absolute);
                     if (res.IsSuccessful)
                     {
                         st.TrailStep = 2;
@@ -154,7 +154,7 @@ namespace cAlgo.Robots
                     double trailSl = st.Side == TradeType.Buy
                         ? Math.Round(st.EntryPrice + riskDist * 1.00, sym.Digits)
                         : Math.Round(st.EntryPrice - riskDist * 1.00, sym.Digits);
-                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit);
+                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit, ProtectionType.Absolute);
                     if (res.IsSuccessful)
                     {
                         st.TrailStep = 3;
@@ -258,7 +258,7 @@ namespace cAlgo.Robots
                 double limitP = Math.Round(price.Value, sym.Digits);
                 double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
                 double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
-                res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, null, comment);
+                res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, null, comment);
                 if (!res.IsSuccessful)
                 {
                     // Fallback to Market if price already crossed limit
@@ -358,7 +358,7 @@ namespace cAlgo.Robots
                     side = o.TradeType == TradeType.Buy ? "BUY" : "SELL",
                     volume = o.Quantity,
                     openPrice = o.TargetPrice,
-                    time = o.TimeInForce.ToString()
+                    time = o.ExpirationTime.HasValue ? o.ExpirationTime.Value.ToString("o") : ""
                 }).ToList();
 
                 var payload = new
