@@ -11,6 +11,7 @@ import {
   CTraderLogo,
   CTRADER_SUPPORTED_BROKERS,
 } from '@/components/brand/BrokerAndMarketIcons'
+import { NativeBridgeSection } from '@/components/settings/NativeBridgeSection'
 
 interface PublicOAuthBrokerSummary {
   provider: 'ctrader' | 'tradovate'
@@ -250,6 +251,9 @@ export function BrokerIntegrationsSection({ visible }: { visible: boolean }) {
           </div>
         )}
       </div>
+
+      {/* TRAXO Native Bridge (cTrader Cloud cBot & MT5 EA — Zero External API Blocks) */}
+      <NativeBridgeSection />
 
       {/* Supported Brokers Under cTrader — Clean 1-Row List with Real Full-Color Broker Logos */}
       <div className="space-y-3">

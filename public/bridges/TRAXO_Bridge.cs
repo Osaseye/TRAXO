@@ -1,0 +1,402 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using cAlgo.API;
+using cAlgo.API.Internals;
+
+namespace cAlgo.Robots
+{
+    /// <summary>
+    /// TRAXO Native cTrader Cloud & Desktop Execution Bridge
+    /// - Zero strategy IP inside: polls your personal TRAXO Bridge Key for approved signals.
+    /// - Executes natively inside cTrader (immune to external Open API CHANNEL_IS_BLOCKED).
+    /// - Syncs live balance, equity, margin & open positions back to TRAXO Dashboard & Telegram.
+    /// - Runs native tick-level Dynamic TP1 -> Break-Even -> TP2 trailing protection.
+    /// </summary>
+    [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.FullAccess)]
+    public class TRAXO_Bridge : Robot
+    {
+        [Parameter("TRAXO Bridge Key", DefaultValue = "")]
+        public string BridgeKey { get; set; }
+
+        [Parameter("TRAXO Server URL", DefaultValue = "https://traxo-backend-feft.onrender.com")]
+        public string ServerUrl { get; set; }
+
+        [Parameter("Poll Interval (sec)", DefaultValue = 2, MinValue = 1, MaxValue = 15)]
+        public int PollIntervalSeconds { get; set; }
+
+        [Parameter("Account Sync (sec)", DefaultValue = 10, MinValue = 5, MaxValue = 60)]
+        public int SyncIntervalSeconds { get; set; }
+
+        [Parameter("Enable Native TP1/BE/TP2 Trail", DefaultValue = true)]
+        public bool EnableDynamicBeTrail { get; set; }
+
+        [Parameter("Symbol Prefix (optional)", DefaultValue = "")]
+        public string SymbolPrefix { get; set; }
+
+        [Parameter("Symbol Suffix (optional)", DefaultValue = "")]
+        public string SymbolSuffix { get; set; }
+
+        private HttpClient _http;
+        private int _tickCounter;
+        private bool _pollBusy;
+        private bool _syncBusy;
+
+        private class ManagedPosState
+        {
+            public long PositionId;
+            public string SymbolName;
+            public TradeType Side;
+            public double EntryPrice;
+            public double InitialSl;
+            public double? Tp2;
+            public bool BeMoved;
+            public int TrailStep;
+        }
+
+        private readonly Dictionary<long, ManagedPosState> _managed = new Dictionary<long, ManagedPosState>();
+
+        protected override void OnStart()
+        {
+            if (string.IsNullOrWhiteSpace(BridgeKey) || !BridgeKey.Trim().StartsWith("traxo_br_"))
+            {
+                Print("[TRAXO Bridge] ERROR: Paste your valid TRAXO Bridge Key (traxo_br_...) in cBot parameters.");
+                Stop();
+                return;
+            }
+
+            _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+            _http.DefaultRequestHeaders.Add("X-TRAXO-Bridge-Key", BridgeKey.Trim());
+
+            Print("[TRAXO Bridge] Started on {0} #{1} ({2}) | Bal: {3} {4}",
+                Account.BrokerName, Account.Number, Account.IsLive ? "LIVE" : "DEMO",
+                Account.Balance.ToString("F2", CultureInfo.InvariantCulture), Account.Asset.Name);
+
+            SyncAccountToTraxo();
+            Timer.Start(1);
+        }
+
+        protected override void OnTimer()
+        {
+            _tickCounter++;
+            if (_tickCounter % Math.Max(1, PollIntervalSeconds) == 0 && !_pollBusy)
+            {
+                PollTraxoCommands();
+            }
+            if (_tickCounter % Math.Max(5, SyncIntervalSeconds) == 0 && !_syncBusy)
+            {
+                SyncAccountToTraxo();
+            }
+        }
+
+        protected override void OnTick()
+        {
+            if (!EnableDynamicBeTrail || _managed.Count == 0) return;
+
+            var toRemove = new List<long>();
+            foreach (var kvp in _managed)
+            {
+                var pos = Positions.FirstOrDefault(p => p.Id == kvp.Key);
+                if (pos == null)
+                {
+                    toRemove.Add(kvp.Key);
+                    continue;
+                }
+
+                var st = kvp.Value;
+                var sym = Symbols.GetSymbol(st.SymbolName);
+                if (sym == null) continue;
+
+                double riskDist = Math.Abs(st.EntryPrice - st.InitialSl);
+                if (riskDist <= 0) continue;
+
+                double curPrice = st.Side == TradeType.Buy ? sym.Bid : sym.Ask;
+                double profitDist = st.Side == TradeType.Buy ? (curPrice - st.EntryPrice) : (st.EntryPrice - curPrice);
+                double currentR = profitDist / riskDist;
+
+                // +1.0R -> Move SL to Break-Even (+0.10R) and extend TP to TP2
+                if (!st.BeMoved && currentR >= 1.0)
+                {
+                    double beSl = st.Side == TradeType.Buy
+                        ? Math.Round(st.EntryPrice + riskDist * 0.10, sym.Digits)
+                        : Math.Round(st.EntryPrice - riskDist * 0.10, sym.Digits);
+                    double? nextTp = st.Tp2.HasValue ? Math.Round(st.Tp2.Value, sym.Digits) : pos.TakeProfit;
+
+                    var res = ModifyPosition(pos, beSl, nextTp);
+                    if (res.IsSuccessful)
+                    {
+                        st.BeMoved = true;
+                        st.TrailStep = 1;
+                        Print("[TRAXO Bridge] +1.0R BE+TP2 locked on {0} #{1} -> SL={2}, TP={3}",
+                            st.SymbolName, pos.Id, beSl, nextTp);
+                    }
+                }
+                // +1.5R -> Trail SL to +0.50R
+                else if (st.TrailStep < 2 && currentR >= 1.5)
+                {
+                    double trailSl = st.Side == TradeType.Buy
+                        ? Math.Round(st.EntryPrice + riskDist * 0.50, sym.Digits)
+                        : Math.Round(st.EntryPrice - riskDist * 0.50, sym.Digits);
+                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit);
+                    if (res.IsSuccessful)
+                    {
+                        st.TrailStep = 2;
+                        Print("[TRAXO Bridge] +1.5R Trail locked on {0} #{1} -> SL={2}", st.SymbolName, pos.Id, trailSl);
+                    }
+                }
+                // +2.0R -> Trail SL to +1.00R
+                else if (st.TrailStep < 3 && currentR >= 2.0)
+                {
+                    double trailSl = st.Side == TradeType.Buy
+                        ? Math.Round(st.EntryPrice + riskDist * 1.00, sym.Digits)
+                        : Math.Round(st.EntryPrice - riskDist * 1.00, sym.Digits);
+                    var res = ModifyPosition(pos, trailSl, pos.TakeProfit);
+                    if (res.IsSuccessful)
+                    {
+                        st.TrailStep = 3;
+                        Print("[TRAXO Bridge] +2.0R Trail locked on {0} #{1} -> SL={2}", st.SymbolName, pos.Id, trailSl);
+                    }
+                }
+            }
+
+            foreach (var id in toRemove) _managed.Remove(id);
+        }
+
+        private Symbol ResolveBrokerSymbol(string canonical)
+        {
+            string clean = (canonical ?? "").Replace("/", "").Trim().ToUpperInvariant();
+            var candidates = new List<string>
+            {
+                SymbolPrefix + clean + SymbolSuffix,
+                clean
+            };
+            if (clean == "XAUUSD")
+            {
+                candidates.Add(SymbolPrefix + "GOLD" + SymbolSuffix);
+                candidates.Add("GOLD");
+                candidates.Add("XAUUSDm");
+                candidates.Add("XAUUSD.p");
+            }
+
+            foreach (var c in candidates)
+            {
+                if (string.IsNullOrWhiteSpace(c)) continue;
+                var s = Symbols.GetSymbol(c);
+                if (s != null) return s;
+            }
+            return null;
+        }
+
+        private void PollTraxoCommands()
+        {
+            _pollBusy = true;
+            try
+            {
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/poll";
+                var resp = _http.GetAsync(url).GetAwaiter().GetResult();
+                if (!resp.IsSuccessStatusCode) return;
+
+                string body = resp.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                using (var doc = JsonDocument.Parse(body))
+                {
+                    if (!doc.RootElement.TryGetProperty("commands", out var cmds) || cmds.ValueKind != JsonValueKind.Array)
+                        return;
+
+                    foreach (var cmd in cmds.EnumerateArray())
+                    {
+                        ExecuteQueuedCommand(cmd);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Poll warning: {0}", ex.Message);
+            }
+            finally
+            {
+                _pollBusy = false;
+            }
+        }
+
+        private void ExecuteQueuedCommand(JsonElement cmd)
+        {
+            string cmdId = cmd.TryGetProperty("id", out var idEl) ? idEl.GetString() : "";
+            string type = cmd.TryGetProperty("type", out var tEl) ? tEl.GetString() : "OPEN_ORDER";
+            if (type != "OPEN_ORDER") return;
+
+            string rawSym = cmd.TryGetProperty("symbol", out var sEl) ? sEl.GetString() : "";
+            string action = cmd.TryGetProperty("action", out var aEl) ? aEl.GetString() : "BUY";
+            string entryType = cmd.TryGetProperty("entryType", out var eEl) ? eEl.GetString() : "MARKET";
+            double lots = cmd.TryGetProperty("volume", out var vEl) && vEl.ValueKind == JsonValueKind.Number ? vEl.GetDouble() : 0.01;
+            double? price = cmd.TryGetProperty("price", out var pEl) && pEl.ValueKind == JsonValueKind.Number ? pEl.GetDouble() : (double?)null;
+            double? sl = cmd.TryGetProperty("sl", out var slEl) && slEl.ValueKind == JsonValueKind.Number ? slEl.GetDouble() : (double?)null;
+            double? tp1 = cmd.TryGetProperty("tp1", out var tp1El) && tp1El.ValueKind == JsonValueKind.Number ? tp1El.GetDouble() : (double?)null;
+            double? tp2 = cmd.TryGetProperty("tp2", out var tp2El) && tp2El.ValueKind == JsonValueKind.Number ? tp2El.GetDouble() : (double?)null;
+            string stratId = cmd.TryGetProperty("strategyId", out var stEl) ? stEl.GetString() : "auto";
+
+            var sym = ResolveBrokerSymbol(rawSym);
+            if (sym == null)
+            {
+                SendAck(cmdId, false, null, null, null, "Symbol not found on broker: " + rawSym);
+                return;
+            }
+
+            TradeType side = string.Equals(action, "SELL", StringComparison.OrdinalIgnoreCase) ? TradeType.Sell : TradeType.Buy;
+            double volUnits = sym.NormalizeVolumeInUnits(sym.QuantityToVolumeInUnits(lots), RoundingMode.ToNearest);
+            if (volUnits < sym.VolumeInUnitsMin) volUnits = sym.VolumeInUnitsMin;
+
+            string comment = "TRAXO:" + (stratId ?? "auto");
+            if (comment.Length > 30) comment = comment.Substring(0, 30);
+
+            TradeResult res;
+            if (string.Equals(entryType, "LIMIT", StringComparison.OrdinalIgnoreCase) && price.HasValue)
+            {
+                double limitP = Math.Round(price.Value, sym.Digits);
+                double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
+                double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
+                res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, null, comment);
+                if (!res.IsSuccessful)
+                {
+                    // Fallback to Market if price already crossed limit
+                    double refP = side == TradeType.Buy ? sym.Ask : sym.Bid;
+                    double? mSlPips = sl.HasValue ? Math.Round(Math.Abs(refP - sl.Value) / sym.PipSize, 1) : (double?)null;
+                    double? mTpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - refP) / sym.PipSize, 1) : (double?)null;
+                    res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", mSlPips, mTpPips, comment);
+                }
+            }
+            else
+            {
+                double refP = side == TradeType.Buy ? sym.Ask : sym.Bid;
+                double? slPips = sl.HasValue ? Math.Round(Math.Abs(refP - sl.Value) / sym.PipSize, 1) : (double?)null;
+                double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - refP) / sym.PipSize, 1) : (double?)null;
+                res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", slPips, tpPips, comment);
+            }
+
+            if (res.IsSuccessful)
+            {
+                long? posId = res.Position != null ? res.Position.Id : (long?)null;
+                long? ordId = res.PendingOrder != null ? res.PendingOrder.Id : (long?)null;
+                double? execPrice = res.Position != null ? res.Position.EntryPrice : price;
+
+                if (posId.HasValue && sl.HasValue && EnableDynamicBeTrail)
+                {
+                    _managed[posId.Value] = new ManagedPosState
+                    {
+                        PositionId = posId.Value,
+                        SymbolName = sym.Name,
+                        Side = side,
+                        EntryPrice = res.Position.EntryPrice,
+                        InitialSl = sl.Value,
+                        Tp2 = tp2,
+                        BeMoved = false,
+                        TrailStep = 0
+                    };
+                }
+
+                Print("[TRAXO Bridge] EXECUTED {0} {1} ({2}L) -> Pos#{3}", action, sym.Name, lots, posId);
+                SendAck(cmdId, true, ordId?.ToString(), posId?.ToString(), execPrice, null);
+                SyncAccountToTraxo();
+            }
+            else
+            {
+                string err = res.Error.HasValue ? res.Error.Value.ToString() : "Broker order rejected";
+                Print("[TRAXO Bridge] FAILED {0} {1}: {2}", action, sym.Name, err);
+                SendAck(cmdId, false, null, null, null, err);
+            }
+        }
+
+        private void SendAck(string commandId, bool ok, string orderId, string positionId, double? executedPrice, string error)
+        {
+            try
+            {
+                var payload = new
+                {
+                    commandId,
+                    ok,
+                    brokerOrderId = orderId,
+                    brokerPositionId = positionId,
+                    executedPrice,
+                    error
+                };
+                string json = JsonSerializer.Serialize(payload);
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/ack";
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                _http.PostAsync(url, content).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Ack warning: {0}", ex.Message);
+            }
+        }
+
+        private void SyncAccountToTraxo()
+        {
+            _syncBusy = true;
+            try
+            {
+                var posList = Positions.Select(p => new
+                {
+                    id = p.Id.ToString(),
+                    symbol = p.SymbolName,
+                    direction = p.TradeType == TradeType.Buy ? "BUY" : "SELL",
+                    volume = p.Quantity,
+                    openPrice = p.EntryPrice,
+                    sl = p.StopLoss,
+                    tp = p.TakeProfit,
+                    profit = p.NetProfit,
+                    time = p.EntryTime.ToString("o")
+                }).ToList();
+
+                var ordList = PendingOrders.Select(o => new
+                {
+                    id = o.Id.ToString(),
+                    symbol = o.SymbolName,
+                    side = o.TradeType == TradeType.Buy ? "BUY" : "SELL",
+                    volume = o.Quantity,
+                    openPrice = o.TargetPrice,
+                    time = o.TimeInForce.ToString()
+                }).ToList();
+
+                var payload = new
+                {
+                    platform = "ctrader_cbot",
+                    brokerName = Account.BrokerName,
+                    accountLogin = Account.Number.ToString(),
+                    environment = Account.IsLive ? "live" : "demo",
+                    currency = Account.Asset.Name,
+                    leverage = Account.PreciseLeverage,
+                    balance = Math.Round(Account.Balance, 2),
+                    equity = Math.Round(Account.Equity, 2),
+                    margin = Math.Round(Account.Margin, 2),
+                    freeMargin = Math.Round(Account.FreeMargin, 2),
+                    positions = posList,
+                    orders = ordList
+                };
+
+                string json = JsonSerializer.Serialize(payload);
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/sync";
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                _http.PostAsync(url, content).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Sync warning: {0}", ex.Message);
+            }
+            finally
+            {
+                _syncBusy = false;
+            }
+        }
+
+        protected override void OnStop()
+        {
+            Timer.Stop();
+            _http?.Dispose();
+            Print("[TRAXO Bridge] Stopped.");
+        }
+    }
+}
