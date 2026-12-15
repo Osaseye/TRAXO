@@ -253,26 +253,59 @@ namespace cAlgo.Robots
             if (comment.Length > 30) comment = comment.Substring(0, 30);
 
             TradeResult res;
+            double liveRef = side == TradeType.Buy ? sym.Ask : sym.Bid;
+
+            // Strict SL-side safety check: NEVER execute an order if live market price has already breached Stop Loss!
+            if (sl.HasValue)
+            {
+                bool slBreached = (side == TradeType.Buy && liveRef <= sl.Value) ||
+                                  (side == TradeType.Sell && liveRef >= sl.Value);
+                if (slBreached)
+                {
+                    string reason = string.Format(CultureInfo.InvariantCulture,
+                        "SL already breached (side={0}, live={1}, sl={2})", side, liveRef, sl.Value);
+                    Print("[TRAXO Bridge] REJECTED {0} {1}: {2}", action, sym.Name, reason);
+                    SendAck(cmdId, false, null, null, liveRef, reason);
+                    return;
+                }
+            }
+
             if (string.Equals(entryType, "LIMIT", StringComparison.OrdinalIgnoreCase) && price.HasValue)
             {
                 double limitP = Math.Round(price.Value, sym.Digits);
-                double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
-                double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
-                res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, null, comment);
-                if (!res.IsSuccessful)
+                bool limitOnValidSide = (side == TradeType.Buy && limitP < sym.Ask) ||
+                                        (side == TradeType.Sell && limitP > sym.Bid);
+                if (limitOnValidSide)
                 {
-                    // Fallback to Market if price already crossed limit
-                    double refP = side == TradeType.Buy ? sym.Ask : sym.Bid;
-                    double? mSlPips = sl.HasValue ? Math.Round(Math.Abs(refP - sl.Value) / sym.PipSize, 1) : (double?)null;
-                    double? mTpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - refP) / sym.PipSize, 1) : (double?)null;
+                    double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
+                    double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
+                    res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, null, comment);
+                }
+                else
+                {
+                    // Only fallback to Market if drift past limit is <= 0.5R and SL is strictly on the valid side
+                    double slDist = sl.HasValue ? Math.Abs(limitP - sl.Value) : 0;
+                    double drift = Math.Abs(liveRef - limitP);
+                    if (slDist > 0 && drift > slDist * 0.5)
+                    {
+                        string reason = "Stale LIMIT drifted > 0.5R past entry";
+                        Print("[TRAXO Bridge] REJECTED {0} {1}: {2}", action, sym.Name, reason);
+                        SendAck(cmdId, false, null, null, liveRef, reason);
+                        return;
+                    }
+                    double? mSlPips = sl.HasValue ? Math.Round(Math.Abs(liveRef - sl.Value) / sym.PipSize, 1) : (double?)null;
+                    double? mTpPips = (tp1.HasValue && ((side == TradeType.Buy && tp1.Value > liveRef) || (side == TradeType.Sell && tp1.Value < liveRef)))
+                        ? Math.Round(Math.Abs(tp1.Value - liveRef) / sym.PipSize, 1)
+                        : (double?)null;
                     res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", mSlPips, mTpPips, comment);
                 }
             }
             else
             {
-                double refP = side == TradeType.Buy ? sym.Ask : sym.Bid;
-                double? slPips = sl.HasValue ? Math.Round(Math.Abs(refP - sl.Value) / sym.PipSize, 1) : (double?)null;
-                double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - refP) / sym.PipSize, 1) : (double?)null;
+                double? slPips = sl.HasValue ? Math.Round(Math.Abs(liveRef - sl.Value) / sym.PipSize, 1) : (double?)null;
+                double? tpPips = (tp1.HasValue && ((side == TradeType.Buy && tp1.Value > liveRef) || (side == TradeType.Sell && tp1.Value < liveRef)))
+                    ? Math.Round(Math.Abs(tp1.Value - liveRef) / sym.PipSize, 1)
+                    : (double?)null;
                 res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", slPips, tpPips, comment);
             }
 
