@@ -524,6 +524,43 @@ export default function Settings() {
     }
   }
 
+  async function handleApplyRecoveryPath(path: 'A' | 'B') {
+    const isPathA = path === 'A'
+    const forexSymbols = ['USDJPY', 'GBPUSD', 'EURUSD', 'AUDUSD']
+    const nextPatch = {
+      autoTradeGuardrailsEnabled: isPathA,
+      autoTradeAccountTier: 'micro' as const,
+      riskMode: 'fixedAmount' as const,
+      fixedRiskAmount: 2,
+      riskPerTradePct: 8,
+      autoTradeMaxPositions: 3,
+      maxDailyLossPct: 20,
+      autoTradeSessionFilter: 'london_ny_clean' as const,
+      autoTradeAllowedCategories: ['forex'],
+      autoTradeAllowedSymbols: forexSymbols,
+    }
+    useTradingContextStore.setState(nextPatch)
+    try {
+      await postTradingContext({
+        ...nextPatch,
+        guardrailsEnabled: isPathA,
+      })
+      showToast(
+        isPathA ? 'Path A · Guarded Recovery Active' : 'Path B · Controlled RAW Active',
+        isPathA
+          ? 'Guarded ON · Clean Forex · $2 risk · Max 3 open · 20% daily cap.'
+          : 'RAW ON · Clean Forex · $2 risk · Pair with Telegram /watch lock.',
+        'success',
+      )
+    } catch (err) {
+      showToast(
+        'Preset Sync Failed',
+        err instanceof Error ? err.message : 'Could not sync Path preset to server.',
+        'error',
+      )
+    }
+  }
+
   const riskBudget =
     riskMode === 'fixedAmount' ? fixedRiskAmount : (accountBalance * riskPerTradePct) / 100
   const dailyLossBudget = (accountBalance * maxDailyLossPct) / 100
@@ -946,6 +983,93 @@ export default function Settings() {
                 </div>
               )}
             </div>
+
+            {/* 1-Tap Execution Profiles: Path A (Guarded Recovery) vs Path B (Controlled RAW) */}
+            {(() => {
+              const isForexScope =
+                autoTradeAllowedSymbols.length === 4 &&
+                ['USDJPY', 'GBPUSD', 'EURUSD', 'AUDUSD'].every((s) =>
+                  autoTradeAllowedSymbols.includes(s),
+                )
+              const isPathAActive =
+                autoTradeGuardrailsEnabled &&
+                Number(fixedRiskAmount) === 2 &&
+                Number(autoTradeMaxPositions) === 3 &&
+                isForexScope
+              const isPathBActive =
+                !autoTradeGuardrailsEnabled &&
+                Number(fixedRiskAmount) === 2 &&
+                isForexScope
+              return (
+                <div className="p-4 sm:p-5 sm:px-6 space-y-3">
+                  <div className="space-y-0.5">
+                    <div className="text-[14px] font-medium text-[#FAFAFA]">
+                      Quick Execution Profile (Path A / Path B)
+                    </div>
+                    <div className="text-[13px] text-[#71717A]">
+                      1-tap switch between protected micro-account recovery and controlled RAW execution.
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => void handleApplyRecoveryPath('A')}
+                      className={cn(
+                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                        isPathAActive
+                          ? 'bg-[#F4F4F5] text-[#09090B] border-[#F4F4F5]'
+                          : 'bg-[#0D0D10] text-[#E4E4E7] border-white/[0.09] hover:border-white/[0.22]',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold">Path A · Guarded Recovery</span>
+                        {isPathAActive && (
+                          <span className="text-[10.5px] font-mono uppercase tracking-wider opacity-75">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className={cn(
+                          'mt-1 text-[11.5px] leading-snug',
+                          isPathAActive ? 'text-[#27272A]' : 'text-[#8E8E93]',
+                        )}
+                      >
+                        Guarded ON · Clean Forex · $2 risk · Max 3 open · 20% daily cap
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void handleApplyRecoveryPath('B')}
+                      className={cn(
+                        'rounded-xl border px-3.5 py-3 text-left transition-colors',
+                        isPathBActive
+                          ? 'bg-[#F4F4F5] text-[#09090B] border-[#F4F4F5]'
+                          : 'bg-[#0D0D10] text-[#E4E4E7] border-white/[0.09] hover:border-white/[0.22]',
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-semibold">Path B · Controlled RAW</span>
+                        {isPathBActive && (
+                          <span className="text-[10.5px] font-mono uppercase tracking-wider opacity-75">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className={cn(
+                          'mt-1 text-[11.5px] leading-snug',
+                          isPathBActive ? 'text-[#27272A]' : 'text-[#8E8E93]',
+                        )}
+                      >
+                        RAW ON · Clean Forex · $2 risk · Pair with Telegram /watch lock
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              )
+            })()}
 
             {/* Default Risk Per Trade ($) */}
             <div className="p-4 sm:p-5 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
