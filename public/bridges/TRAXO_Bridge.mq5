@@ -413,20 +413,31 @@ void ExecuteCommandJson(const string &cmdJson) {
 
    bool ok = false;
    bool placedLimit = false;
+   bool attemptedLimit = false;
 
    if(entryType == "LIMIT" && price > 0) {
       double limitPrice = NormalizePrice(sym, price);
       bool validLimit = (isBuy && limitPrice < ask) || (!isBuy && limitPrice > bid);
       if(validLimit) {
+         attemptedLimit = true;
          ok = isBuy
             ? trade.BuyLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_GTC, 0, comment)
             : trade.SellLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_GTC, 0, comment);
          placedLimit = ok;
+      } else {
+         // Price already crossed limit: only convert to MARKET if drift <= 0.5R
+         double slDist = (slNorm > 0) ? MathAbs(limitPrice - slNorm) : 0.0;
+         double drift  = MathAbs(refPrice - limitPrice);
+         if(slDist > 0 && drift > slDist * 0.5) {
+            Print("[TRAXO Bridge] REJECTED stale LIMIT ", action, " ", sym, ": drifted > 0.5R past entry");
+            SendAck(cmdId, false, "", "", refPrice, "Stale LIMIT drifted > 0.5R past entry");
+            return;
+         }
       }
    }
 
-   // Fallback or direct MARKET execution
-   if(!placedLimit) {
+   // Direct MARKET execution (never blindly retry a failed valid LIMIT as MARKET!)
+   if(!attemptedLimit && !placedLimit) {
       ok = isBuy
          ? trade.Buy(lots, sym, 0.0, slNorm, tpNorm, comment)
          : trade.Sell(lots, sym, 0.0, slNorm, tpNorm, comment);

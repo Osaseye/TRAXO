@@ -276,6 +276,7 @@ export interface ExecutePaperTradeParams {
   reasons?: string[];
   confluence?: unknown;
   comment?: string;
+  venue?: 'paper' | 'live' | 'auto';
 }
 
 interface IncomingCandlePayload {

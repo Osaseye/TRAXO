@@ -1359,6 +1359,7 @@ export default function Dashboard() {
         signalTime: Number.isFinite(signalTimeRaw) ? signalTimeRaw : undefined,
         reasons: raw.reason,
         confluence: isLegacy ? undefined : raw.confluence,
+        venue: 'paper',
       })
 
       if (result?.success) {
@@ -1533,6 +1534,7 @@ export default function Dashboard() {
           manualPlanner.entryType === 'limit' ? 'Manual Limit Order' : 'Manual Market Order',
         riskAmountUsd: activeRiskUsd,
         rr: plannerRR,
+        venue: 'paper',
       })
 
       if (result?.success) {
