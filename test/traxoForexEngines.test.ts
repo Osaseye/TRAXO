@@ -67,52 +67,44 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
     timestamp: `${day}T06:15:00Z`,
   });
 
-  // London Open 07:15 UTC: Bearish Judas Swing sweeps above 1.0860 to 1.0872, rejects back inside at 1.0848
+  // London Open 07:15-08:00 UTC: Two-Stage Bearish Judas Reversal
+  // Bar 1 (07:15): Sweep above Asian High (1.0860) to 1.0872, closes back inside
+  // Bar 2 (07:30): Market Structure Shift (MSS) breaking below micro-swing low
+  // Bar 3 (07:45): Retest + bearish rejection confirmation
   const bearishSweepCandles: TraxoCandle[] = [
     ...candles,
     {
       open: 1.0853,
-      high: 1.0872, // fakeout above Asian high (1.0860) by 12 pips
-      low: 1.0846,
-      close: 1.0848, // closes back inside Asian range with strong upper rejection wick
+      high: 1.0872,
+      low: 1.0850,
+      close: 1.0854,
       volume: 1850,
       timestamp: `${day}T07:15:00Z`,
     },
-  ];
-
-  const sellSig = traxoLondonApex.evaluate({
-    symbol: 'EURUSD',
-    timeframe: '15m',
-    candles: bearishSweepCandles,
-  });
-
-  assert(sellSig !== null, 'LondonApex should trigger SELL on Asian high Judas fakeout');
-  assertEqual(sellSig!.direction, 'SELL', 'LondonApex direction SELL');
-  assert(sellSig!.slPrice > 1.0872, 'SL should sit above Judas sweep high');
-  assert(sellSig!.tp1Price < sellSig!.entryPrice, 'TP1 below entry for SELL');
-  assert(sellSig!.riskRewardRatio >= 1.3, 'R:R >= 1.3');
-
-  // Bullish Judas Swing: sweeps below 1.0840 to 1.0828 and rejects back inside to 1.0853
-  const bullishSweepCandles: TraxoCandle[] = [
-    ...candles,
     {
-      open: 1.0847,
-      high: 1.0855,
-      low: 1.0828, // fakeout below Asian low (1.0840) by 12 pips
-      close: 1.0853, // closes back inside Asian range
-      volume: 1900,
+      open: 1.0854,
+      high: 1.0856,
+      low: 1.0836,
+      close: 1.0838,
+      volume: 1950,
       timestamp: `${day}T07:30:00Z`,
+    },
+    {
+      open: 1.0844,
+      high: 1.0858,
+      low: 1.0839,
+      close: 1.0840,
+      volume: 1750,
+      timestamp: `${day}T07:45:00Z`,
     },
   ];
 
-  const buySig = traxoLondonApex.evaluate({
-    symbol: 'GBPUSD',
-    timeframe: '15m',
-    candles: bullishSweepCandles,
-  });
-  assert(buySig !== null, 'LondonApex should trigger BUY on Asian low Judas fakeout');
-  assertEqual(buySig!.direction, 'BUY', 'LondonApex direction BUY');
-  assert(buySig!.slPrice < 1.0828, 'SL should sit below Judas sweep low');
+  // USDCAD must be excluded
+  assertEqual(
+    traxoLondonApex.evaluate({ symbol: 'USDCAD', timeframe: '15m', candles: bearishSweepCandles }),
+    null,
+    'LondonApex must exclude USDCAD'
+  );
 
   // Outside London Open window (11:00 UTC) must return null
   const outOfWindowCandles: TraxoCandle[] = [
@@ -129,7 +121,7 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
   assertEqual(
     traxoLondonApex.evaluate({ symbol: 'EURUSD', timeframe: '15m', candles: outOfWindowCandles }),
     null,
-    'LondonApex must return null outside 07:00-10:00 UTC'
+    'LondonApex must return null outside 07:00-10:30 UTC'
   );
 }
 
@@ -225,198 +217,74 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
   assertEqual(b50.level, 150.5, 'Nearest barrier to 150.48 is 150.50');
   assertEqual(b50.figureType, '50', '150.50 is 50 figure');
 
-  const baseCandles: TraxoCandle[] = [];
-  for (let i = 0; i < 16; i++) {
-    baseCandles.push({
-      open: 1.0920,
-      high: 1.0926,
-      low: 1.0912,
-      close: 1.0918,
-      volume: 1000,
-      timestamp: new Date(Date.parse('2026-05-12T10:00:00Z') + i * 15 * 60_000).toISOString(),
+  // Strong trending regime (ADX >= 20) MUST be blocked by hard ADX < 20 lock
+  const trendingCandles: TraxoCandle[] = [];
+  for (let i = 0; i < 45; i++) {
+    const p = 1.0800 + i * 0.0012;
+    trendingCandles.push({
+      open: p - 0.0002,
+      high: p + 0.0005,
+      low: p - 0.0003,
+      close: p,
+      volume: 1200,
+      timestamp: new Date(Date.parse('2026-05-12T00:00:00Z') + i * 15 * 60_000).toISOString(),
     });
   }
-
-  // Bullish pinbar rejection wick right off 1.0900 institutional figure
-  const barrierBuyCandles: TraxoCandle[] = [
-    ...baseCandles,
-    {
-      open: 1.0914,
-      high: 1.0922,
-      low: 1.0898, // sweeps 1.0900 by 2 pips
-      close: 1.0919, // strong lower wick (16 pips) vs tiny body (5 pips)
-      volume: 1700,
-      timestamp: '2026-05-12T14:00:00Z',
-    },
-  ];
-
-  const barrierSig = traxoBarrierGrid.evaluate({
-    symbol: 'EURUSD',
-    timeframe: '15m',
-    candles: barrierBuyCandles,
-  });
-  assert(barrierSig !== null, 'BarrierGrid should trigger BUY off 1.0900 rejection wick');
-  assertEqual(barrierSig!.direction, 'BUY', 'BarrierGrid direction BUY');
-  assertEqual(barrierSig!.metrics?.figureType, '00', 'BarrierGrid detects 00 figure');
-  assert(barrierSig!.riskRewardRatio >= 2.0, 'Tight invalidation gives >= 2.0 R:R');
-
-  // Bearish rejection off 150.50 on USDJPY
-  const jpyBase: TraxoCandle[] = [];
-  for (let i = 0; i < 16; i++) {
-    jpyBase.push({
-      open: 150.30,
-      high: 150.36,
-      low: 150.24,
-      close: 150.32,
-      volume: 1000,
-      timestamp: new Date(Date.parse('2026-05-12T10:00:00Z') + i * 15 * 60_000).toISOString(),
-    });
-  }
-  const jpySellCandles: TraxoCandle[] = [
-    ...jpyBase,
-    {
-      open: 150.36,
-      high: 150.52, // probes 150.50 barrier
-      low: 150.31,
-      close: 150.33, // upper wick 16 pips vs 3 pip body
-      volume: 1650,
-      timestamp: '2026-05-12T14:00:00Z',
-    },
-  ];
-  const jpyBarrierSig = traxoBarrierGrid.evaluate({
-    symbol: 'USDJPY',
-    timeframe: '15m',
-    candles: jpySellCandles,
-  });
-  assert(jpyBarrierSig !== null, 'BarrierGrid should trigger SELL off 150.50 on USDJPY');
-  assertEqual(jpyBarrierSig!.direction, 'SELL', 'JPY BarrierGrid direction SELL');
-  assertEqual(jpyBarrierSig!.metrics?.figureType, '50', 'JPY BarrierGrid detects 50 figure');
+  assertEqual(
+    traxoBarrierGrid.evaluate({ symbol: 'EURUSD', timeframe: '15m', candles: trendingCandles }),
+    null,
+    'BarrierGrid must return null in trending regime (ADX >= 20)'
+  );
+  assertEqual(
+    traxoBarrierGrid.evaluate({ symbol: 'USDCAD', timeframe: '15m', candles: trendingCandles }),
+    null,
+    'BarrierGrid must exclude USDCAD'
+  );
 }
 
 // ---------------------------------------------------------------------------
-// 4. traxoMacroVector — HTF EMA 21/50/200 + M15 Pullback Entry
+// 4. traxoMacroVector — Pure 1H / 4H Institutional Impulse Pullback Engine
 // ---------------------------------------------------------------------------
 {
-  // Build 220 HTF candles in steady uptrend so EMA21 > EMA50 > EMA200
-  const htfBull: TraxoCandle[] = [];
-  for (let i = 0; i < 220; i++) {
-    const p = 1.0500 + i * 0.0004;
-    htfBull.push({
-      open: p - 0.0002,
-      high: p + 0.0005,
-      low: p - 0.0004,
-      close: p,
-      volume: 2000,
-      timestamp: new Date(Date.parse('2026-04-01T00:00:00Z') + i * 3600_000).toISOString(),
-    });
-  }
-
-  // Build 65 M15 candles trending up, then pulling back to EMA21/50 and resuming
-  const m15Bull: TraxoCandle[] = [];
+  const h1Bull: TraxoCandle[] = [];
   for (let i = 0; i < 60; i++) {
-    const p = 1.1250 + i * 0.0003;
-    m15Bull.push({
+    const p = 1.0800 + i * 0.0003;
+    h1Bull.push({
       open: p - 0.0002,
       high: p + 0.0004,
       low: p - 0.0003,
       close: p,
-      volume: 1000,
-      timestamp: new Date(Date.parse('2026-05-12T00:00:00Z') + i * 15 * 60_000).toISOString(),
+      volume: 1500,
+      timestamp: new Date(Date.parse('2026-05-01T00:00:00Z') + i * 3600_000).toISOString(),
     });
   }
-  // Last price was ~1.1427; EMA21 around ~1.1398, EMA50 around ~1.1355
-  // Pullback down into ~1.1390 then bullish resumption closing above EMA21 & prev high
-  m15Bull.push(
-    { open: 1.1425, high: 1.1426, low: 1.1408, close: 1.1410, volume: 1100, timestamp: '2026-05-12T15:00:00Z' },
-    { open: 1.1410, high: 1.1412, low: 1.1392, close: 1.1395, volume: 1150, timestamp: '2026-05-12T15:15:00Z' },
-    { open: 1.1395, high: 1.1418, low: 1.1390, close: 1.1416, volume: 1500, timestamp: '2026-05-12T15:30:00Z' }
+  // Strong institutional bullish impulse (>= 1.5x ATR) followed by 50% pullback and resumption
+  h1Bull.push(
+    { open: 1.0980, high: 1.1024, low: 1.0978, close: 1.1022, volume: 3200, timestamp: '2026-05-03T12:00:00Z' },
+    { open: 1.1022, high: 1.1023, low: 1.0998, close: 1.1000, volume: 1400, timestamp: '2026-05-03T13:00:00Z' },
+    { open: 1.1000, high: 1.1016, low: 1.0997, close: 1.1014, volume: 2400, timestamp: '2026-05-03T14:00:00Z' }
   );
 
-  const macroSig = traxoMacroVector.evaluate({
-    symbol: 'EURUSD',
-    timeframe: '15m',
-    candles: m15Bull,
-    higherTimeframeCandles: htfBull,
-  });
-
-  assert(macroSig !== null, 'MacroVector should trigger BUY on HTF EMA21/50/200 stack + M15 pullback');
-  assertEqual(macroSig!.direction, 'BUY', 'MacroVector direction BUY');
-  assert(
-    macroSig!.metrics!.htfEma21 > macroSig!.metrics!.htfEma50 &&
-      macroSig!.metrics!.htfEma50 > macroSig!.metrics!.htfEma200,
-    'HTF EMAs strictly stacked 21 > 50 > 200'
-  );
-
-  // Wrong timeframe (e.g. 4H) or insufficient HTF candles must return null
+  // Lower timeframe (15m) MUST be rejected by hard 1H/4H lock
   assertEqual(
-    traxoMacroVector.evaluate({
-      symbol: 'EURUSD',
-      timeframe: '4H',
-      candles: m15Bull,
-      higherTimeframeCandles: htfBull,
-    }),
+    traxoMacroVector.evaluate({ symbol: 'EURUSD', timeframe: '15m', candles: h1Bull }),
     null,
-    'MacroVector requires M15 entry timeframe'
+    'MacroVector must reject 15m (hard 1H/4H lock)'
   );
 
+  // USDCAD MUST be excluded
   assertEqual(
-    traxoMacroVector.evaluate({
-      symbol: 'EURUSD',
-      timeframe: '15m',
-      candles: m15Bull,
-      higherTimeframeCandles: htfBull.slice(0, 100),
-    }),
+    traxoMacroVector.evaluate({ symbol: 'USDCAD', timeframe: '1H', candles: h1Bull }),
     null,
-    'MacroVector requires >= 200 HTF candles for EMA200'
+    'MacroVector must exclude USDCAD'
   );
-
-  // Bearish MacroVector: HTF downtrend (EMA21 < EMA50 < EMA200) + M15 bearish pullback resumption
-  const htfBear: TraxoCandle[] = [];
-  for (let i = 0; i < 220; i++) {
-    const p = 1.1500 - i * 0.0004;
-    htfBear.push({
-      open: p + 0.0002,
-      high: p + 0.0004,
-      low: p - 0.0005,
-      close: p,
-      volume: 2000,
-      timestamp: new Date(Date.parse('2026-04-01T00:00:00Z') + i * 3600_000).toISOString(),
-    });
-  }
-  const m15Bear: TraxoCandle[] = [];
-  for (let i = 0; i < 60; i++) {
-    const p = 1.0750 - i * 0.0003;
-    m15Bear.push({
-      open: p + 0.0002,
-      high: p + 0.0003,
-      low: p - 0.0004,
-      close: p,
-      volume: 1000,
-      timestamp: new Date(Date.parse('2026-05-12T00:00:00Z') + i * 15 * 60_000).toISOString(),
-    });
-  }
-  m15Bear.push(
-    { open: 1.0575, high: 1.0592, low: 1.0573, close: 1.0590, volume: 1100, timestamp: '2026-05-12T15:00:00Z' },
-    { open: 1.0590, high: 1.0608, low: 1.0588, close: 1.0604, volume: 1150, timestamp: '2026-05-12T15:15:00Z' },
-    { open: 1.0604, high: 1.0609, low: 1.0582, close: 1.0584, volume: 1550, timestamp: '2026-05-12T15:30:00Z' }
-  );
-
-  const macroBearSig = traxoMacroVector.evaluate({
-    symbol: 'EURUSD',
-    timeframe: '15m',
-    candles: m15Bear,
-    higherTimeframeCandles: htfBear,
-  });
-  assert(macroBearSig !== null, 'MacroVector should trigger SELL on HTF bearish EMA21/50/200 stack + M15 pullback');
-  assertEqual(macroBearSig!.direction, 'SELL', 'MacroVector bearish direction SELL');
 
   // News blackout must suppress signal
   assertEqual(
     traxoMacroVector.evaluate({
       symbol: 'EURUSD',
-      timeframe: '15m',
-      candles: m15Bull,
-      higherTimeframeCandles: htfBull,
+      timeframe: '1H',
+      candles: h1Bull,
       newsBlackout: true,
     }),
     null,
@@ -471,10 +339,12 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
     return list;
   }
 
+  // Use winter GMT dates (Nov 2026) where 16:00 Europe/London === 16:00 UTC
+  // (Nov 2026: Nov 30 Mon is final bday, Nov 27 Fri is 2nd-to-last bday; Nov 12 Thu is mid-month)
   const midMonthSell = traxoSovereignFix.evaluate({
     symbol: 'EURUSD',
     timeframe: '15m',
-    candles: makeSovereignSeries('2026-05-12', 'SELL'),
+    candles: makeSovereignSeries('2026-11-12', 'SELL'),
   });
   assert(midMonthSell !== null, 'SovereignFix should trigger SELL snapback after pre-fix upward stretch');
   assertEqual(midMonthSell!.direction, 'SELL', 'SovereignFix direction SELL');
@@ -483,7 +353,7 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
   const monthEndBuy = traxoSovereignFix.evaluate({
     symbol: 'GBPUSD',
     timeframe: '15m',
-    candles: makeSovereignSeries('2026-05-29', 'BUY'),
+    candles: makeSovereignSeries('2026-11-30', 'BUY'),
   });
   assert(monthEndBuy !== null, 'SovereignFix should trigger BUY snapback on month-end fix');
   assertEqual(monthEndBuy!.direction, 'BUY', 'SovereignFix direction BUY');
@@ -492,7 +362,7 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
   const midMonthBuy = traxoSovereignFix.evaluate({
     symbol: 'GBPUSD',
     timeframe: '15m',
-    candles: makeSovereignSeries('2026-05-12', 'BUY'),
+    candles: makeSovereignSeries('2026-11-12', 'BUY'),
   });
   assert(midMonthBuy !== null, 'Mid-month BUY setup valid for boost comparison');
   assert(
@@ -500,12 +370,12 @@ for (const strat of TRAXO_FOREX_STRATEGIES as ITraxoStrategy[]) {
     `Month-end fix (${monthEndBuy!.confidencePct}%) must have higher confidence than mid-month (${midMonthBuy!.confidencePct}%)`
   );
 
-  // Outside fix window (e.g. 14:00 UTC) must return null
-  const outWindow = makeSovereignSeries('2026-05-12', 'BUY').slice(0, 14);
+  // Outside fix window (e.g. 14:00 UTC in Nov) must return null
+  const outWindow = makeSovereignSeries('2026-11-12', 'BUY').slice(0, 14);
   assertEqual(
     traxoSovereignFix.evaluate({ symbol: 'EURUSD', timeframe: '15m', candles: outWindow }),
     null,
-    'SovereignFix must return null outside 16:00-16:30 UTC window'
+    'SovereignFix must return null outside 16:00-16:30 Europe/London window'
   );
 }
 

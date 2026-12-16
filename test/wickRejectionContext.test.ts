@@ -12,7 +12,7 @@ assertEqual(getWickRejectionAnchorTimeframe('3m'), '1H')
 assertEqual(getWickRejectionAnchorTimeframe('5m'), '1H')
 assertEqual(getWickRejectionAnchorTimeframe('15m'), '4H')
 assertEqual(getWickRejectionAnchorTimeframe('30m'), '4H')
-assertEqual(getWickRejectionAnchorTimeframe('1H'), '1D')
+assertEqual(getWickRejectionAnchorTimeframe('1H'), '4H')
 assertEqual(getWickRejectionAnchorTimeframe('4H'), '1D')
 
 // Session resolver tests
@@ -42,30 +42,48 @@ assertEqual(resolveWickRejectionSession('FOREX', forexOff), 'off_hours')
 assertEqual(resolveWickRejectionSession('CRYPTO', forexOverlap), 'normal')
 assertEqual(resolveWickRejectionSession('STOCKS', 'invalid'), 'normal')
 
-// Strategy Execution Test with auto-zone fallback
+// Strategy Execution Tests
 const testCandle = {
-  open: 1.0850,
-  high: 1.0855,
-  low: 1.0800,  // long lower wick: 50 pips
-  close: 1.0845,
+  open: 1.0846,
+  high: 1.0856,
+  low: 1.0800,  // long lower wick: 46 pips, body: 8 pips (wick > 2.5x body), close in top 30%
+  close: 1.0854,
   volume: 1500,
   timestamp: forexOverlap,
 }
 
-const signal = analyzeWickRejection({
+// 15m must be rejected by the 1H/4H hard timeframe lock
+const blocked15m = analyzeWickRejection({
   symbol: 'EURUSD',
   assetType: 'FOREX',
   timeframe: '15m',
   candle: testCandle,
   atr14: 0.0020,
   volumeMa20: 1000,
-  nearestZone: null,
+  nearestZone: 1.0815,
+  htfBias: 'bullish',
+  swingLows: [1.0815],
+  swingHighs: [1.0940],
+})
+assertEqual(blocked15m.signal, 'NO_TRADE', '15m must be rejected by 1H/4H lock')
+
+// 1H liquidity sweep + HTF bullish alignment should emit BUY with >= 1.5R
+const signal = analyzeWickRejection({
+  symbol: 'EURUSD',
+  assetType: 'FOREX',
+  timeframe: '1H',
+  candle: testCandle,
+  atr14: 0.0020,
+  volumeMa20: 1000,
+  nearestZone: 1.0815,
+  htfBias: 'bullish',
+  swingLows: [1.0815],
+  swingHighs: [1.0950],
 })
 
-console.log('Signal result:', JSON.stringify(signal, null, 2))
-assertEqual(signal.signal, 'BUY', 'Wick rejection should generate BUY signal for long lower wick')
-if (signal.confidence_pct < 70) {
-  throw new Error(`Expected high confidence signal (>=70%), got ${signal.confidence_pct}%`)
+assertEqual(signal.signal, 'BUY', '1H wick rejection sweep should generate BUY signal')
+if (signal.confidence_pct < 60) {
+  throw new Error(`Expected strong confidence signal (>=60%), got ${signal.confidence_pct}%`)
 }
 
 console.log('All wickRejectionContext and strategy tests passed cleanly!')

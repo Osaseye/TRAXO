@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "test:unit": "npx tsx test/wickRejectionContext.test.ts",
+    "test:all": "npx tsx test/wickRejectionContext.test.ts && npx tsx test/traxoForexEngines.test.ts && npx tsx test/traxoGoldStrategies.test.ts && npx tsx test/traxoFuturesEngines.test.ts && npx tsx test/tier1AndTier2Regression.test.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

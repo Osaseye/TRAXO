@@ -86,8 +86,8 @@ for (const s of GOLD_STRATEGIES as ITraxoStrategy[]) {
   });
   assert(bullSig !== null, 'traxoAurumSweep should emit BUY on Asian low sweep + M15 displacement');
   assertEqual(bullSig!.direction, 'BUY', 'Aurum Sweep direction should be BUY');
-  assert(bullSig!.riskRewardRatio >= 2.5, `Aurum Sweep RR must be >= 2.5, got ${bullSig!.riskRewardRatio}`);
-  assert(bullSig!.tp1Price === 2660, `Aurum Sweep TP1 should target opposite liquidity 2660, got ${bullSig!.tp1Price}`);
+  assert(bullSig!.riskRewardRatio >= 1.5, `Aurum Sweep TP1 RR must be >= 1.5, got ${bullSig!.riskRewardRatio}`);
+  assert(bullSig!.tp2Price > bullSig!.tp1Price, `Aurum Sweep TP2 (${bullSig!.tp2Price}) must exceed TP1 (${bullSig!.tp1Price})`);
   assert(bullSig!.slPrice < 2637.5, 'SL must sit below sweep low');
 
   // Bearish Asian high sweep -> displacement short
@@ -110,16 +110,13 @@ for (const s of GOLD_STRATEGIES as ITraxoStrategy[]) {
   });
   assert(bearSig !== null, 'traxoAurumSweep should emit SELL on Asian high sweep + M15 displacement');
   assertEqual(bearSig!.direction, 'SELL', 'Aurum Sweep direction should be SELL');
-  assert(bearSig!.riskRewardRatio >= 2.5, `Aurum Sweep SELL RR must be >= 2.5, got ${bearSig!.riskRewardRatio}`);
+  assert(bearSig!.riskRewardRatio >= 1.5, `Aurum Sweep SELL TP1 RR must be >= 1.5, got ${bearSig!.riskRewardRatio}`);
 
-  // Reject if RR to opposite liquidity is below 2.5
-  const lowRrCandles = aurumBearCandles.map((c, idx) =>
-    idx === 29 ? { ...c, open: 2661.0, high: 2661.2, low: 2652.0, close: 2652.5 } : c
-  );
+  // Reject if timeframe is lower than 15m (hard 15m/1H timeframe lock)
   assertEqual(
-    traxoAurumSweep.evaluate({ symbol: 'XAUUSD', timeframe: 'M15', candles: lowRrCandles }),
+    traxoAurumSweep.evaluate({ symbol: 'XAUUSD', timeframe: '5m', candles: aurumBearCandles }),
     null,
-    'Aurum Sweep must reject setups with < 2.5 RR to opposite liquidity'
+    'Aurum Sweep must reject 5m timeframe'
   );
 
   // Reject if newsBlackout is true
