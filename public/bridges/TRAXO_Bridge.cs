@@ -248,7 +248,7 @@ namespace cAlgo.Robots
                             Print("[TRAXO Bridge] CLOSE FAILED #{0}: {1}", targetId, err);
                             SendAck(cmdId, false, null, posIdStr, null, err);
                         }
-                        SyncAccountState();
+                        SyncAccountToTraxo();
                         return;
                     }
                 }
@@ -267,7 +267,7 @@ namespace cAlgo.Robots
                         var cancelRes = CancelPendingOrder(ord);
                         SendAck(cmdId, cancelRes.IsSuccessful, ordIdStr, null, null,
                             cancelRes.IsSuccessful ? null : (cancelRes.Error.HasValue ? cancelRes.Error.Value.ToString() : "CANCEL_FAILED"));
-                        SyncAccountState();
+                        SyncAccountToTraxo();
                         return;
                     }
                 }
