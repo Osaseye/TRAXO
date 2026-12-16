@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import io from 'socket.io-client';
 import { resolveApiBaseUrl } from './api';
+import { auth } from './firebase';
 
 const SOCKET_URL = resolveApiBaseUrl();
 const IS_SERVERLESS_HOST = /\.vercel\.app$/i.test(new URL(SOCKET_URL).hostname);
@@ -23,6 +24,25 @@ class WebSocketService {
 
     this.socket.on('connect', () => {
       console.log('[ws] Connected to server, id:', this.socket.id);
+      if (auth.currentUser) {
+        void auth.currentUser
+          .getIdToken()
+          .then((token) => {
+            if (token) this.socket.emit('authenticate', { token });
+          })
+          .catch(() => {});
+      }
+    });
+
+    auth.onIdTokenChanged((user) => {
+      if (user && this.socket.connected) {
+        void user
+          .getIdToken()
+          .then((token) => {
+            if (token) this.socket.emit('authenticate', { token });
+          })
+          .catch(() => {});
+      }
     });
 
     this.socket.on('disconnect', (reason) => {

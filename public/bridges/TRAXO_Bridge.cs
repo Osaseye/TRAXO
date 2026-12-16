@@ -226,6 +226,55 @@ namespace cAlgo.Robots
         {
             string cmdId = cmd.TryGetProperty("id", out var idEl) ? idEl.GetString() : "";
             string type = cmd.TryGetProperty("type", out var tEl) ? tEl.GetString() : "OPEN_ORDER";
+
+            if (type == "CLOSE_POSITION")
+            {
+                string posIdStr = cmd.TryGetProperty("brokerPositionId", out var bpEl) ? bpEl.GetString() : "";
+                if (long.TryParse(posIdStr, out long targetId))
+                {
+                    var pos = Positions.FirstOrDefault(p => p.Id == targetId);
+                    if (pos != null)
+                    {
+                        var closeRes = ClosePosition(pos);
+                        if (closeRes.IsSuccessful)
+                        {
+                            _managed.Remove(targetId);
+                            Print("[TRAXO Bridge] CLOSED position #{0} ({1})", targetId, pos.SymbolName);
+                            SendAck(cmdId, true, null, posIdStr, pos.CurrentPrice, null);
+                        }
+                        else
+                        {
+                            string err = closeRes.Error.HasValue ? closeRes.Error.Value.ToString() : "CLOSE_FAILED";
+                            Print("[TRAXO Bridge] CLOSE FAILED #{0}: {1}", targetId, err);
+                            SendAck(cmdId, false, null, posIdStr, null, err);
+                        }
+                        SyncAccountState();
+                        return;
+                    }
+                }
+                SendAck(cmdId, false, null, posIdStr, null, "Position not found");
+                return;
+            }
+
+            if (type == "CANCEL_ORDER")
+            {
+                string ordIdStr = cmd.TryGetProperty("brokerOrderId", out var boEl) ? boEl.GetString() : "";
+                if (long.TryParse(ordIdStr, out long targetOrdId))
+                {
+                    var ord = PendingOrders.FirstOrDefault(o => o.Id == targetOrdId);
+                    if (ord != null)
+                    {
+                        var cancelRes = CancelPendingOrder(ord);
+                        SendAck(cmdId, cancelRes.IsSuccessful, ordIdStr, null, null,
+                            cancelRes.IsSuccessful ? null : (cancelRes.Error.HasValue ? cancelRes.Error.Value.ToString() : "CANCEL_FAILED"));
+                        SyncAccountState();
+                        return;
+                    }
+                }
+                SendAck(cmdId, false, ordIdStr, null, null, "Order not found");
+                return;
+            }
+
             if (type != "OPEN_ORDER") return;
 
             string rawSym = cmd.TryGetProperty("symbol", out var sEl) ? sEl.GetString() : "";

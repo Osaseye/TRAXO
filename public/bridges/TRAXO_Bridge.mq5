@@ -390,11 +390,16 @@ void ExecuteCommandJson(const string &cmdJson) {
    double tpTarget = (tp1 > 0) ? tp1 : tp2;
    double tpNorm = NormalizePrice(sym, tpTarget);
 
-   // Validate SL/TP side safety against current market
+   // Strict SL-side safety check: NEVER zero out a breached SL or open a naked unprotected position!
    double refPrice = isBuy ? ask : bid;
    if(slNorm > 0) {
-      if(isBuy && slNorm >= refPrice) slNorm = 0.0;
-      if(!isBuy && slNorm <= refPrice) slNorm = 0.0;
+      bool slBreached = (isBuy && slNorm >= refPrice) || (!isBuy && slNorm <= refPrice);
+      if(slBreached) {
+         string errMsg = "SL already breached (side=" + action + ", live=" + DoubleToString(refPrice, 5) + ", sl=" + DoubleToString(slNorm, 5) + ")";
+         Print("[TRAXO Bridge] REJECTED ", action, " ", sym, ": ", errMsg);
+         SendAck(cmdId, false, "", "", refPrice, errMsg);
+         return;
+      }
    }
    if(tpNorm > 0) {
       if(isBuy && tpNorm <= refPrice) tpNorm = 0.0;
@@ -642,7 +647,7 @@ void RunDynamicBeTrailing() {
 
       double newSl = curSl;
       double newTp = curTp;
-      bool shouldModify = false;
+      int stageToCommit = 0;
 
       // Stage 1: >= +1.0R -> Move SL to BE + 0.10R and extend TP to TP2
       if(!g_tracked[i].beMoved && rMult >= 1.0) {
@@ -651,29 +656,29 @@ void RunDynamicBeTrailing() {
          if(g_tracked[i].tp2 > 0) {
             newTp = NormalizePrice(sym, g_tracked[i].tp2);
          }
-         g_tracked[i].beMoved = true;
-         shouldModify = true;
+         stageToCommit = 1;
       }
       // Stage 2: >= +1.5R -> Trail SL to +0.50R
       else if(!g_tracked[i].trail15Moved && rMult >= 1.5) {
          double tSl = isBuy ? (entry + risk * 0.50) : (entry - risk * 0.50);
          newSl = NormalizePrice(sym, tSl);
-         g_tracked[i].trail15Moved = true;
-         shouldModify = true;
+         stageToCommit = 2;
       }
       // Stage 3: >= +2.0R -> Trail SL to +1.00R
       else if(!g_tracked[i].trail20Moved && rMult >= 2.0) {
          double tSl = isBuy ? (entry + risk * 1.00) : (entry - risk * 1.00);
          newSl = NormalizePrice(sym, tSl);
-         g_tracked[i].trail20Moved = true;
-         shouldModify = true;
+         stageToCommit = 3;
       }
 
-      if(shouldModify) {
+      if(stageToCommit > 0) {
          // Ensure SL only moves in the profitable direction
          bool improvesSl = (curSl <= 0) || (isBuy && newSl > curSl) || (!isBuy && newSl < curSl);
          if(improvesSl) {
             if(trade.PositionModify(ticket, newSl, newTp)) {
+               if(stageToCommit == 1) g_tracked[i].beMoved = true;
+               else if(stageToCommit == 2) g_tracked[i].trail15Moved = true;
+               else if(stageToCommit == 3) g_tracked[i].trail20Moved = true;
                Print("[TRAXO Bridge] Dynamic BE/Trail updated #", ticket, " ", sym, " (", DoubleToString(rMult, 2), "R) -> SL=", DoubleToString(newSl, (int)SymbolInfoInteger(sym, SYMBOL_DIGITS)));
             }
          }
