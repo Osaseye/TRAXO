@@ -1359,7 +1359,7 @@ export default function Dashboard() {
         signalTime: Number.isFinite(signalTimeRaw) ? signalTimeRaw : undefined,
         reasons: raw.reason,
         confluence: isLegacy ? undefined : raw.confluence,
-        venue: 'paper',
+        venue: isCTraderMode ? 'live' : 'paper',
       })
 
       if (result?.success) {
@@ -1534,7 +1534,7 @@ export default function Dashboard() {
           manualPlanner.entryType === 'limit' ? 'Manual Limit Order' : 'Manual Market Order',
         riskAmountUsd: activeRiskUsd,
         rr: plannerRR,
-        venue: 'paper',
+        venue: isCTraderMode ? 'live' : 'paper',
       })
 
       if (result?.success) {
@@ -2149,7 +2149,7 @@ export default function Dashboard() {
                     ? Boolean(chartActiveSignal.id && executedSignalIdSet.has(chartActiveSignal.id))
                     : isPlannerJustPlaced
                 }
-                executionMode={executionMode}
+                executionMode={isCTraderMode ? 'live' : 'paper'}
                 onLoadMoreHistory={handleLoadMoreHistory}
                 loadingHistory={loadingHistory}
                 hasMoreHistory={hasMoreHistory}
@@ -2286,7 +2286,7 @@ export default function Dashboard() {
                     signals={feedSignals}
                     selectedSignalId={lockedSignalId}
                     riskAmountUsd={activeRiskUsd}
-                    executionMode={executionMode}
+                    executionMode={isCTraderMode ? 'live' : 'paper'}
                     executingSignalIds={executingSignalIdSet}
                     executedSignalIds={executedSignalIdSet}
                     onFocusSignal={handleFocusSignal}
@@ -2602,11 +2602,15 @@ export default function Dashboard() {
                           : 'Paper Order Placed'
                         : executingTrade
                         ? isCTraderMode
-                          ? `Placing ${ctraderShortLabel} Order...`
+                          ? 'Live Executing cTrader...'
                           : 'Placing Paper Order...'
+                        : isCTraderMode
+                        ? `Live Executing cTrader (${
+                            manualPlanner.action === 'BUY' ? 'Buy' : 'Sell'
+                          })`
                         : `Execute ${manualPlanner.entryType === 'limit' ? 'Limit' : 'Market'} ${
                             manualPlanner.action === 'BUY' ? 'Buy' : 'Sell'
-                          } (${isCTraderMode ? ctraderShortLabel : 'Paper'})`}
+                          } (Paper)`}
                     </span>
                     {!executingTrade && !isPlannerJustPlaced && (
                       <span className="font-mono tabular-nums text-[12px] opacity-85">

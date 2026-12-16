@@ -7,7 +7,7 @@ export interface SignalFeedProps {
   signals: DashboardSignalItem[]
   selectedSignalId?: string | null
   riskAmountUsd?: number
-  executionMode?: 'paper' | 'metaapi'
+  executionMode?: 'paper' | 'metaapi' | 'live'
   executingSignalIds?: Set<string>
   executedSignalIds?: Set<string>
   onFocusSignal?: (signal: DashboardSignalItem) => void

@@ -96,7 +96,7 @@ export interface ChartPanelProps {
   onClearSelection?: () => void
   executingSetup?: boolean
   setupExecuted?: boolean
-  executionMode?: 'paper' | 'metaapi'
+  executionMode?: 'paper' | 'metaapi' | 'live'
   onLoadMoreHistory?: () => Promise<void> | void
   loadingHistory?: boolean
   hasMoreHistory?: boolean
@@ -1495,17 +1495,17 @@ export function ChartPanel({
                       ? briefingData.mode === 'manual'
                         ? isPaperMode
                           ? 'Paper Order Placed'
-                          : 'Order Placed'
+                          : 'cTrader Order Placed'
                         : isPaperMode
                         ? 'Executed in Paper'
-                        : 'Executed in MT5'
+                        : 'Executed on cTrader'
                       : executingSetup
                       ? isPaperMode
                         ? 'Placing Paper Trade...'
-                        : 'Submitting to MT5...'
+                        : 'Live Executing cTrader...'
                       : isPaperMode
                       ? `Execute ${briefingData.action} in Paper`
-                      : `Execute ${briefingData.action} in MT5`}
+                      : `Live Executing cTrader (${briefingData.action})`}
                   </span>
                 </button>
               )}

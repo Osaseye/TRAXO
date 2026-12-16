@@ -22,7 +22,7 @@ export interface SignalCardProps {
   signal: DashboardSignalItem
   isSelected?: boolean
   riskAmountUsd?: number
-  executionMode?: 'paper' | 'metaapi'
+  executionMode?: 'paper' | 'metaapi' | 'live'
   isExecuting?: boolean
   isExecuted?: boolean
   onFocus?: (signal: DashboardSignalItem) => void
@@ -422,12 +422,14 @@ export function SignalCard({
               {alreadyExecuted
                 ? isPaperMode
                   ? 'Executed (Paper)'
-                  : 'Executed'
+                  : 'Executed (cTrader)'
                 : isBusy
-                ? 'Placing...'
+                ? isPaperMode
+                  ? 'Placing...'
+                  : 'Live Executing cTrader...'
                 : isPaperMode
                 ? 'Execute in Paper'
-                : 'Execute in MT5'}
+                : 'Live Executing cTrader'}
             </span>
             {!alreadyExecuted && !isBusy && (
               <span className="text-[12px] font-mono tabular-nums text-[#71717A]">({lots}L)</span>
