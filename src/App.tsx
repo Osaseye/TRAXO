@@ -1,6 +1,12 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route } from 'react-router'
 const Landing = lazy(() => import('@/pages/Landing'))
+const MethodologyPage = lazy(() => import('@/pages/public/MethodologyPage'))
+const PricingPage = lazy(() => import('@/pages/public/PricingPage'))
+const RiskDisclosurePage = lazy(() => import('@/pages/public/RiskDisclosurePage'))
+const TermsPage = lazy(() => import('@/pages/public/TermsPage'))
+const PrivacyPage = lazy(() => import('@/pages/public/PrivacyPage'))
+const TradingCalendar = lazy(() => import('@/pages/TradingCalendar'))
 const Login = lazy(() => import('@/pages/Login'))
 const Register = lazy(() => import('@/pages/Register'))
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
@@ -51,6 +57,11 @@ export default function App() {
           <Routes>
             {/* Public routes */}
             <Route path="/" element={<Landing />} />
+            <Route path="/methodology" element={<MethodologyPage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/legal/risk-disclosure" element={<RiskDisclosurePage />} />
+            <Route path="/legal/terms" element={<TermsPage />} />
+            <Route path="/legal/privacy" element={<PrivacyPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
@@ -61,6 +72,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/calendar" element={<TradingCalendar />} />
                 <Route path="/journal" element={<TradingJournal />} />
                 <Route path="/journal/:date" element={<JournalDateDetail />} />
                 <Route path="/replay/:replayId" element={<TradeReplayPage />} />

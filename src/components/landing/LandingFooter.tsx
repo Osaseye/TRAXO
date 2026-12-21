@@ -8,20 +8,30 @@ interface FooterLink {
 
 const FOOTER_COLUMNS: { heading: string; links: FooterLink[] }[] = [
   {
-    heading: 'Architecture',
+    heading: 'Product',
     links: [
-      { label: 'Execution Pipeline', href: '#how-it-works' },
-      { label: '5 Strategy Engines', href: '#engines' },
-      { label: 'Workspace Preview', href: '#terminal' },
-      { label: 'Capabilities', href: '#stack' },
+      { label: 'Signal Engine', href: '/#signals' },
+      { label: 'Auto-Trader', href: '/#autotrader' },
+      { label: 'Broker Sync', href: '/#brokers' },
+      { label: 'AI Regime Calendar', href: '/#calendar' },
+      { label: 'Pricing', to: '/pricing' },
     ],
   },
   {
-    heading: 'Workspace',
+    heading: 'Platform',
     links: [
+      { label: 'Methodology', to: '/methodology' },
       { label: 'Launch Terminal', to: '/register' },
       { label: 'Sign In', to: '/login' },
       { label: 'Reset Access', to: '/forgot-password' },
+    ],
+  },
+  {
+    heading: 'Legal',
+    links: [
+      { label: 'Risk Disclosure', to: '/legal/risk-disclosure' },
+      { label: 'Terms of Service', to: '/legal/terms' },
+      { label: 'Privacy Policy', to: '/legal/privacy' },
     ],
   },
 ]
@@ -43,12 +53,12 @@ export function LandingFooter() {
               </span>
             </Link>
             <p className="mt-3.5 sm:mt-4 text-sm text-[#71717A] leading-relaxed">
-              Personal algorithmic trading desk. Institutional structure detection, 9-point risk
-              guardrails, and direct MT5 execution.
+              Institutional algorithmic trading desk. Structure detection, 9-point risk guardrails,
+              AI regime calendar, and cTrader OAuth &amp; Native Bridge execution.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:gap-16">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-8 sm:gap-12">
             {FOOTER_COLUMNS.map((col) => (
               <div key={col.heading}>
                 <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#71717A]">
@@ -82,7 +92,7 @@ export function LandingFooter() {
 
         <div className="mt-10 sm:mt-12 pt-6 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs text-[#71717A]">
           <p>Contact: info@traxo.app</p>
-          <p>© {new Date().getFullYear()} TRAXO. Personal Execution Desk.</p>
+          <p>© {new Date().getFullYear()} TRAXO. Institutional Execution Desk.</p>
         </div>
       </div>
 

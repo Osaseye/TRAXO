@@ -1,32 +1,45 @@
 import { useState, useEffect } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { AnimatePresence, motion } from 'framer-motion'
 import { PiArrowRight, PiList, PiX } from 'react-icons/pi'
 import { cn } from '@/lib/utils'
 
-const NAV_LINKS = [
+interface NavItem {
+  label: string
+  href?: string
+  to?: string
+}
+
+const NAV_LINKS: NavItem[] = [
   { label: 'Signals', href: '#signals' },
   { label: 'Auto-Trader', href: '#autotrader' },
   { label: 'Brokers', href: '#brokers' },
-  { label: 'Modes', href: '#modes' },
-  { label: 'Journal', href: '#journal' },
-  { label: 'Replay', href: '#replay' },
+  { label: 'Calendar', href: '#calendar' },
   { label: 'TRAXO AI', href: '#traxo-ai' },
+  { label: 'Methodology', to: '/methodology' },
+  { label: 'Pricing', to: '/pricing' },
 ]
 
 export function LandingNav() {
+  const location = useLocation()
+  const isHome = location.pathname === '/'
   const [open, setOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('')
 
-  // Scrollspy to detect currently active section
+  // Scrollspy to detect currently active section on Landing page
   useEffect(() => {
+    if (!isHome) {
+      setActiveSection('')
+      return
+    }
+    const anchorLinks = NAV_LINKS.filter((l): l is { label: string; href: string } => Boolean(l.href))
     const handleScroll = () => {
       const scrollPos = window.scrollY + 140
-      for (let i = NAV_LINKS.length - 1; i >= 0; i--) {
-        const sectionId = NAV_LINKS[i].href.slice(1)
+      for (let i = anchorLinks.length - 1; i >= 0; i--) {
+        const sectionId = anchorLinks[i].href.slice(1)
         const el = document.getElementById(sectionId)
         if (el && el.offsetTop <= scrollPos) {
-          setActiveSection(NAV_LINKS[i].href)
+          setActiveSection(anchorLinks[i].href)
           return
         }
       }
@@ -36,7 +49,7 @@ export function LandingNav() {
     window.addEventListener('scroll', handleScroll, { passive: true })
     handleScroll()
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [isHome])
 
   // Close mobile drawer on Escape or resize to desktop
   useEffect(() => {
@@ -96,16 +109,17 @@ export function LandingNav() {
           {/* Desktop links with active pill indicator */}
           <div className="hidden md:flex items-center gap-1 relative">
             {NAV_LINKS.map((link) => {
-              const isActive = activeSection === link.href
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    'relative px-3.5 py-1.5 text-[13px] font-medium transition-colors duration-150 rounded-full',
-                    isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                  )}
-                >
+              const isActive = link.to
+                ? location.pathname === link.to
+                : isHome && activeSection === link.href
+
+              const commonClasses = cn(
+                'relative px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 rounded-full',
+                isActive ? 'text-[#FAFAFA]' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+              )
+
+              const inner = (
+                <>
                   {isActive && (
                     <motion.span
                       layoutId="nav-active-pill"
@@ -114,6 +128,24 @@ export function LandingNav() {
                     />
                   )}
                   <span className="relative z-10">{link.label}</span>
+                </>
+              )
+
+              if (link.to) {
+                return (
+                  <Link key={link.label} to={link.to} className={commonClasses}>
+                    {inner}
+                  </Link>
+                )
+              }
+
+              return (
+                <a
+                  key={link.label}
+                  href={isHome ? link.href : `/${link.href}`}
+                  className={commonClasses}
+                >
+                  {inner}
                 </a>
               )
             })}
@@ -171,18 +203,36 @@ export function LandingNav() {
             >
               <div className="space-y-1">
                 {NAV_LINKS.map((link) => {
-                  const isActive = activeSection === link.href
+                  const isActive = link.to
+                    ? location.pathname === link.to
+                    : isHome && activeSection === link.href
+                  const cls = cn(
+                    'flex items-center justify-between min-h-[44px] px-3.5 py-2.5 text-[14.5px] font-medium rounded-xl transition-colors',
+                    isActive
+                      ? 'bg-white/[0.08] text-[#FAFAFA]'
+                      : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
+                  )
+                  if (link.to) {
+                    return (
+                      <Link
+                        key={link.label}
+                        to={link.to}
+                        onClick={() => setOpen(false)}
+                        className={cls}
+                      >
+                        <span>{link.label}</span>
+                        {isActive && (
+                          <span className="text-[11px] font-medium text-[#71717A]">Active</span>
+                        )}
+                      </Link>
+                    )
+                  }
                   return (
                     <a
-                      key={link.href}
-                      href={link.href}
+                      key={link.label}
+                      href={isHome ? link.href : `/${link.href}`}
                       onClick={() => setOpen(false)}
-                      className={cn(
-                        'flex items-center justify-between min-h-[44px] px-3.5 py-2.5 text-[14.5px] font-medium rounded-xl transition-colors',
-                        isActive
-                          ? 'bg-white/[0.08] text-[#FAFAFA]'
-                          : 'text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.04]'
-                      )}
+                      className={cls}
                     >
                       <span>{link.label}</span>
                       {isActive && (

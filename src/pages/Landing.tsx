@@ -11,6 +11,7 @@ import {
   JournalCalendarDemo,
   TradeReplayDemo,
   TraxoAIOrbDemo,
+  RegimeCalendarDemo,
 } from '@/components/landing/LandingInteractiveDemos'
 
 const SILVER_HEADING =
@@ -204,6 +205,28 @@ export default function Landing() {
             </div>
             <div className="lg:col-span-8">
               <TraxoAIOrbDemo />
+            </div>
+          </div>
+        </section>
+
+        {/* ── 08 · AI-ASSISTED REGIME CALENDAR ── */}
+        <section id="calendar" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <div className="lg:col-span-8 order-2 lg:order-1">
+              <RegimeCalendarDemo />
+            </div>
+            <div className="lg:col-span-4 order-1 lg:order-2 space-y-4">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
+                08 · AI-Assisted Regime Calendar
+              </div>
+              <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
+                Know which weeks, days, and hours to trade—and when to stand down.
+              </h2>
+              <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+                TRAXO scores every week, day, and UTC/local hour against institutional seasonal
+                regimes (like the mid-December desk wind-down), NFP &amp; CPI catalysts, and live
+                TRAXO telemetry—backed by an AI Regime Brief you can query anytime.
+              </p>
             </div>
           </div>
         </section>
