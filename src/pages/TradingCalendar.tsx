@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   PiArrowRight,
-  PiCalendarBlank,
+  PiCaretDown,
   PiCaretLeft,
   PiCaretRight,
-  PiClock,
   PiSparkle,
   PiSpinnerGap,
 } from 'react-icons/pi'
@@ -22,13 +21,6 @@ interface CalendarHourSlot {
   reason: string
 }
 
-interface CalendarFactor {
-  category: string
-  impact: 'HIGH' | 'MEDIUM' | 'LOW'
-  title: string
-  detail: string
-}
-
 interface CalendarDayReport {
   date: string
   dayOfWeek: number
@@ -39,19 +31,9 @@ interface CalendarDayReport {
   recommendedMode: string
   bestPairs: string[]
   avoidPairs: string[]
-  factors: CalendarFactor[]
   hours: CalendarHourSlot[]
   goldenHoursUtc: number[]
   avoidHoursUtc: number[]
-}
-
-interface CalendarWeekSummary {
-  weekStart: string
-  weekEnd: string
-  avgScore: number
-  verdict: RegimeVerdict
-  headline: string
-  guidance: string
 }
 
 interface CalendarMonthResponse {
@@ -59,14 +41,12 @@ interface CalendarMonthResponse {
   month: number
   monthName: string
   days: CalendarDayReport[]
-  weeks: CalendarWeekSummary[]
 }
 
 interface TodayOverviewResponse {
   today: CalendarDayReport
   currentUtcHour: number
   currentHourSlot: CalendarHourSlot
-  thisWeek: CalendarWeekSummary
   nextGoldenHourUtc: number | null
 }
 
@@ -87,34 +67,92 @@ function getLocalTzShort(): string {
   }
 }
 
-function verdictDotClass(v: RegimeVerdict): string {
-  if (v === 'PRIME') return 'bg-[#F4F4F5]'
-  if (v === 'NORMAL') return 'bg-[#A1A1AA]'
-  if (v === 'CAUTION') return 'bg-[#71717A]'
-  if (v === 'AVOID') return 'bg-[#3F3F46]'
-  return 'bg-[#27272A]'
+function formatReadableDate(dateStr: string): string {
+  const d = new Date(`${dateStr}T12:00:00Z`)
+  if (Number.isNaN(d.getTime())) return dateStr
+  return d.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  })
 }
 
-function verdictTextClass(v: RegimeVerdict): string {
-  if (v === 'PRIME') return 'text-[#FAFAFA]'
-  if (v === 'NORMAL') return 'text-[#D4D4D8]'
-  if (v === 'CAUTION') return 'text-[#A1A1AA]'
-  return 'text-[#71717A]'
+function shortLabel(v: RegimeVerdict): string {
+  if (v === 'PRIME' || v === 'NORMAL') return 'Good'
+  if (v === 'CAUTION') return 'Careful'
+  if (v === 'AVOID') return 'Skip'
+  return 'Closed'
+}
+
+function fullVerdictTitle(v: RegimeVerdict): string {
+  if (v === 'PRIME') return 'Great Day to Trade'
+  if (v === 'NORMAL') return 'Good Day to Trade'
+  if (v === 'CAUTION') return 'Trade With Caution'
+  if (v === 'AVOID') return 'Sit Out Today'
+  return 'Market Closed'
+}
+
+function nowStatusLabel(v: RegimeVerdict): string {
+  if (v === 'PRIME' || v === 'NORMAL') return 'Good to Trade'
+  if (v === 'CAUTION') return 'Be Careful'
+  if (v === 'AVOID') return 'Skip for Now'
+  return 'Market Closed'
+}
+
+function dotClass(v: RegimeVerdict): string {
+  if (v === 'PRIME') return 'bg-[#FAFAFA]'
+  if (v === 'NORMAL') return 'bg-[#D4D4D8]'
+  if (v === 'CAUTION') return 'bg-[#71717A]'
+  return 'bg-[#3F3F46]'
+}
+
+function buildThreeSessions(hours: CalendarHourSlot[] | undefined, dayVerdict: RegimeVerdict) {
+  const buckets = [
+    { name: 'Morning (London)', utcHours: [8, 9, 10, 11], startUtc: 8, endUtc: 12 },
+    { name: 'Afternoon (New York)', utcHours: [13, 14, 15, 16, 17], startUtc: 13, endUtc: 18 },
+    { name: 'Night (Asia & Rollover)', utcHours: [21, 22, 23, 0, 1, 2, 3, 4], startUtc: 21, endUtc: 5 },
+  ]
+
+  return buckets.map((b) => {
+    const windowLabel = `${formatLocalHour(b.startUtc)} – ${formatLocalHour(b.endUtc)}`
+    if (dayVerdict === 'CLOSED' || !hours || hours.length === 0) {
+      return { name: b.name, windowLabel, status: 'Closed', fill: 0, verdict: 'CLOSED' as RegimeVerdict }
+    }
+    const matched = hours.filter((h) => b.utcHours.includes(h.utcHour))
+    const avg =
+      matched.length > 0
+        ? Math.round(matched.reduce((acc, h) => acc + h.score, 0) / matched.length)
+        : 30
+
+    let status = 'Skip'
+    let verdict: RegimeVerdict = 'AVOID'
+    if (avg >= 68) {
+      status = 'Best Time'
+      verdict = 'PRIME'
+    } else if (avg >= 45) {
+      status = 'Be Careful'
+      verdict = 'CAUTION'
+    }
+
+    return { name: b.name, windowLabel, status, fill: Math.max(12, avg), verdict }
+  })
 }
 
 export default function TradingCalendar() {
   const now = useMemo(() => new Date(), [])
+  const todayStr = useMemo(() => now.toISOString().slice(0, 10), [now])
+
   const [viewYear, setViewYear] = useState(now.getUTCFullYear())
   const [viewMonth, setViewMonth] = useState(now.getUTCMonth() + 1)
   const [overview, setOverview] = useState<TodayOverviewResponse | null>(null)
   const [monthData, setMonthData] = useState<CalendarMonthResponse | null>(null)
-  const [selectedDate, setSelectedDate] = useState<string>(now.toISOString().slice(0, 10))
-  const [selectedHour, setSelectedHour] = useState<number>(now.getUTCHours())
+  const [selectedDate, setSelectedDate] = useState<string>(todayStr)
   const [loading, setLoading] = useState(true)
+  const [showHours, setShowHours] = useState(false)
 
   // AI Brief state
   const [aiBrief, setAiBrief] = useState<string>('')
-  const [aiPowered, setAiPowered] = useState<boolean>(false)
   const [aiLoading, setAiLoading] = useState<boolean>(false)
   const [aiQuestion, setAiQuestion] = useState<string>('')
 
@@ -126,9 +164,7 @@ export default function TradingCalendar() {
       try {
         const res = await apiFetch('/api/calendar/today')
         const data = await res.json()
-        if (active && data?.ok) {
-          setOverview(data)
-        }
+        if (active && data?.ok) setOverview(data)
       } catch {
         // Non-fatal
       }
@@ -150,7 +186,9 @@ export default function TradingCalendar() {
           setMonthData(data)
           const hasSelected = data.days?.some((d: CalendarDayReport) => d.date === selectedDate)
           if (!hasSelected && data.days?.length > 0) {
-            const firstWeekday = data.days.find((d: CalendarDayReport) => d.dayOfWeek >= 1 && d.dayOfWeek <= 5)
+            const firstWeekday = data.days.find(
+              (d: CalendarDayReport) => d.dayOfWeek >= 1 && d.dayOfWeek <= 5
+            )
             setSelectedDate((firstWeekday || data.days[0]).date)
           }
         }
@@ -182,20 +220,16 @@ export default function TradingCalendar() {
       const data = await res.json()
       if (data?.ok && data.brief) {
         setAiBrief(data.brief)
-        setAiPowered(Boolean(data.aiPowered))
       }
     } catch {
-      setAiBrief('Unable to reach AI desk right now. Deterministic regime telemetry remains active.')
-      setAiPowered(false)
+      setAiBrief('Unable to reach TRAXO AI right now.')
     } finally {
       setAiLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    if (selectedDate) {
-      void fetchAiBrief(selectedDate)
-    }
+    if (selectedDate) void fetchAiBrief(selectedDate)
   }, [selectedDate, fetchAiBrief])
 
   const handlePrevMonth = () => {
@@ -216,6 +250,12 @@ export default function TradingCalendar() {
     }
   }
 
+  const handleJumpToday = () => {
+    setViewYear(now.getUTCFullYear())
+    setViewMonth(now.getUTCMonth() + 1)
+    setSelectedDate(todayStr)
+  }
+
   const handleAskAi = (e: React.FormEvent) => {
     e.preventDefault()
     if (!aiQuestion.trim() || !selectedDate) return
@@ -228,90 +268,52 @@ export default function TradingCalendar() {
     return monthData.days[0].dayOfWeek
   }, [monthData])
 
-  const activeHourSlot = selectedDay?.hours?.[selectedHour] || selectedDay?.hours?.[15] || null
+  const sessions = useMemo(
+    () => buildThreeSessions(selectedDay?.hours, selectedDay?.verdict ?? 'NORMAL'),
+    [selectedDay]
+  )
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-sans text-[#E4E4E7]">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/[0.06] pb-5">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 font-sans text-[#E4E4E7]">
+      {/* Simple Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
-            <PiCalendarBlank className="w-3.5 h-3.5" />
-            <span>AI-Assisted Regime &amp; Liquidity Intelligence</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#FAFAFA]">
-            TRAXO Trading Calendar
+            Trading Calendar
           </h1>
-          <p className="text-xs sm:text-sm text-[#8E8E93] max-w-2xl">
-            Know which weeks, days, and exact hours have institutional edge—and when year-end books,
-            bank holidays, central bank clashes, or fakeout traps lower TRAXO output.
+          <p className="text-sm text-[#8E8E93]">
+            See which days and hours are best to trade—and when to sit out.
           </p>
         </div>
 
         {overview && (
-          <div className="rounded-xl bg-[#111114] border border-white/[0.08] px-4 py-3 flex items-center gap-4 shrink-0">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                Right Now · {formatLocalHour(overview.currentUtcHour)} {tzLabel} ({String(overview.currentUtcHour).padStart(2, '0')}:00 UTC)
-              </div>
-              <div className="flex items-center gap-2 mt-0.5">
-                <span className={cn('w-2 h-2 rounded-full', verdictDotClass(overview.currentHourSlot.verdict))} />
-                <span className="text-sm font-semibold text-[#FAFAFA] font-mono">
-                  {overview.currentHourSlot.verdict}
-                </span>
-                <span className="text-xs text-[#A1A1AA]">
-                  ({overview.currentHourSlot.score}/100)
-                </span>
-              </div>
-            </div>
-            <div className="h-7 w-px bg-white/[0.08]" />
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                Next Golden Hour
-              </div>
-              <div className="text-xs font-mono text-[#E4E4E7] mt-0.5">
-                {overview.nextGoldenHourUtc !== null
-                  ? `${formatLocalHour(overview.nextGoldenHourUtc)} ${tzLabel} (${String(overview.nextGoldenHourUtc).padStart(2, '0')}:00 UTC)`
-                  : 'None today'}
-              </div>
-            </div>
+          <div className="inline-flex items-center gap-3 self-start sm:self-auto rounded-full bg-[#111114] border border-white/[0.08] px-4 py-2">
+            <span className={cn('w-2 h-2 rounded-full', dotClass(overview.currentHourSlot.verdict))} />
+            <span className="text-xs font-medium text-[#FAFAFA]">
+              Now ({formatLocalHour(overview.currentUtcHour)} {tzLabel}):{' '}
+              {nowStatusLabel(overview.currentHourSlot.verdict)}
+            </span>
           </div>
         )}
       </div>
 
-      {/* This Week's Institutional Regime Strip */}
-      {overview?.thisWeek && (
-        <div className="rounded-2xl bg-[#111114] border border-white/[0.08] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2.5 text-[11px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-              <span>Week of {overview.thisWeek.weekStart} → {overview.thisWeek.weekEnd}</span>
-              <span>·</span>
-              <span className="text-[#F4F4F5] font-semibold">
-                {overview.thisWeek.verdict} ({overview.thisWeek.avgScore}/100)
-              </span>
-            </div>
-            <div className="text-sm sm:text-base font-medium text-[#FAFAFA]">
-              {overview.thisWeek.headline}
-            </div>
-            <p className="text-xs sm:text-sm text-[#A1A1AA]">{overview.thisWeek.guidance}</p>
-          </div>
-        </div>
-      )}
-
-      {/* Main Split: Monthly Calendar Grid + Selected Day & AI Briefing */}
+      {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Monthly Calendar */}
-        <div className="lg:col-span-7 rounded-2xl bg-[#111114] border border-white/[0.07] p-4 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base sm:text-lg font-semibold text-[#FAFAFA]">
-                {monthData ? `${monthData.monthName} ${monthData.year}` : `${viewYear}-${String(viewMonth).padStart(2, '0')}`}
-              </h2>
-              <p className="text-[11px] text-[#71717A]">
-                Tap any day to inspect its 24-hour output heatmap &amp; AI regime briefing
-              </p>
-            </div>
+        {/* Left: Clean Monthly Calendar */}
+        <div className="lg:col-span-7 rounded-2xl bg-[#111114] border border-white/[0.07] p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-[#FAFAFA]">
+              {monthData ? `${monthData.monthName} ${monthData.year}` : `${viewYear}-${String(viewMonth).padStart(2, '0')}`}
+            </h2>
+
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleJumpToday}
+                className="h-8 px-3 rounded-lg border border-white/[0.08] bg-[#18181B] text-xs font-medium text-[#D4D4D8] hover:text-white transition-colors"
+              >
+                Today
+              </button>
               <button
                 type="button"
                 onClick={handlePrevMonth}
@@ -319,18 +321,6 @@ export default function TradingCalendar() {
                 aria-label="Previous month"
               >
                 <PiCaretLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const t = new Date()
-                  setViewYear(t.getUTCFullYear())
-                  setViewMonth(t.getUTCMonth() + 1)
-                  setSelectedDate(t.toISOString().slice(0, 10))
-                }}
-                className="h-8 px-3 rounded-lg border border-white/[0.08] bg-[#18181B] text-[11px] font-mono text-[#D4D4D8] hover:text-white transition-colors"
-              >
-                Today
               </button>
               <button
                 type="button"
@@ -343,277 +333,206 @@ export default function TradingCalendar() {
             </div>
           </div>
 
+          {/* Simple Legend */}
+          <div className="flex items-center gap-5 text-xs text-[#8E8E93]">
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#FAFAFA]" /> Good
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#71717A]" /> Careful
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-[#3F3F46]" /> Skip
+            </span>
+          </div>
+
           {/* Weekday Headers */}
-          <div className="grid grid-cols-7 gap-1.5 text-center">
-            {WEEKDAY_HEADERS.map((w) => (
-              <div key={w} className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A] py-1">
-                {w}
+          <div className="grid grid-cols-7 gap-2 text-center text-[11px] font-medium text-[#71717A]">
+            {WEEKDAY_HEADERS.map((d) => (
+              <div key={d} className="py-1">
+                {d}
               </div>
             ))}
           </div>
 
-          {/* Days Grid */}
-          {loading ? (
-            <div className="py-16 flex items-center justify-center text-xs text-[#71717A] gap-2">
-              <PiSpinnerGap className="w-4 h-4 animate-spin" />
-              <span>Scoring institutional calendar...</span>
+          {/* Calendar Grid */}
+          {loading && !monthData ? (
+            <div className="h-72 flex items-center justify-center text-sm text-[#71717A]">
+              <PiSpinnerGap className="w-5 h-5 animate-spin mr-2" />
+              Loading calendar...
             </div>
           ) : (
-            <div className="grid grid-cols-7 gap-1.5">
-              {Array.from({ length: leadingBlanks }).map((_, i) => (
-                <div key={`blank-${i}`} className="h-[66px] sm:h-[74px]" />
+            <div className="grid grid-cols-7 gap-2">
+              {Array.from({ length: leadingBlanks }).map((_, idx) => (
+                <div key={`blank-${idx}`} className="h-14 sm:h-16" />
               ))}
               {monthData?.days.map((day) => {
                 const isSelected = day.date === selectedDate
-                const isToday = day.date === now.toISOString().slice(0, 10)
-                const dayNum = Number(day.date.slice(8, 10))
+                const isToday = day.date === todayStr
+                const dayNum = Number(day.date.slice(-2))
+                const isClosed = day.verdict === 'CLOSED'
                 return (
                   <button
                     key={day.date}
                     type="button"
                     onClick={() => setSelectedDate(day.date)}
                     className={cn(
-                      'h-[66px] sm:h-[74px] rounded-xl p-2 flex flex-col justify-between text-left border transition-all',
+                      'h-14 sm:h-16 rounded-xl p-2 flex flex-col justify-between text-left border transition-all',
                       isSelected
-                        ? 'bg-[#18181B] border-[#F4F4F5]/60'
-                        : 'bg-[#0D0D10] border-white/[0.05] hover:border-white/[0.16]',
-                      day.verdict === 'CLOSED' && 'opacity-45'
+                        ? 'bg-[#18181B] border-[#FAFAFA]/60'
+                        : isClosed
+                          ? 'bg-[#0C0C0E] border-white/[0.03] opacity-45 hover:opacity-75'
+                          : 'bg-[#0E0E11] border-white/[0.06] hover:border-white/[0.18]'
                     )}
                   >
                     <div className="flex items-center justify-between w-full">
                       <span
                         className={cn(
-                          'text-xs font-mono',
-                          isToday ? 'text-white font-bold underline underline-offset-4' : 'text-[#D4D4D8]'
+                          'text-xs sm:text-sm font-medium tabular-nums',
+                          isToday ? 'text-white font-semibold underline underline-offset-4' : 'text-[#E4E4E7]'
                         )}
                       >
                         {dayNum}
                       </span>
-                      <span className={cn('w-1.5 h-1.5 rounded-full', verdictDotClass(day.verdict))} />
+                      <span className={cn('w-1.5 h-1.5 rounded-full', dotClass(day.verdict))} />
                     </div>
-                    <div className="space-y-0.5">
-                      <div className={cn('text-[9.5px] font-mono uppercase tracking-wider truncate', verdictTextClass(day.verdict))}>
-                        {day.verdict}
-                      </div>
-                      {day.verdict !== 'CLOSED' && (
-                        <div className="text-[10px] font-mono text-[#71717A] tabular-nums">
-                          {day.score}/100
-                        </div>
-                      )}
-                    </div>
+                    <span className="text-[10px] text-[#8E8E93] truncate">
+                      {shortLabel(day.verdict)}
+                    </span>
                   </button>
                 )
               })}
             </div>
           )}
-
-          {/* Weekly Outlook List for Current Month */}
-          {monthData?.weeks && monthData.weeks.length > 0 && (
-            <div className="pt-3 border-t border-white/[0.06] space-y-2">
-              <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                Weekly Regime Summary
-              </div>
-              <div className="divide-y divide-white/[0.05]">
-                {monthData.weeks.map((wk) => (
-                  <div key={wk.weekStart} className="py-2 flex items-center justify-between gap-3 text-xs">
-                    <div className="min-w-0">
-                      <span className="font-mono text-[#A1A1AA]">
-                        {wk.weekStart.slice(5)} – {wk.weekEnd.slice(5)}
-                      </span>
-                      <span className="mx-2 text-[#52525B]">·</span>
-                      <span className="text-[#D4D4D8] truncate">{wk.headline}</span>
-                    </div>
-                    <span className="font-mono text-[11px] text-[#F4F4F5] shrink-0">
-                      {wk.verdict} ({wk.avgScore})
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Right: Selected Day Inspector + AI Regime Briefing */}
-        <div className="lg:col-span-5 space-y-5">
-          {selectedDay && (
+        {/* Right: Simple Selected Day Card */}
+        <div className="lg:col-span-5 rounded-2xl bg-[#111114] border border-white/[0.07] p-5 sm:p-6 space-y-6">
+          {selectedDay ? (
             <>
-              {/* Day Verdict + AI Brief */}
-              <div className="rounded-2xl bg-[#111114] border border-white/[0.07] p-5 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                      {selectedDay.dayName} · {selectedDay.date}
-                    </div>
-                    <h3 className="text-lg font-semibold text-[#FAFAFA] mt-0.5">
-                      {selectedDay.verdict} · {selectedDay.score}/100
-                    </h3>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
-                      Recommended
-                    </div>
-                    <div className="text-xs font-mono text-[#F4F4F5] mt-0.5">
-                      {selectedDay.recommendedMode.replace('_', ' ')}
-                    </div>
-                  </div>
+              {/* Day Verdict */}
+              <div className="space-y-2 pb-5 border-b border-white/[0.06]">
+                <div className="text-xs text-[#8E8E93]">{formatReadableDate(selectedDay.date)}</div>
+                <div className="flex items-center gap-2.5">
+                  <span className={cn('w-2.5 h-2.5 rounded-full shrink-0', dotClass(selectedDay.verdict))} />
+                  <h3 className="text-xl font-semibold tracking-tight text-[#FAFAFA]">
+                    {fullVerdictTitle(selectedDay.verdict)}
+                  </h3>
                 </div>
+                <p className="text-sm text-[#A1A1AA] leading-relaxed">{selectedDay.headline}</p>
+                <div className="pt-1 text-xs font-medium text-[#D4D4D8]">
+                  Suggested: <span className="text-[#FAFAFA]">{selectedDay.recommendedMode}</span>
+                </div>
+              </div>
 
-                {/* AI-Assisted Briefing Box */}
-                <div className="rounded-xl bg-[#0B0B0E] border border-white/[0.08] p-4 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.14em] text-[#D4D4D8]">
-                      <PiSparkle className="w-3.5 h-3.5 text-[#F4F4F5]" />
-                      <span>TRAXO AI Regime Brief</span>
-                    </div>
-                    <span className="text-[10px] font-mono text-[#71717A]">
-                      {aiPowered ? 'AI-Assisted' : 'Desk Telemetry'}
-                    </span>
-                  </div>
-
-                  {aiLoading ? (
-                    <div className="flex items-center gap-2 text-xs text-[#71717A] py-2">
-                      <PiSpinnerGap className="w-3.5 h-3.5 animate-spin" />
-                      <span>Analyzing institutional liquidity &amp; session factors...</span>
-                    </div>
-                  ) : (
-                    <p className="text-[13px] text-[#D4D4D8] leading-relaxed">{aiBrief}</p>
-                  )}
-
-                  <form onSubmit={handleAskAi} className="flex items-center gap-2 pt-1">
-                    <input
-                      type="text"
-                      value={aiQuestion}
-                      onChange={(e) => setAiQuestion(e.target.value)}
-                      placeholder={`Ask AI about ${selectedDay.date} (e.g. Trade Gold today?)`}
-                      className="flex-1 h-9 px-3 rounded-lg bg-[#141418] border border-white/[0.08] text-xs text-[#F4F4F5] placeholder:text-[#52525B] focus:outline-none focus:border-white/25"
-                    />
+              {/* 3 Simple Session Windows */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#A1A1AA]">
+                    Best Times ({tzLabel})
+                  </span>
+                  {selectedDay.verdict !== 'CLOSED' && (
                     <button
-                      type="submit"
-                      disabled={aiLoading || !aiQuestion.trim()}
-                      className="h-9 px-3 rounded-lg bg-[#F4F4F5] text-[#09090B] text-xs font-semibold hover:bg-white disabled:opacity-40 transition-colors flex items-center gap-1"
+                      type="button"
+                      onClick={() => setShowHours((v) => !v)}
+                      className="inline-flex items-center gap-1 text-xs text-[#71717A] hover:text-[#E4E4E7] transition-colors"
                     >
-                      <span>Ask</span>
-                      <PiArrowRight className="w-3.5 h-3.5" />
+                      <span>{showHours ? 'Hide hours' : 'Hour by hour'}</span>
+                      <PiCaretDown
+                        className={cn('w-3.5 h-3.5 transition-transform', showHours && 'rotate-180')}
+                      />
                     </button>
-                  </form>
+                  )}
                 </div>
 
-                {/* Active Macro / Seasonal Factors */}
-                <div className="space-y-2">
-                  <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                    Active Regime Drivers
-                  </div>
-                  <div className="space-y-2">
-                    {selectedDay.factors.map((f, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-xl bg-[#0D0D10] border border-white/[0.06] px-3.5 py-2.5 space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-[#F4F4F5]">{f.title}</span>
-                          <span className="text-[10px] font-mono uppercase text-[#71717A] shrink-0">
-                            {f.category} · {f.impact}
-                          </span>
+                <div className="space-y-2.5">
+                  {sessions.map((s) => (
+                    <div
+                      key={s.name}
+                      className="rounded-xl bg-[#0D0D10] border border-white/[0.05] px-3.5 py-3 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#E4E4E7]">{s.name}</span>
+                        <span className="text-[#FAFAFA] font-medium">{s.status}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="text-[11px] font-mono text-[#71717A] shrink-0">
+                          {s.windowLabel}
+                        </span>
+                        <div className="h-1.5 flex-1 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div
+                            className={cn('h-full rounded-full transition-all', dotClass(s.verdict))}
+                            style={{ width: `${s.fill}%` }}
+                          />
                         </div>
-                        <p className="text-[11.5px] text-[#8E8E93] leading-relaxed">{f.detail}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Optional Collapsible Hour-by-Hour View */}
+                {showHours && selectedDay.hours && (
+                  <div className="pt-2 grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                    {selectedDay.hours.map((h) => (
+                      <div
+                        key={h.utcHour}
+                        title={h.reason}
+                        className="rounded-lg bg-[#0D0D10] border border-white/[0.05] px-2 py-1.5 flex items-center justify-between text-[11px]"
+                      >
+                        <span className="font-mono text-[#A1A1AA]">
+                          {formatLocalHour(h.utcHour).slice(0, 2)}h
+                        </span>
+                        <span className={cn('w-1.5 h-1.5 rounded-full', dotClass(h.verdict))} />
                       </div>
                     ))}
                   </div>
+                )}
+              </div>
+
+              {/* Simple AI Note & Question Box */}
+              <div className="pt-5 border-t border-white/[0.06] space-y-3">
+                <div className="flex items-center gap-1.5 text-xs font-medium text-[#D4D4D8]">
+                  <PiSparkle className="w-3.5 h-3.5 text-[#FAFAFA]" />
+                  <span>TRAXO AI Note</span>
                 </div>
 
-                {/* Pair Guidance */}
-                <div className="grid grid-cols-2 gap-3 pt-1">
-                  <div className="rounded-xl bg-[#0D0D10] border border-white/[0.06] p-3">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
-                      Preferred Pairs
-                    </div>
-                    <div className="text-xs font-mono text-[#F4F4F5] mt-1">
-                      {selectedDay.bestPairs.length > 0 ? selectedDay.bestPairs.join(', ') : 'Stay flat / Demo'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#0D0D10] border border-white/[0.06] p-3">
-                    <div className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
-                      Avoid / Caution
-                    </div>
-                    <div className="text-xs font-mono text-[#A1A1AA] mt-1">
-                      {selectedDay.avoidPairs.join(', ')}
-                    </div>
-                  </div>
+                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.05] p-3.5 text-xs sm:text-sm text-[#D4D4D8] leading-relaxed min-h-[64px]">
+                  {aiLoading ? (
+                    <span className="inline-flex items-center gap-2 text-[#71717A]">
+                      <PiSpinnerGap className="w-3.5 h-3.5 animate-spin" />
+                      Checking this day...
+                    </span>
+                  ) : (
+                    aiBrief
+                  )}
                 </div>
+
+                <form onSubmit={handleAskAi} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={aiQuestion}
+                    onChange={(e) => setAiQuestion(e.target.value)}
+                    placeholder="Ask AI about this day..."
+                    className="flex-1 h-10 rounded-xl bg-[#0D0D10] border border-white/[0.08] px-3.5 text-xs sm:text-sm text-[#FAFAFA] placeholder-[#71717A] focus:outline-none focus:border-white/[0.24]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={aiLoading || !aiQuestion.trim()}
+                    className="h-10 px-4 rounded-xl bg-[#F4F4F5] text-[#09090B] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-white transition-colors disabled:opacity-40"
+                  >
+                    <span>Ask</span>
+                    <PiArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </form>
               </div>
             </>
+          ) : (
+            <div className="h-64 flex items-center justify-center text-sm text-[#71717A]">
+              Select a day to view guidance.
+            </div>
           )}
         </div>
       </div>
-
-      {/* Full 24-Hour Intraday Output Heatmap */}
-      {selectedDay && (
-        <div className="rounded-2xl bg-[#111114] border border-white/[0.07] p-5 sm:p-6 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
-                <PiClock className="w-3.5 h-3.5" />
-                <span>24-Hour Expected Output Map · {selectedDay.date}</span>
-              </div>
-              <p className="text-xs text-[#8E8E93]">
-                Shown in your local time ({tzLabel}) and UTC. Click any hour bar to inspect its exact risk note.
-              </p>
-            </div>
-            <div className="flex items-center gap-4 text-[11px] font-mono text-[#A1A1AA]">
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#F4F4F5]" /> PRIME</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#A1A1AA]" /> NORMAL</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#71717A]" /> CAUTION</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-[#3F3F46]" /> AVOID</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-6 sm:grid-cols-12 lg:grid-cols-[repeat(24,minmax(0,1fr))] gap-1.5">
-            {selectedDay.hours.map((slot) => {
-              const isActive = slot.utcHour === selectedHour
-              const barHeight = Math.max(18, Math.round((slot.score / 100) * 64))
-              return (
-                <button
-                  key={slot.utcHour}
-                  type="button"
-                  onClick={() => setSelectedHour(slot.utcHour)}
-                  className={cn(
-                    'flex flex-col items-center justify-end gap-1.5 p-1.5 rounded-lg border transition-colors',
-                    isActive
-                      ? 'bg-[#18181B] border-[#F4F4F5]/60'
-                      : 'bg-[#0D0D10] border-white/[0.05] hover:border-white/[0.15]'
-                  )}
-                  title={`${formatLocalHour(slot.utcHour)} ${tzLabel} (${slot.labelUtc} UTC) — ${slot.verdict}: ${slot.reason}`}
-                >
-                  <div className="w-full h-16 flex items-end justify-center">
-                    <div
-                      className={cn('w-2.5 rounded-sm transition-all', verdictDotClass(slot.verdict))}
-                      style={{ height: `${barHeight}px` }}
-                    />
-                  </div>
-                  <div className="text-[9.5px] font-mono text-[#D4D4D8] leading-none">
-                    {formatLocalHour(slot.utcHour).slice(0, 2)}
-                  </div>
-                  <div className="text-[8.5px] font-mono text-[#71717A] leading-none">
-                    {String(slot.utcHour).padStart(2, '0')}z
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-
-          {activeHourSlot && (
-            <div className="rounded-xl bg-[#0D0D10] border border-white/[0.06] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <span className={cn('w-2 h-2 rounded-full shrink-0', verdictDotClass(activeHourSlot.verdict))} />
-                <span className="text-xs font-mono font-semibold text-[#FAFAFA]">
-                  {formatLocalHour(activeHourSlot.utcHour)} {tzLabel} ({activeHourSlot.labelUtc} UTC) · {activeHourSlot.verdict} ({activeHourSlot.score}/100)
-                </span>
-              </div>
-              <span className="text-xs text-[#A1A1AA]">{activeHourSlot.reason}</span>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   )
 }
