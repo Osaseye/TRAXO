@@ -209,7 +209,7 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ── 08 · AI-ASSISTED REGIME CALENDAR ── */}
+        {/* ── 08 · AI-ASSISTED TRADING CALENDAR ── */}
         <section id="calendar" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-8 order-2 lg:order-1">
@@ -217,15 +217,15 @@ export default function Landing() {
             </div>
             <div className="lg:col-span-4 order-1 lg:order-2 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
-                08 · AI-Assisted Regime Calendar
+                08 · AI Trading Calendar
               </div>
               <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
-                Know which weeks, days, and hours to trade—and when to stand down.
+                Know when to trade—and when to sit out.
               </h2>
               <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-                TRAXO scores every week, day, and UTC/local hour against institutional seasonal
-                regimes (like the mid-December desk wind-down), NFP &amp; CPI catalysts, and live
-                TRAXO telemetry—backed by an AI Regime Brief you can query anytime.
+                Some days and hours pay. Others chop you up. TRAXO&apos;s AI Calendar checks every
+                day of the month and tells you in plain English when conditions are clean, when to
+                lower your risk, and which hours to skip.
               </p>
             </div>
           </div>

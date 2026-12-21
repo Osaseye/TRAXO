@@ -1250,107 +1250,54 @@ export function TraxoAIOrbDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 8. AI-ASSISTED REGIME & LIQUIDITY CALENDAR                                 */
+/* 8. AI TRADING CALENDAR (Simple, Plain-English Day & Session Guide)         */
 /* -------------------------------------------------------------------------- */
 
 const REGIME_DEMO_DAYS: Array<{
   id: string
   tab: string
-  dateLabel: string
-  verdict: 'PRIME' | 'CAUTION' | 'AVOID'
-  score: number
-  mode: string
-  headline: string
-  aiBrief: string
-  preferred: string[]
-  avoid: string[]
-  hours: Array<{ h: string; score: number; tier: 'PRIME' | 'NORMAL' | 'CAUTION' | 'AVOID' }>
+  verdict: string
+  action: string
+  summary: string
+  sessions: Array<{ name: string; window: string; status: 'Best Time' | 'Be Careful' | 'Skip'; fill: number }>
 }> = [
   {
-    id: 'prime-wed',
-    tab: 'Prime NY Day',
-    dateLabel: 'Wed · Normal Institutional Liquidity',
-    verdict: 'PRIME',
-    score: 88,
-    mode: 'Guarded Mode · Full Size (1.0x)',
-    headline: 'Deep institutional volume across London & NY Overlap',
-    aiBrief:
-      'Clean mid-week institutional order flow with zero macro calendar conflicts. Peak TRAXO output is concentrated between 13:00–16:00 UTC (NY Overlap) on USDJPY, GBPUSD, and XAUUSD.',
-    preferred: ['USDJPY', 'GBPUSD', 'XAUUSD'],
-    avoid: ['Asia 00–05 UTC', 'Rollover 21–23 UTC'],
-    hours: [
-      { h: '00', score: 18, tier: 'AVOID' },
-      { h: '02', score: 20, tier: 'AVOID' },
-      { h: '04', score: 25, tier: 'AVOID' },
-      { h: '06', score: 48, tier: 'CAUTION' },
-      { h: '08', score: 42, tier: 'CAUTION' },
-      { h: '10', score: 78, tier: 'NORMAL' },
-      { h: '12', score: 84, tier: 'PRIME' },
-      { h: '13', score: 94, tier: 'PRIME' },
-      { h: '14', score: 96, tier: 'PRIME' },
-      { h: '15', score: 92, tier: 'PRIME' },
-      { h: '16', score: 86, tier: 'PRIME' },
-      { h: '18', score: 66, tier: 'NORMAL' },
-      { h: '20', score: 38, tier: 'CAUTION' },
-      { h: '22', score: 12, tier: 'AVOID' },
+    id: 'good-day',
+    tab: 'Good Day to Trade',
+    verdict: 'TRADE NORMALLY',
+    action: 'Normal Risk · Guarded Mode',
+    summary:
+      'Clean mid-week market with strong volume and no major news traps. Great conditions for Gold and Forex majors.',
+    sessions: [
+      { name: 'Morning (London)', window: '09:00 – 12:00', status: 'Best Time', fill: 80 },
+      { name: 'Afternoon (New York)', window: '13:00 – 17:00', status: 'Best Time', fill: 96 },
+      { name: 'Late Night (Asia)', window: '22:00 – 05:00', status: 'Skip', fill: 20 },
     ],
   },
   {
-    id: 'dec-crunch',
-    tab: 'Mid-Dec Crunch',
-    dateLabel: 'Dec 15–31 · Institutional Desk Wind-Down',
-    verdict: 'AVOID',
-    score: 26,
-    mode: 'Stand Down or 0.25x Paper Only',
-    headline: 'Year-end liquidity crunch & stop-hunt whipsaws',
-    aiBrief:
-      'Institutional banks close annual books mid-December. Thin order books amplify Gold and EURUSD whipsaws and degrade breakout follow-through. TRAXO flags this entire week as stand-down or micro-size NY only.',
-    preferred: ['USDJPY (NY Only)'],
-    avoid: ['XAUUSD', 'EURUSD', 'London Open'],
-    hours: [
-      { h: '00', score: 10, tier: 'AVOID' },
-      { h: '02', score: 10, tier: 'AVOID' },
-      { h: '04', score: 12, tier: 'AVOID' },
-      { h: '06', score: 22, tier: 'AVOID' },
-      { h: '08', score: 18, tier: 'AVOID' },
-      { h: '10', score: 34, tier: 'CAUTION' },
-      { h: '12', score: 40, tier: 'CAUTION' },
-      { h: '13', score: 48, tier: 'CAUTION' },
-      { h: '14', score: 52, tier: 'CAUTION' },
-      { h: '15', score: 46, tier: 'CAUTION' },
-      { h: '16', score: 38, tier: 'CAUTION' },
-      { h: '18', score: 24, tier: 'AVOID' },
-      { h: '20', score: 15, tier: 'AVOID' },
-      { h: '22', score: 8, tier: 'AVOID' },
+    id: 'holiday-week',
+    tab: 'Slow Holiday Week',
+    verdict: 'SIT OUT TODAY',
+    action: 'Pause Auto-Trader or Paper Only',
+    summary:
+      'Banks are winding down for the holidays. Thin volume causes random spikes that hit stop-losses—best to protect your capital.',
+    sessions: [
+      { name: 'Morning (London)', window: '09:00 – 12:00', status: 'Skip', fill: 22 },
+      { name: 'Afternoon (New York)', window: '13:00 – 17:00', status: 'Be Careful', fill: 45 },
+      { name: 'Late Night (Asia)', window: '22:00 – 05:00', status: 'Skip', fill: 14 },
     ],
   },
   {
-    id: 'nfp-fri',
-    tab: 'NFP Friday',
-    dateLabel: '1st Friday · US Non-Farm Payrolls',
-    verdict: 'CAUTION',
-    score: 54,
-    mode: 'Guarded Mode · Half Risk (0.5x)',
-    headline: '13:30 UTC NFP spike window — wait for post-release structure',
-    aiBrief:
-      'Avoid pre-release chop and the 13:00–13:59 UTC NFP spread explosion. Wait until 14:15 UTC after institutional repricing settles, and flatten open exposure ahead of Friday 18:00 UTC weekend close.',
-    preferred: ['USDJPY', 'GBPUSD'],
-    avoid: ['13:00–13:59 UTC', 'Fri Late NY'],
-    hours: [
-      { h: '00', score: 16, tier: 'AVOID' },
-      { h: '02', score: 18, tier: 'AVOID' },
-      { h: '04', score: 20, tier: 'AVOID' },
-      { h: '06', score: 42, tier: 'CAUTION' },
-      { h: '08', score: 38, tier: 'CAUTION' },
-      { h: '10', score: 62, tier: 'NORMAL' },
-      { h: '12', score: 44, tier: 'CAUTION' },
-      { h: '13', score: 16, tier: 'AVOID' },
-      { h: '14', score: 82, tier: 'PRIME' },
-      { h: '15', score: 86, tier: 'PRIME' },
-      { h: '16', score: 74, tier: 'NORMAL' },
-      { h: '18', score: 36, tier: 'CAUTION' },
-      { h: '20', score: 18, tier: 'AVOID' },
-      { h: '22', score: 8, tier: 'AVOID' },
+    id: 'news-day',
+    tab: 'Big News Day',
+    verdict: 'WAIT FOR NEWS TO PASS',
+    action: 'Half Risk · Avoid Release Hour',
+    summary:
+      'Major US jobs report drops today. Skip the chaotic release hour and let TRAXO trade once direction settles.',
+    sessions: [
+      { name: 'Morning (London)', window: '09:00 – 12:00', status: 'Be Careful', fill: 52 },
+      { name: 'Afternoon (Post-News NY)', window: '14:00 – 17:00', status: 'Best Time', fill: 84 },
+      { name: 'Late Night (Weekend Close)', window: '19:00 – 23:00', status: 'Skip', fill: 18 },
     ],
   },
 ]
@@ -1367,7 +1314,7 @@ export function RegimeCalendarDemo() {
 
   return (
     <div className="w-full font-sans select-none space-y-5">
-      {/* Top Regime Switcher */}
+      {/* Simple Scenario Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div className="flex flex-wrap items-center gap-1.5">
           {REGIME_DEMO_DAYS.map((d, i) => (
@@ -1375,7 +1322,7 @@ export function RegimeCalendarDemo() {
               key={d.id}
               type="button"
               onClick={() => setDayIdx(i)}
-              className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors border ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border ${
                 i === dayIdx
                   ? 'bg-[#F4F4F5] text-[#09090B] border-white/20'
                   : 'bg-transparent text-[#A1A1AA] border-white/[0.12] hover:text-white hover:border-white/[0.26]'
@@ -1385,9 +1332,7 @@ export function RegimeCalendarDemo() {
             </button>
           ))}
         </div>
-        <span className="text-[11px] font-mono text-[#A1A1AA] tabular-nums">
-          {cur.verdict} · {cur.score}/100
-        </span>
+        <span className="text-[11px] font-mono text-[#71717A]">TRAXO AI Verdict</span>
       </div>
 
       <AnimatePresence mode="wait">
@@ -1399,57 +1344,51 @@ export function RegimeCalendarDemo() {
           transition={{ duration: 0.22 }}
           className="space-y-4"
         >
-          {/* Verdict Summary Row */}
-          <div className="rounded-xl bg-[#111114] border border-white/[0.07] p-4 space-y-2.5">
+          {/* Plain-English Verdict Card */}
+          <div className="rounded-xl bg-[#111114] border border-white/[0.07] p-5 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-xs font-mono text-[#71717A]">{cur.dateLabel}</div>
-              <div className="text-[11px] font-mono text-[#F4F4F5]">{cur.mode}</div>
+              <span className="text-sm sm:text-base font-semibold tracking-tight text-[#FAFAFA]">
+                {cur.verdict}
+              </span>
+              <span className="text-xs font-mono text-[#A1A1AA]">{cur.action}</span>
             </div>
-            <div className="text-sm sm:text-base font-semibold text-[#FAFAFA]">{cur.headline}</div>
-            <p className="text-xs text-[#A1A1AA] leading-relaxed">{cur.aiBrief}</p>
-
-            <div className="pt-2 border-t border-white/[0.06] flex flex-wrap items-center gap-x-6 gap-y-1.5 text-[11px] font-mono">
-              <div>
-                <span className="text-[#71717A]">Preferred: </span>
-                <span className="text-[#E4E4E7]">{cur.preferred.join(' · ')}</span>
-              </div>
-              <div>
-                <span className="text-[#71717A]">Avoid: </span>
-                <span className="text-[#8E8E93]">{cur.avoid.join(' · ')}</span>
-              </div>
-            </div>
+            <p className="text-sm text-[#A1A1AA] leading-relaxed">{cur.summary}</p>
           </div>
 
-          {/* Intraday Output Map */}
-          <div className="rounded-xl bg-[#111114] border border-white/[0.07] p-4 space-y-3">
-            <div className="flex items-center justify-between text-[10.5px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
-              <span>Intraday Expected Output (UTC)</span>
-              <span>Hour-by-Hour Regime</span>
-            </div>
-            <div className="grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-1.5">
-              {cur.hours.map((slot) => {
-                const barH = Math.max(12, Math.round((slot.score / 100) * 48))
-                const barColor =
-                  slot.tier === 'PRIME'
-                    ? 'bg-[#F4F4F5]'
-                    : slot.tier === 'NORMAL'
-                      ? 'bg-[#A1A1AA]'
-                      : slot.tier === 'CAUTION'
-                        ? 'bg-[#71717A]'
-                        : 'bg-[#3F3F46]'
-                return (
-                  <div
-                    key={slot.h}
-                    className="flex flex-col items-center justify-end gap-1.5 py-1.5 rounded-lg bg-[#0D0D10] border border-white/[0.05]"
-                  >
-                    <div className="h-12 flex items-end justify-center">
-                      <div className={`w-2 rounded-sm ${barColor}`} style={{ height: `${barH}px` }} />
-                    </div>
-                    <span className="text-[9px] font-mono text-[#8E8E93]">{slot.h}z</span>
+          {/* Clean 3-Session Guide */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {cur.sessions.map((s) => {
+              const barColor =
+                s.status === 'Best Time'
+                  ? 'bg-[#F4F4F5]'
+                  : s.status === 'Be Careful'
+                    ? 'bg-[#71717A]'
+                    : 'bg-[#3F3F46]'
+              const statusColor =
+                s.status === 'Best Time'
+                  ? 'text-[#FAFAFA]'
+                  : s.status === 'Be Careful'
+                    ? 'text-[#A1A1AA]'
+                    : 'text-[#71717A]'
+              return (
+                <div
+                  key={s.name}
+                  className="rounded-xl bg-[#111114] border border-white/[0.07] p-4 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#E4E4E7]">{s.name}</span>
                   </div>
-                )
-              })}
-            </div>
+                  <div className="text-[11px] font-mono text-[#71717A]">{s.window}</div>
+                  <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
+                    <div
+                      className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+                      style={{ width: `${s.fill}%` }}
+                    />
+                  </div>
+                  <div className={`text-xs font-medium ${statusColor}`}>{s.status}</div>
+                </div>
+              )
+            })}
           </div>
         </motion.div>
       </AnimatePresence>

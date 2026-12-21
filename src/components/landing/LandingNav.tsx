@@ -14,10 +14,10 @@ const NAV_LINKS: NavItem[] = [
   { label: 'Signals', href: '#signals' },
   { label: 'Auto-Trader', href: '#autotrader' },
   { label: 'Brokers', href: '#brokers' },
+  { label: 'Modes', href: '#modes' },
+  { label: 'Journal', href: '#journal' },
   { label: 'Calendar', href: '#calendar' },
   { label: 'TRAXO AI', href: '#traxo-ai' },
-  { label: 'Methodology', to: '/methodology' },
-  { label: 'Pricing', to: '/pricing' },
 ]
 
 export function LandingNav() {

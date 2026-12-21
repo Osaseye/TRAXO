@@ -1713,7 +1713,7 @@ export default function Dashboard() {
         )}
       >
         {/* Top Row on Mobile / Left Cluster on Desktop: Symbol Picker + Mobile Venue + Desktop Timeframes */}
-        <div className="flex items-center justify-between lg:justify-start gap-2 sm:gap-2.5 min-w-0">
+        <div className="flex items-center justify-between lg:justify-start gap-2 sm:gap-2.5 shrink-0">
           <div className="relative shrink-0" ref={symbolPickerRef}>
             <button
               type="button"
@@ -1806,7 +1806,7 @@ export default function Dashboard() {
           </div>
 
           {/* Desktop Segmented Timeframe Pill */}
-          <div className="hidden lg:flex items-center gap-0.5 rounded-full bg-[#141417] border border-white/[0.06] p-1">
+          <div className="hidden lg:flex items-center gap-0.5 rounded-full bg-[#141417] border border-white/[0.06] p-1 shrink-0 whitespace-nowrap">
             {TIMEFRAMES.map((tf) => (
               <button
                 key={tf}
@@ -1860,16 +1860,16 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Center: Bare Inline Bid / Ask / Spread & Equity Telemetry (desktop) */}
-        <div className="hidden lg:flex items-center gap-5 flex-wrap">
-          <div className="flex items-center gap-4 text-[13px]">
+        {/* Center: Single-Line Inline Bid / Ask / Spread & Equity Telemetry (desktop, never wraps or overlaps) */}
+        <div className="hidden xl:flex items-center gap-4 flex-nowrap whitespace-nowrap min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3.5 text-[12.5px] shrink-0">
             <span
               className="flex items-center gap-1.5"
               title={hasPaperQuoteFeed ? 'Paper Broker Quote' : 'Market Feed Quote'}
             >
               <span
                 className={cn(
-                  'w-1.5 h-1.5 rounded-full',
+                  'w-1.5 h-1.5 rounded-full shrink-0',
                   hasPaperQuoteFeed ? 'bg-[#34D399]' : 'bg-[#71717A]'
                 )}
               />
@@ -1899,12 +1899,12 @@ export default function Dashboard() {
             </span>
           </div>
 
-          <span className="hidden xl:block w-px h-4 bg-white/[0.07]" aria-hidden="true" />
+          <span className="hidden 2xl:block w-px h-4 bg-white/[0.07] shrink-0" aria-hidden="true" />
 
-          <div className="hidden xl:flex items-center gap-2 text-[13px]">
+          <div className="hidden 2xl:flex items-center gap-2 text-[12.5px] shrink-0">
             <span
               className={cn(
-                'w-1.5 h-1.5 rounded-full',
+                'w-1.5 h-1.5 rounded-full shrink-0',
                 account?.connected ? 'bg-[#34D399]' : 'bg-[#71717A]'
               )}
               title={account?.connected ? `${executionVenueLabel} Connected` : 'Local Account Balance'}
@@ -1922,7 +1922,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right: Clean Pill Actions (desktop) */}
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
           <button
             type="button"
             data-traxo-guide="terminal-positions"
