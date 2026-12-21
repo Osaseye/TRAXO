@@ -310,8 +310,8 @@ export default function Dashboard() {
     loading: brokerLoading,
   } = usePaperBroker()
 
-  const isCTraderMode = account?.mode === 'ctrader'
-  const ctraderShortLabel = account?.platform || 'cTrader DEMO'
+  const isCTraderMode = account?.mode === 'ctrader' || account?.mode === 'bridge'
+  const ctraderShortLabel = account?.platform || (account?.mode === 'bridge' ? 'Native Bridge' : 'cTrader DEMO')
   const executionMode = 'paper' as const
   const executionVenueLabel = isCTraderMode ? ctraderShortLabel : 'TRAXO Paper Engine'
   const executionDeskBadge = isCTraderMode ? ctraderShortLabel : 'TRAXO Paper'

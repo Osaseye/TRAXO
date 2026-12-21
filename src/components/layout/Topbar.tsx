@@ -54,6 +54,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
   }, [signals, user])
 
   const [isLiveCTrader, setIsLiveCTrader] = useState<boolean>(false)
+  const [liveVenueLabel, setLiveVenueLabel] = useState<string | null>(null)
   const [paperBalance, setPaperBalance] = useState<TopbarPaperBalance | null>(null)
 
   useEffect(() => {
@@ -83,7 +84,13 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
             platform?: string
             brokerEnvironment?: string
           }
-          setIsLiveCTrader(data?.mode === 'ctrader')
+          const isBrokerLive = data?.mode === 'ctrader' || data?.mode === 'bridge'
+          setIsLiveCTrader(isBrokerLive)
+          setLiveVenueLabel(
+            isBrokerLive
+              ? (data?.platform || (data?.mode === 'bridge' ? 'Bridge' : 'cTrader'))
+              : null
+          )
           if (typeof data?.balance === 'number' && Number.isFinite(data.balance)) {
             const nextBalance = data.balance
             const nextEquity =
@@ -164,7 +171,7 @@ export function Topbar({ title, subtitle, onMenuClick }: TopbarProps) {
   }, [activeUid])
 
   const hasActivePaper = !isLiveCTrader && Boolean(paperBalance && (paperBalance.balance > 0 || paperBalance.startingBalance > 0))
-  const venueLabel = isLiveCTrader ? 'cTrader' : hasActivePaper ? 'Paper' : null
+  const venueLabel = isLiveCTrader ? (liveVenueLabel || 'cTrader') : hasActivePaper ? 'Paper' : null
 
   return (
     <header

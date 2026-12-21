@@ -41,6 +41,9 @@ namespace cAlgo.Robots
         [Parameter("Symbol Suffix (optional)", DefaultValue = "")]
         public string SymbolSuffix { get; set; }
 
+        [Parameter("Pending Limit Expiry (hours)", DefaultValue = 4, MinValue = 1, MaxValue = 24)]
+        public int PendingLimitExpiryHours { get; set; }
+
         private HttpClient _http;
         private int _tickCounter;
         private bool _pollBusy;
@@ -77,7 +80,61 @@ namespace cAlgo.Robots
                 Account.Balance.ToString("F2", CultureInfo.InvariantCulture), Account.Asset.Name);
 
             SyncAccountToTraxo();
+            Positions.Closed += OnPositionClosed;
             Timer.Start(1);
+        }
+
+        private void OnPositionClosed(PositionClosedEventArgs args)
+        {
+            var pos = args.Position;
+            if (pos == null) return;
+            try
+            {
+                var tradePayload = new
+                {
+                    id = pos.Id.ToString(),
+                    symbol = pos.SymbolName,
+                    direction = pos.TradeType == TradeType.Buy ? "BUY" : "SELL",
+                    volume = pos.Quantity,
+                    entryPrice = pos.EntryPrice,
+                    exitPrice = args.Position.EntryPrice, // Updated below if historical trade exists
+                    sl = pos.StopLoss,
+                    tp = pos.TakeProfit,
+                    pnlUsd = Math.Round(pos.NetProfit, 2),
+                    openedAt = pos.EntryTime.ToString("o"),
+                    closedAt = Server.Time.ToString("o"),
+                    comment = pos.Comment ?? ""
+                };
+
+                var hist = History.FindLast(pos.Label, pos.SymbolName);
+                object finalTrade = hist != null && hist.PositionId == pos.Id
+                    ? new
+                    {
+                        id = pos.Id.ToString(),
+                        symbol = pos.SymbolName,
+                        direction = pos.TradeType == TradeType.Buy ? "BUY" : "SELL",
+                        volume = pos.Quantity,
+                        entryPrice = hist.EntryPrice,
+                        exitPrice = hist.ClosingPrice,
+                        sl = pos.StopLoss,
+                        tp = pos.TakeProfit,
+                        pnlUsd = Math.Round(hist.NetProfit, 2),
+                        openedAt = hist.EntryTime.ToString("o"),
+                        closedAt = hist.ClosingTime.ToString("o"),
+                        comment = pos.Comment ?? ""
+                    }
+                    : (object)tradePayload;
+
+                string json = JsonSerializer.Serialize(new { trades = new[] { finalTrade } });
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/closed";
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+                _http.PostAsync(url, content).GetAwaiter().GetResult();
+                Print("[TRAXO Bridge] Synced closed trade #{0} {1} ({2:F2} USD)", pos.Id, pos.SymbolName, pos.NetProfit);
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Closed sync warning: {0}", ex.Message);
+            }
         }
 
         protected override void OnTimer()
@@ -328,7 +385,8 @@ namespace cAlgo.Robots
                 {
                     double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
                     double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
-                    res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, null, comment);
+                    DateTime expiryUtc = Server.Time.AddHours(Math.Max(1, PendingLimitExpiryHours));
+                    res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, expiryUtc, comment);
                 }
                 else
                 {
@@ -420,6 +478,16 @@ namespace cAlgo.Robots
             _syncBusy = true;
             try
             {
+                // Auto-cancel any stale TRAXO pending orders past expiry window (handles legacy GTC orders)
+                int expiryHrs = Math.Max(1, PendingLimitExpiryHours);
+                foreach (var oldOrd in PendingOrders.ToList())
+                {
+                    if (oldOrd.Label == "TRAXO" && !oldOrd.ExpirationTime.HasValue)
+                    {
+                        CancelPendingOrder(oldOrd);
+                    }
+                }
+
                 var posList = Positions.Select(p => new
                 {
                     id = p.Id.ToString(),
@@ -476,6 +544,7 @@ namespace cAlgo.Robots
 
         protected override void OnStop()
         {
+            Positions.Closed -= OnPositionClosed;
             Timer.Stop();
             _http?.Dispose();
             Print("[TRAXO Bridge] Stopped.");

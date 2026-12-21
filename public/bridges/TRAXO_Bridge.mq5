@@ -34,6 +34,7 @@ input long   InpMagicNumber          = 202612;                                  
 input int    InpSlippagePoints       = 35;                                         // Max Slippage (points)
 input string InpSymbolPrefix         = "";                                         // Optional Broker Symbol Prefix
 input string InpSymbolSuffix         = "";                                         // Optional Broker Symbol Suffix (e.g. m, c, .raw)
+input int    InpPendingExpiryHours   = 4;                                          // Auto-Expire Pending LIMIT Orders (hours)
 
 //--- Trade object
 CTrade trade;
@@ -420,9 +421,10 @@ void ExecuteCommandJson(const string &cmdJson) {
       bool validLimit = (isBuy && limitPrice < ask) || (!isBuy && limitPrice > bid);
       if(validLimit) {
          attemptedLimit = true;
+         datetime expiryTime = TimeCurrent() + MathMax(1, InpPendingExpiryHours) * 3600;
          ok = isBuy
-            ? trade.BuyLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_GTC, 0, comment)
-            : trade.SellLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_GTC, 0, comment);
+            ? trade.BuyLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_SPECIFIED, expiryTime, comment)
+            : trade.SellLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_SPECIFIED, expiryTime, comment);
          placedLimit = ok;
       } else {
          // Price already crossed limit: only convert to MARKET if drift <= 0.5R
@@ -728,6 +730,69 @@ void OnDeinit(const int reason) {
 }
 
 //+------------------------------------------------------------------+
+//| Auto-Expire Stale TRAXO Pending LIMIT Orders (> InpPendingExpiryHours) |
+//+------------------------------------------------------------------+
+void CleanupExpiredPendingOrders() {
+   datetime cutoff = TimeCurrent() - MathMax(1, InpPendingExpiryHours) * 3600;
+   for(int i = OrdersTotal() - 1; i >= 0; i--) {
+      ulong ticket = OrderGetTicket(i);
+      if(ticket == 0) continue;
+      string cmt = OrderGetString(ORDER_COMMENT);
+      long setupTime = OrderGetInteger(ORDER_TIME_SETUP);
+      bool isTraxo = (OrderGetInteger(ORDER_MAGIC) == InpMagicNumber || StringFind(cmt, "TRAXO") == 0);
+      if(isTraxo && setupTime > 0 && setupTime < cutoff) {
+         if(trade.OrderDelete(ticket)) {
+            Print("[TRAXO Bridge] Auto-expired stale pending order #", ticket, " (> ", InpPendingExpiryHours, "h)");
+         }
+      }
+   }
+}
+
+//+------------------------------------------------------------------+
+//| Sync Closed Deal to TRAXO Journal (/api/bridge/closed)           |
+//+------------------------------------------------------------------+
+void OnTradeTransaction(const MqlTradeTransaction &trans,
+                        const MqlTradeRequest &request,
+                        const MqlTradeResult &result) {
+   if(trans.type != TRADE_TRANSACTION_DEAL_ADD) return;
+   ulong dealTicket = trans.deal;
+   if(dealTicket == 0) return;
+   if(!HistoryDealSelect(dealTicket)) return;
+
+   long entryType = HistoryDealGetInteger(dealTicket, DEAL_ENTRY);
+   if(entryType != DEAL_ENTRY_OUT && entryType != DEAL_ENTRY_INOUT) return;
+
+   string sym      = HistoryDealGetString(dealTicket, DEAL_SYMBOL);
+   long   dealType = HistoryDealGetInteger(dealTicket, DEAL_TYPE);
+   double volume   = HistoryDealGetDouble(dealTicket, DEAL_VOLUME);
+   double exitPx   = HistoryDealGetDouble(dealTicket, DEAL_PRICE);
+   double profit   = HistoryDealGetDouble(dealTicket, DEAL_PROFIT)
+                   + HistoryDealGetDouble(dealTicket, DEAL_SWAP)
+                   + HistoryDealGetDouble(dealTicket, DEAL_COMMISSION);
+   long   closeMs  = HistoryDealGetInteger(dealTicket, DEAL_TIME_MSC);
+   string comment  = HistoryDealGetString(dealTicket, DEAL_COMMENT);
+   string sideStr  = (dealType == DEAL_TYPE_SELL) ? "BUY" : "SELL"; // Closing SELL closes a BUY
+
+   string payload = "{\"trades\":[{" +
+      "\"id\":\"" + IntegerToString((long)dealTicket) + "\"," +
+      "\"symbol\":\"" + JsonEscape(sym) + "\"," +
+      "\"direction\":\"" + sideStr + "\"," +
+      "\"volume\":" + DoubleToString(volume, 2) + "," +
+      "\"entryPrice\":" + DoubleToString(exitPx, 5) + "," +
+      "\"exitPrice\":" + DoubleToString(exitPx, 5) + "," +
+      "\"pnlUsd\":" + DoubleToString(profit, 2) + "," +
+      "\"closedAt\":" + IntegerToString(closeMs) + "," +
+      "\"comment\":\"" + JsonEscape(comment) + "\"" +
+   "}]}";
+
+   string resp = "";
+   int status = 0;
+   if(SendHttpRequest("POST", "/api/bridge/closed", payload, resp, status)) {
+      Print("[TRAXO Bridge] Synced closed deal #", dealTicket, " ", sym, " (", DoubleToString(profit, 2), " USD)");
+   }
+}
+
+//+------------------------------------------------------------------+
 //| Timer function (runs every 1 second)                             |
 //+------------------------------------------------------------------+
 void OnTimer() {
@@ -742,6 +807,7 @@ void OnTimer() {
 
    if(now - g_lastSyncTime >= syncSec) {
       g_lastSyncTime = now;
+      CleanupExpiredPendingOrders();
       SyncAccountToTraxo();
    }
 }

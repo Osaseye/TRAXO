@@ -24,7 +24,7 @@ export interface MarketQuoteItem {
 
 export interface PaperAccountInfo {
   connected: boolean;
-  mode?: 'paper' | 'ctrader' | 'tradovate';
+  mode?: 'paper' | 'ctrader' | 'tradovate' | 'bridge';
   brokerEnvironment?: 'demo' | 'live';
   accountLabel?: string;
   state?: string;
