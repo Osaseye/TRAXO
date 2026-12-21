@@ -563,6 +563,53 @@ export default function Settings() {
 
   const riskBudget =
     riskMode === 'fixedAmount' ? fixedRiskAmount : (accountBalance * riskPerTradePct) / 100
+  const effectiveRiskPct = accountBalance > 0 ? (riskBudget / accountBalance) * 100 : 0
+  const isOversizedRisk = accountBalance > 0 && effectiveRiskPct > 5.01
+  const isRawOnSmallAccount =
+    !autoTradeGuardrailsEnabled &&
+    autoTradeAccountTier !== 'cent' &&
+    accountBalance > 0 &&
+    accountBalance < 500
+  const needsSafetyReset = isOversizedRisk || isRawOnSmallAccount
+
+  async function handleApplySafeDefaults() {
+    const isMicro = accountBalance < 500
+    const isStd = accountBalance >= 500 && accountBalance < 5000
+    const safePct = isMicro ? 2 : isStd ? 1 : 0.5
+    const safeFixed = Math.max(1, Math.round((accountBalance * safePct) / 100))
+    const safeTier = (isMicro ? 'micro' : isStd ? 'standard' : 'prop_funded') as
+      | 'micro'
+      | 'standard'
+      | 'prop_funded'
+    const safeMaxPos = isMicro ? 3 : isStd ? 6 : 10
+    const safeDailyLoss = isMicro ? 10 : isStd ? 8 : 4.5
+    const nextPatch = {
+      autoTradeGuardrailsEnabled: true,
+      autoTradeAccountTier: safeTier,
+      riskMode: 'percentage' as const,
+      riskPerTradePct: safePct,
+      fixedRiskAmount: safeFixed,
+      autoTradeMaxPositions: safeMaxPos,
+      maxDailyLossPct: safeDailyLoss,
+      autoTradeSessionFilter: 'london_ny_clean' as const,
+      ...(isMicro ? { autoTradeAllowedSymbols: ['USDJPY', 'GBPUSD', 'EURUSD', 'AUDUSD'] } : {}),
+    }
+    useTradingContextStore.setState(nextPatch)
+    try {
+      await postTradingContext({ ...nextPatch, guardrailsEnabled: true })
+      showToast(
+        'Safe Profile Applied',
+        `Guarded ON · ${safePct}% risk ($${safeFixed}) · Max ${safeMaxPos} open · ${safeDailyLoss}% daily cap.`,
+        'success'
+      )
+    } catch (err) {
+      showToast(
+        'Save Warning',
+        err instanceof Error ? err.message : 'Could not sync safe profile to server.',
+        'error'
+      )
+    }
+  }
   const dailyLossBudget = (accountBalance * maxDailyLossPct) / 100
   const activeIds =
     selectedStrategyIds && selectedStrategyIds.length > 0 ? selectedStrategyIds : [selectedStrategyId]
@@ -941,6 +988,37 @@ export default function Settings() {
           </div>
 
           <div className="rounded-2xl bg-[#111113] border border-white/[0.07] divide-y divide-white/[0.06]">
+            {/* Guided Account Safety Check (Monochrome Warning when Risk > 5% or RAW on <$500) */}
+            {needsSafetyReset && (
+              <div className="p-4 sm:p-5 sm:px-6 bg-[#18181B]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                    Account Safety Check Recommended
+                  </div>
+                  <div className="text-[12.5px] text-[#A1A1AA] leading-relaxed">
+                    {isOversizedRisk && (
+                      <span>
+                        Risk per trade is <strong className="text-[#F4F4F5]">{effectiveRiskPct.toFixed(1)}%</strong> (${riskBudget.toFixed(2)} on ${accountBalance.toFixed(2)}).{' '}
+                      </span>
+                    )}
+                    {isRawOnSmallAccount && (
+                      <span>
+                        RAW Mode is active on a small (${accountBalance.toFixed(2)}) non-Cent account.{' '}
+                      </span>
+                    )}
+                    Recommended: Guarded Mode with tier-matched risk sizing.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleApplySafeDefaults()}
+                  className="h-9 px-4 rounded-full bg-[#F4F4F5] text-[#09090B] text-[12px] font-semibold hover:bg-white transition-colors shrink-0"
+                >
+                  Apply Safe Defaults
+                </button>
+              </div>
+            )}
+
             {/* Autonomous Auto-Trader */}
             <div className="p-4 sm:p-5 sm:px-6 flex flex-row items-center justify-between gap-4">
               <div className="space-y-0.5 min-w-0 flex-1">
