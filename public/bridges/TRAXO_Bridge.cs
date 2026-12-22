@@ -23,7 +23,7 @@ namespace cAlgo.Robots
         [Parameter("TRAXO Bridge Key", DefaultValue = "")]
         public string BridgeKey { get; set; }
 
-        [Parameter("TRAXO Server URL", DefaultValue = "https://traxo-backend-feft.onrender.com")]
+        [Parameter("TRAXO Server URL", DefaultValue = "https://traxo-backend-oemf.onrender.com")]
         public string ServerUrl { get; set; }
 
         [Parameter("Poll Interval (sec)", DefaultValue = 2, MinValue = 1, MaxValue = 15)]

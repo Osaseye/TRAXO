@@ -9,7 +9,7 @@
 //| 1. Open Tools -> Options -> Expert Advisors                      |
 //|    Check "Allow Algorithmic Trading"                             |
 //|    Check "Allow WebRequest for listed URL" and add:              |
-//|      https://traxo-backend-feft.onrender.com                     |
+//|      https://traxo-backend-oemf.onrender.com                     |
 //| 2. Copy this file to MQL5/Experts/TRAXO_Bridge.mq5               |
 //| 3. Open in MetaEditor -> press F7 (Compile)                      |
 //| 4. Attach to ANY single chart (e.g. XAUUSD M1)                   |
@@ -26,7 +26,7 @@
 
 //--- Inputs
 input string InpBridgeKey            = "";                                         // TRAXO Bridge Key (traxo_br_...)
-input string InpServerUrl            = "https://traxo-backend-feft.onrender.com";  // TRAXO Backend URL
+input string InpServerUrl            = "https://traxo-backend-oemf.onrender.com";  // TRAXO Backend URL
 input int    InpPollSeconds          = 2;                                          // Command Poll Interval (sec)
 input int    InpSyncSeconds          = 10;                                         // Account Sync Interval (sec)
 input bool   InpEnableDynamicBeTrail = true;                                       // Tick-Level Dynamic TP1/BE/TP2 Trailing
