@@ -358,7 +358,7 @@ export default function TradingCalendar() {
               <span className="px-1 py-0.5 rounded text-[9px] font-medium leading-none text-zinc-200 border border-zinc-700/80 bg-zinc-900/90">
                 ↗ RAW
               </span>
-              <span>Trend Expansion</span>
+              <span>Trend Window (Heuristic)</span>
             </span>
           </div>
 
@@ -444,7 +444,16 @@ export default function TradingCalendar() {
                 </div>
                 <p className="text-sm text-[#A1A1AA] leading-relaxed">{selectedDay.headline}</p>
                 <div className="pt-1 text-xs font-medium text-[#D4D4D8]">
-                  Suggested: <span className="text-[#FAFAFA]">{selectedDay.recommendedMode}</span>
+                  Suggested:{' '}
+                  <span className="text-[#FAFAFA]">
+                    {selectedDay.recommendedMode === 'RAW_TREND'
+                      ? 'RAW'
+                      : selectedDay.recommendedMode === 'GUARDED_LIGHT'
+                        ? 'GUARDED (50% SIZE)'
+                        : selectedDay.recommendedMode === 'DEMO_ONLY'
+                          ? 'DEMO ONLY'
+                          : selectedDay.recommendedMode}
+                  </span>
                 </div>
               </div>
 
