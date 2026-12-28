@@ -21,6 +21,15 @@ interface CalendarHourSlot {
   reason: string
 }
 
+interface TrendExpansionProfile {
+  isRawExpansionDay: boolean
+  label: string
+  expansionScore: number
+  recommendedMode: 'RAW_TREND' | 'GUARDED' | 'STAND_DOWN'
+  bestPairs: string[]
+  drivers: string[]
+}
+
 interface CalendarDayReport {
   date: string
   dayOfWeek: number
@@ -34,6 +43,7 @@ interface CalendarDayReport {
   hours: CalendarHourSlot[]
   goldenHoursUtc: number[]
   avoidHoursUtc: number[]
+  trendRegime?: TrendExpansionProfile
 }
 
 interface CalendarMonthResponse {
@@ -334,7 +344,7 @@ export default function TradingCalendar() {
           </div>
 
           {/* Simple Legend */}
-          <div className="flex items-center gap-5 text-xs text-[#8E8E93]">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#8E8E93]">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#FAFAFA]" /> Good
             </span>
@@ -343,6 +353,12 @@ export default function TradingCalendar() {
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-[#3F3F46]" /> Skip
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="px-1 py-0.5 rounded text-[9px] font-medium leading-none text-zinc-200 border border-zinc-700/80 bg-zinc-900/90">
+                ↗ RAW
+              </span>
+              <span>Trend Expansion</span>
             </span>
           </div>
 
@@ -396,9 +412,16 @@ export default function TradingCalendar() {
                       </span>
                       <span className={cn('w-1.5 h-1.5 rounded-full', dotClass(day.verdict))} />
                     </div>
-                    <span className="text-[10px] text-[#8E8E93] truncate">
-                      {shortLabel(day.verdict)}
-                    </span>
+                    <div className="flex items-center justify-between gap-1 w-full">
+                      <span className="text-[10px] text-[#8E8E93] truncate">
+                        {shortLabel(day.verdict)}
+                      </span>
+                      {day.trendRegime?.isRawExpansionDay && (
+                        <span className="shrink-0 px-1 py-0.5 rounded text-[9px] font-medium leading-none text-zinc-200 border border-zinc-700/80 bg-zinc-900/90">
+                          ↗ RAW
+                        </span>
+                      )}
+                    </div>
                   </button>
                 )
               })}
@@ -424,6 +447,48 @@ export default function TradingCalendar() {
                   Suggested: <span className="text-[#FAFAFA]">{selectedDay.recommendedMode}</span>
                 </div>
               </div>
+
+              {/* Execution Mode Fit */}
+              {selectedDay.trendRegime && (
+                <div className="rounded-xl bg-[#0D0D10] border border-white/[0.06] p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium uppercase tracking-wider text-[#8E8E93]">
+                      Execution Mode Fit
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium text-zinc-200 border border-zinc-700/80 bg-zinc-900/90">
+                      {selectedDay.trendRegime.isRawExpansionDay ? '↗ RAW' : selectedDay.trendRegime.recommendedMode}
+                    </span>
+                  </div>
+
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-semibold text-[#F4F4F5]">
+                      {selectedDay.trendRegime.label}
+                    </span>
+                    <span className="text-xs font-mono tabular-nums text-[#A1A1AA]">
+                      {selectedDay.trendRegime.expansionScore}/100
+                    </span>
+                  </div>
+
+                  {selectedDay.trendRegime.bestPairs.length > 0 && (
+                    <div className="text-xs text-[#A1A1AA]">
+                      Best Pairs:{' '}
+                      <span className="font-mono text-[#E4E4E7]">
+                        {selectedDay.trendRegime.bestPairs.join(' · ')}
+                      </span>
+                    </div>
+                  )}
+
+                  {selectedDay.trendRegime.drivers.length > 0 && (
+                    <ul className="space-y-1 pt-0.5">
+                      {selectedDay.trendRegime.drivers.slice(0, 2).map((driver) => (
+                        <li key={driver} className="text-xs text-[#8E8E93] leading-relaxed">
+                          • {driver}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
               {/* 3 Simple Session Windows */}
               <div className="space-y-3">
