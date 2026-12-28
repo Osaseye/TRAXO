@@ -368,6 +368,21 @@ void ExecuteCommandJson(const string &cmdJson) {
    StringToUpper(action);
    StringToUpper(entryType);
 
+   // Account Isolation Guard: verify targetAccountLogin and targetEnvironment before executing any command
+   string targetLogin = ExtractJsonString(cmdJson, "targetAccountLogin");
+   string targetEnv   = ExtractJsonString(cmdJson, "targetEnvironment");
+   StringToLower(targetEnv);
+   string currentLogin = IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
+   string currentEnv   = (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL) ? "live" : "demo";
+
+   if((StringLen(targetLogin) > 0 && targetLogin != currentLogin) ||
+      (StringLen(targetEnv) > 0 && targetEnv != currentEnv)) {
+      string mismatchErr = "Account/environment mismatch (target=" + targetLogin + "/" + targetEnv + ", terminal=" + currentLogin + "/" + currentEnv + ")";
+      Print("[TRAXO Bridge] REJECTED command ", cmdId, ": ", mismatchErr);
+      SendAck(cmdId, false, "", "", 0.0, mismatchErr);
+      return;
+   }
+
    //--- CLOSE_ALL_POSITIONS
    if(cmdType == "CLOSE_ALL_POSITIONS") {
       int closed = 0;
@@ -574,7 +589,10 @@ void PollCommandsFromTraxo() {
 
    string resp = "";
    int status = 0;
-   bool ok = SendHttpRequest("GET", "/api/bridge/poll", "", resp, status);
+   string pollLogin = IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
+   string pollEnv   = (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL) ? "live" : "demo";
+   string pollEndpoint = "/api/bridge/poll?accountLogin=" + pollLogin + "&environment=" + pollEnv;
+   bool ok = SendHttpRequest("GET", pollEndpoint, "", resp, status);
    if(!ok || StringLen(resp) == 0) {
       g_busyPoll = false;
       return;

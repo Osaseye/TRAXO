@@ -330,7 +330,9 @@ namespace cAlgo.Robots
             _pollBusy = true;
             try
             {
-                string url = ServerUrl.TrimEnd('/') + "/api/bridge/poll";
+                string acctLogin = Uri.EscapeDataString(Account.Number.ToString());
+                string envStr = Account.IsLive ? "live" : "demo";
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/poll?accountLogin=" + acctLogin + "&environment=" + envStr;
                 var resp = _http.GetAsync(url).GetAwaiter().GetResult();
                 if (!resp.IsSuccessStatusCode) return;
 
@@ -360,6 +362,29 @@ namespace cAlgo.Robots
         {
             string cmdId = cmd.TryGetProperty("id", out var idEl) ? idEl.GetString() : "";
             string type = cmd.TryGetProperty("type", out var tEl) ? tEl.GetString() : "OPEN_ORDER";
+
+            // Account Isolation Guard: verify targetAccountLogin and targetEnvironment before executing any command
+            string targetLogin = cmd.TryGetProperty("targetAccountLogin", out var tlEl) && tlEl.ValueKind == JsonValueKind.String
+                ? (tlEl.GetString() ?? "").Trim()
+                : "";
+            string targetEnv = cmd.TryGetProperty("targetEnvironment", out var teEl) && teEl.ValueKind == JsonValueKind.String
+                ? (teEl.GetString() ?? "").Trim().ToLowerInvariant()
+                : "";
+            string currentLogin = Account.Number.ToString();
+            string currentEnv = Account.IsLive ? "live" : "demo";
+
+            if ((!string.IsNullOrEmpty(targetLogin) && !string.Equals(targetLogin, currentLogin, StringComparison.Ordinal)) ||
+                (!string.IsNullOrEmpty(targetEnv) && !string.Equals(targetEnv, currentEnv, StringComparison.OrdinalIgnoreCase)))
+            {
+                string mismatchErr = string.Format(
+                    CultureInfo.InvariantCulture,
+                    "Account/environment mismatch (target={0}/{1}, terminal={2}/{3})",
+                    targetLogin, targetEnv, currentLogin, currentEnv
+                );
+                Print("[TRAXO Bridge] REJECTED command {0}: {1}", cmdId, mismatchErr);
+                SendAck(cmdId, false, null, null, null, mismatchErr);
+                return;
+            }
 
             if (type == "CLOSE_POSITION")
             {
