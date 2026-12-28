@@ -281,10 +281,12 @@ bool SendHttpRequest(string method, string endpoint, string body, string &respon
 //+------------------------------------------------------------------+
 //| Acknowledge Command Execution to TRAXO                           |
 //+------------------------------------------------------------------+
-void SendAck(string commandId, bool ok, string brokerOrderId, string brokerPositionId, double executedPrice, string errorMsg) {
+void SendAck(string commandId, bool ok, string brokerOrderId, string brokerPositionId, double executedPrice, string errorMsg, bool partial = false, double remainingVolume = 0.0) {
    string payload = "{" +
       "\"commandId\":\"" + JsonEscape(commandId) + "\"," +
       "\"ok\":" + (ok ? "true" : "false") + "," +
+      "\"partial\":" + (partial ? "true" : "false") + "," +
+      "\"remainingVolume\":" + DoubleToString(remainingVolume, 2) + "," +
       "\"brokerOrderId\":\"" + JsonEscape(brokerOrderId) + "\"," +
       "\"brokerPositionId\":\"" + JsonEscape(brokerPositionId) + "\"," +
       "\"executedPrice\":" + DoubleToString(executedPrice, 5) + "," +
@@ -294,6 +296,55 @@ void SendAck(string commandId, bool ok, string brokerOrderId, string brokerPosit
    string resp = "";
    int status = 0;
    SendHttpRequest("POST", "/api/bridge/ack", payload, resp, status);
+}
+
+//+------------------------------------------------------------------+
+//| F09 Idempotency Guard: Persisted Executed OPEN Command IDs       |
+//+------------------------------------------------------------------+
+string CmdGuardVarName(string cmdId) {
+   return "TRAXO_CMD_" + cmdId;
+}
+
+bool HasExecutedOpenCommand(string cmdId, ulong &existingOrder, ulong &existingPos, double &existingPrice) {
+   existingOrder = 0;
+   existingPos   = 0;
+   existingPrice = 0.0;
+   if(StringLen(cmdId) == 0) return false;
+
+   for(int i = PositionsTotal() - 1; i >= 0; i--) {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket > 0) {
+         string cmt = PositionGetString(POSITION_COMMENT);
+         if(StringFind(cmt, cmdId) >= 0) {
+            existingPos   = ticket;
+            existingPrice = PositionGetDouble(POSITION_PRICE_OPEN);
+            return true;
+         }
+      }
+   }
+
+   for(int i = OrdersTotal() - 1; i >= 0; i--) {
+      ulong orderTicket = OrderGetTicket(i);
+      if(orderTicket > 0) {
+         string cmt = OrderGetString(ORDER_COMMENT);
+         if(StringFind(cmt, cmdId) >= 0) {
+            existingOrder = orderTicket;
+            existingPrice = OrderGetDouble(ORDER_PRICE_OPEN);
+            return true;
+         }
+      }
+   }
+
+   if(GlobalVariableCheck(CmdGuardVarName(cmdId))) {
+      return true;
+   }
+   return false;
+}
+
+void PersistExecutedOpenCommand(string cmdId) {
+   if(StringLen(cmdId) == 0) return;
+   GlobalVariableSet(CmdGuardVarName(cmdId), (double)TimeCurrent());
+   GlobalVariablesFlush();
 }
 
 //+------------------------------------------------------------------+
@@ -344,11 +395,20 @@ void ExecuteCommandJson(const string &cmdJson) {
       if(targetTicket > 0 && PositionSelectByTicket(targetTicket)) {
          bool ok = trade.PositionClose(targetTicket);
          uint retcode = trade.ResultRetcode();
-         bool confirmed = ok && (retcode == TRADE_RETCODE_DONE || retcode == TRADE_RETCODE_DONE_PARTIAL);
-         string errMsg = confirmed
-            ? ""
-            : ("MT5 close failed retcode=" + IntegerToString((int)retcode) + ": " + trade.ResultRetcodeDescription());
-         SendAck(cmdId, confirmed, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), errMsg);
+         if(ok && retcode == TRADE_RETCODE_DONE) {
+            SendAck(cmdId, true, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), "", false, 0.0);
+         } else if(ok && retcode == TRADE_RETCODE_DONE_PARTIAL) {
+            double remVol = 0.0;
+            if(PositionSelectByTicket(targetTicket)) {
+               remVol = PositionGetDouble(POSITION_VOLUME);
+            }
+            string partialMsg = "MT5 partial close (remainingVolume=" + DoubleToString(remVol, 2) + ")";
+            Print("[TRAXO Bridge] PARTIAL CLOSE #", posIdStr, ": ", partialMsg);
+            SendAck(cmdId, false, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), partialMsg, true, remVol);
+         } else {
+            string errMsg = "MT5 close failed retcode=" + IntegerToString((int)retcode) + ": " + trade.ResultRetcodeDescription();
+            SendAck(cmdId, false, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), errMsg, false, 0.0);
+         }
          SyncAccountToTraxo();
          return;
       }
@@ -373,6 +433,23 @@ void ExecuteCommandJson(const string &cmdJson) {
    //--- OPEN_ORDER (or legacy PLACE_ORDER)
    if(cmdType != "OPEN_ORDER" && cmdType != "PLACE_ORDER") {
       SendAck(cmdId, false, "", "", 0.0, "Unsupported command type: " + cmdType);
+      return;
+   }
+
+   // F09 Idempotency Guard: never place duplicate OPEN orders on retries or restarts.
+   ulong dupOrd = 0;
+   ulong dupPos = 0;
+   double dupPrice = 0.0;
+   if(HasExecutedOpenCommand(cmdId, dupOrd, dupPos, dupPrice)) {
+      Print("[TRAXO Bridge] Skipping duplicate OPEN_ORDER commandId=", cmdId, " (already executed); re-ACKing.");
+      SendAck(
+         cmdId,
+         true,
+         dupOrd > 0 ? IntegerToString((long)dupOrd) : "",
+         dupPos > 0 ? IntegerToString((long)dupPos) : "",
+         dupPrice,
+         ""
+      );
       return;
    }
 
@@ -412,7 +489,7 @@ void ExecuteCommandJson(const string &cmdJson) {
       if(!isBuy && tpNorm >= refPrice) tpNorm = 0.0;
    }
 
-   string comment = "TRAXO|" + (StringLen(strategyId) > 0 ? StringSubstr(strategyId, 0, 18) : "AUTO");
+   string comment = "TRAXO|" + StringSubstr(cmdId, 0, 24);
    trade.SetExpertMagicNumber(InpMagicNumber);
    trade.SetDeviationInPoints(InpSlippagePoints);
    trade.SetTypeFillingBySymbol(sym);
@@ -427,6 +504,8 @@ void ExecuteCommandJson(const string &cmdJson) {
       if(validLimit) {
          attemptedLimit = true;
          datetime expiryTime = TimeCurrent() + MathMax(1, InpPendingExpiryHours) * 3600;
+         // Persist cmdId BEFORE calling broker order placement API so crashes/restarts cannot duplicate.
+         PersistExecutedOpenCommand(cmdId);
          ok = isBuy
             ? trade.BuyLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_SPECIFIED, expiryTime, comment)
             : trade.SellLimit(lots, limitPrice, sym, slNorm, tpNorm, ORDER_TIME_SPECIFIED, expiryTime, comment);
@@ -445,6 +524,8 @@ void ExecuteCommandJson(const string &cmdJson) {
 
    // Direct MARKET execution (never blindly retry a failed valid LIMIT as MARKET!)
    if(!attemptedLimit && !placedLimit) {
+      // Persist cmdId BEFORE calling broker order placement API so crashes/restarts cannot duplicate.
+      PersistExecutedOpenCommand(cmdId);
       ok = isBuy
          ? trade.Buy(lots, sym, 0.0, slNorm, tpNorm, comment)
          : trade.Sell(lots, sym, 0.0, slNorm, tpNorm, comment);

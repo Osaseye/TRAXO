@@ -311,6 +311,8 @@ export default function Dashboard() {
   } = usePaperBroker()
 
   const isCTraderMode = account?.mode === 'ctrader' || account?.mode === 'bridge'
+  const manualExecutionVenue: 'paper' | 'ctrader' | 'bridge' =
+    account?.mode === 'bridge' ? 'bridge' : account?.mode === 'ctrader' ? 'ctrader' : 'paper'
   const ctraderShortLabel = account?.platform || (account?.mode === 'bridge' ? 'Native Bridge' : 'cTrader DEMO')
   const executionMode = 'paper' as const
   const executionVenueLabel = isCTraderMode ? ctraderShortLabel : 'TRAXO Paper Engine'
@@ -1359,7 +1361,7 @@ export default function Dashboard() {
         signalTime: Number.isFinite(signalTimeRaw) ? signalTimeRaw : undefined,
         reasons: raw.reason,
         confluence: isLegacy ? undefined : raw.confluence,
-        venue: isCTraderMode ? 'live' : 'paper',
+        venue: manualExecutionVenue as any,
       })
 
       if (result?.success) {
@@ -1534,7 +1536,7 @@ export default function Dashboard() {
           manualPlanner.entryType === 'limit' ? 'Manual Limit Order' : 'Manual Market Order',
         riskAmountUsd: activeRiskUsd,
         rr: plannerRR,
-        venue: isCTraderMode ? 'live' : 'paper',
+        venue: manualExecutionVenue as any,
       })
 
       if (result?.success) {

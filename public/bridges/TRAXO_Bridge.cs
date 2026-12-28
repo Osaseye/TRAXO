@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
@@ -62,6 +63,80 @@ namespace cAlgo.Robots
         }
 
         private readonly Dictionary<long, ManagedPosState> _managed = new Dictionary<long, ManagedPosState>();
+        private readonly HashSet<string> _executedOpenCmdIds = new HashSet<string>(StringComparer.Ordinal);
+        private string _executedCmdStorePath;
+
+        private void LoadExecutedCommandIds()
+        {
+            try
+            {
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "TRAXO_Bridge"
+                );
+                Directory.CreateDirectory(dir);
+                _executedCmdStorePath = Path.Combine(dir, "executed_open_cmds_" + Account.Number + ".txt");
+                if (File.Exists(_executedCmdStorePath))
+                {
+                    foreach (var line in File.ReadAllLines(_executedCmdStorePath))
+                    {
+                        var trimmed = (line ?? "").Trim();
+                        if (!string.IsNullOrEmpty(trimmed)) _executedOpenCmdIds.Add(trimmed);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Executed command store init warning: {0}", ex.Message);
+            }
+        }
+
+        private bool HasExecutedOpenCommand(string cmdId, out string existingOrdId, out string existingPosId, out double? existingPrice)
+        {
+            existingOrdId = null;
+            existingPosId = null;
+            existingPrice = null;
+            if (string.IsNullOrWhiteSpace(cmdId)) return false;
+
+            var existingPos = Positions.FirstOrDefault(p =>
+                (!string.IsNullOrEmpty(p.Comment) && p.Comment.IndexOf(cmdId, StringComparison.Ordinal) >= 0) ||
+                (!string.IsNullOrEmpty(p.Label) && p.Label.IndexOf(cmdId, StringComparison.Ordinal) >= 0));
+            if (existingPos != null)
+            {
+                existingPosId = existingPos.Id.ToString();
+                existingPrice = existingPos.EntryPrice;
+                return true;
+            }
+
+            var existingOrd = PendingOrders.FirstOrDefault(o =>
+                (!string.IsNullOrEmpty(o.Comment) && o.Comment.IndexOf(cmdId, StringComparison.Ordinal) >= 0) ||
+                (!string.IsNullOrEmpty(o.Label) && o.Label.IndexOf(cmdId, StringComparison.Ordinal) >= 0));
+            if (existingOrd != null)
+            {
+                existingOrdId = existingOrd.Id.ToString();
+                existingPrice = existingOrd.TargetPrice;
+                return true;
+            }
+
+            return _executedOpenCmdIds.Contains(cmdId);
+        }
+
+        private void PersistExecutedOpenCommand(string cmdId)
+        {
+            if (string.IsNullOrWhiteSpace(cmdId)) return;
+            _executedOpenCmdIds.Add(cmdId);
+            try
+            {
+                if (!string.IsNullOrEmpty(_executedCmdStorePath))
+                {
+                    File.AppendAllText(_executedCmdStorePath, cmdId + Environment.NewLine, Encoding.UTF8);
+                }
+            }
+            catch (Exception ex)
+            {
+                Print("[TRAXO Bridge] Persist commandId warning: {0}", ex.Message);
+            }
+        }
 
         protected override void OnStart()
         {
@@ -71,6 +146,8 @@ namespace cAlgo.Robots
                 Stop();
                 return;
             }
+
+            LoadExecutedCommandIds();
 
             _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
             _http.DefaultRequestHeaders.Add("X-TRAXO-Bridge-Key", BridgeKey.Trim());
@@ -334,6 +411,15 @@ namespace cAlgo.Robots
 
             if (type != "OPEN_ORDER") return;
 
+            // F09 Idempotency Guard: never place duplicate OPEN orders on retries or restarts.
+            if (!string.IsNullOrWhiteSpace(cmdId) &&
+                HasExecutedOpenCommand(cmdId, out string dupOrdId, out string dupPosId, out double? dupPrice))
+            {
+                Print("[TRAXO Bridge] Skipping duplicate OPEN_ORDER commandId={0} (already executed); re-ACKing.", cmdId);
+                SendAck(cmdId, true, dupOrdId, dupPosId, dupPrice, null);
+                return;
+            }
+
             string rawSym = cmd.TryGetProperty("symbol", out var sEl) ? sEl.GetString() : "";
             string action = cmd.TryGetProperty("action", out var aEl) ? aEl.GetString() : "BUY";
             string entryType = cmd.TryGetProperty("entryType", out var eEl) ? eEl.GetString() : "MARKET";
@@ -355,7 +441,9 @@ namespace cAlgo.Robots
             double volUnits = sym.NormalizeVolumeInUnits(sym.QuantityToVolumeInUnits(lots), RoundingMode.ToNearest);
             if (volUnits < sym.VolumeInUnitsMin) volUnits = sym.VolumeInUnitsMin;
 
-            string comment = "TRAXO:" + (stratId ?? "auto");
+            string comment = !string.IsNullOrWhiteSpace(cmdId)
+                ? ("TRAXO:" + cmdId)
+                : ("TRAXO:" + (stratId ?? "auto"));
             if (comment.Length > 30) comment = comment.Substring(0, 30);
 
             TradeResult res;
@@ -386,6 +474,8 @@ namespace cAlgo.Robots
                     double? slPips = sl.HasValue ? Math.Round(Math.Abs(limitP - sl.Value) / sym.PipSize, 1) : (double?)null;
                     double? tpPips = tp1.HasValue ? Math.Round(Math.Abs(tp1.Value - limitP) / sym.PipSize, 1) : (double?)null;
                     DateTime expiryUtc = Server.Time.AddHours(Math.Max(1, PendingLimitExpiryHours));
+                    // Persist cmdId BEFORE broker order placement so crashes/restarts cannot duplicate.
+                    PersistExecutedOpenCommand(cmdId);
                     res = PlaceLimitOrder(side, sym.Name, volUnits, limitP, "TRAXO", slPips, tpPips, ProtectionType.Relative, expiryUtc, comment);
                 }
                 else
@@ -404,6 +494,7 @@ namespace cAlgo.Robots
                     double? mTpPips = (tp1.HasValue && ((side == TradeType.Buy && tp1.Value > liveRef) || (side == TradeType.Sell && tp1.Value < liveRef)))
                         ? Math.Round(Math.Abs(tp1.Value - liveRef) / sym.PipSize, 1)
                         : (double?)null;
+                    PersistExecutedOpenCommand(cmdId);
                     res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", mSlPips, mTpPips, comment);
                 }
             }
@@ -413,6 +504,7 @@ namespace cAlgo.Robots
                 double? tpPips = (tp1.HasValue && ((side == TradeType.Buy && tp1.Value > liveRef) || (side == TradeType.Sell && tp1.Value < liveRef)))
                     ? Math.Round(Math.Abs(tp1.Value - liveRef) / sym.PipSize, 1)
                     : (double?)null;
+                PersistExecutedOpenCommand(cmdId);
                 res = ExecuteMarketOrder(side, sym.Name, volUnits, "TRAXO", slPips, tpPips, comment);
             }
 
