@@ -343,7 +343,12 @@ void ExecuteCommandJson(const string &cmdJson) {
       ulong targetTicket = (ulong)StringToInteger(posIdStr);
       if(targetTicket > 0 && PositionSelectByTicket(targetTicket)) {
          bool ok = trade.PositionClose(targetTicket);
-         SendAck(cmdId, ok, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), ok ? "" : trade.ResultRetcodeDescription());
+         uint retcode = trade.ResultRetcode();
+         bool confirmed = ok && (retcode == TRADE_RETCODE_DONE || retcode == TRADE_RETCODE_DONE_PARTIAL);
+         string errMsg = confirmed
+            ? ""
+            : ("MT5 close failed retcode=" + IntegerToString((int)retcode) + ": " + trade.ResultRetcodeDescription());
+         SendAck(cmdId, confirmed, IntegerToString((long)trade.ResultOrder()), posIdStr, trade.ResultPrice(), errMsg);
          SyncAccountToTraxo();
          return;
       }
@@ -613,6 +618,52 @@ void SyncAccountToTraxo() {
    }
    ordJson += "]";
 
+   // Serialize live broker bid/ask quotes for core TRAXO symbols + chart symbol
+   string coreQuoteSyms[] = { "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "XAGUSD" };
+   long quoteTsMs = (long)TimeGMT() * 1000;
+   if(quoteTsMs <= 0) quoteTsMs = (long)TimeCurrent() * 1000;
+   string quotesJson = "{";
+   int qCount = 0;
+   string addedQuoteKeys = "|";
+   for(int i = 0; i < ArraySize(coreQuoteSyms); i++) {
+      string canonical = coreQuoteSyms[i];
+      string resolved = ResolveBrokerSymbol(canonical);
+      if(StringLen(resolved) == 0) continue;
+      double qBid = SymbolInfoDouble(resolved, SYMBOL_BID);
+      double qAsk = SymbolInfoDouble(resolved, SYMBOL_ASK);
+      if(qBid <= 0 || qAsk <= 0) continue;
+      int qDigits = (int)SymbolInfoInteger(resolved, SYMBOL_DIGITS);
+      if(qDigits <= 0 || qDigits > 8) qDigits = 5;
+      if(qCount > 0) quotesJson += ",";
+      quotesJson += "\"" + JsonEscape(canonical) + "\":{" +
+         "\"bid\":" + DoubleToString(qBid, qDigits) + "," +
+         "\"ask\":" + DoubleToString(qAsk, qDigits) + "," +
+         "\"timestampMs\":" + IntegerToString(quoteTsMs) +
+      "}";
+      addedQuoteKeys += canonical + "|";
+      qCount++;
+   }
+   string chartSym = _Symbol;
+   StringReplace(chartSym, "/", "");
+   StringReplace(chartSym, " ", "");
+   StringToUpper(chartSym);
+   if(StringLen(chartSym) > 0 && StringFind(addedQuoteKeys, "|" + chartSym + "|") < 0) {
+      double cBid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+      double cAsk = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+      if(cBid > 0 && cAsk > 0) {
+         int cDigits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
+         if(cDigits <= 0 || cDigits > 8) cDigits = 5;
+         if(qCount > 0) quotesJson += ",";
+         quotesJson += "\"" + JsonEscape(chartSym) + "\":{" +
+            "\"bid\":" + DoubleToString(cBid, cDigits) + "," +
+            "\"ask\":" + DoubleToString(cAsk, cDigits) + "," +
+            "\"timestampMs\":" + IntegerToString(quoteTsMs) +
+         "}";
+         qCount++;
+      }
+   }
+   quotesJson += "}";
+
    string payload = "{" +
       "\"platform\":\"mt5_ea\"," +
       "\"brokerName\":\"" + JsonEscape(broker) + "\"," +
@@ -625,7 +676,8 @@ void SyncAccountToTraxo() {
       "\"margin\":" + DoubleToString(margin, 2) + "," +
       "\"freeMargin\":" + DoubleToString(freeMargin, 2) + "," +
       "\"positions\":" + posJson + "," +
-      "\"orders\":" + ordJson +
+      "\"orders\":" + ordJson + "," +
+      "\"quotes\":" + quotesJson +
    "}";
 
    string resp = "";

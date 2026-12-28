@@ -511,6 +511,34 @@ namespace cAlgo.Robots
                     time = o.ExpirationTime.HasValue ? o.ExpirationTime.Value.ToString("o") : ""
                 }).ToList();
 
+                var quotes = new Dictionary<string, object>();
+                long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                var coreSymbols = new[] { "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "XAGUSD" };
+                foreach (var canonical in coreSymbols)
+                {
+                    try
+                    {
+                        var s = ResolveBrokerSymbol(canonical);
+                        if (s != null && s.Bid > 0 && s.Ask > 0)
+                        {
+                            quotes[canonical] = new { bid = s.Bid, ask = s.Ask, timestampMs = nowMs };
+                        }
+                    }
+                    catch { }
+                }
+                try
+                {
+                    if (Symbol != null && Symbol.Bid > 0 && Symbol.Ask > 0 && !string.IsNullOrWhiteSpace(Symbol.Name))
+                    {
+                        string chartSym = Symbol.Name.Replace("/", "").Trim().ToUpperInvariant();
+                        if (!quotes.ContainsKey(chartSym))
+                        {
+                            quotes[chartSym] = new { bid = Symbol.Bid, ask = Symbol.Ask, timestampMs = nowMs };
+                        }
+                    }
+                }
+                catch { }
+
                 var payload = new
                 {
                     platform = "ctrader_cbot",
@@ -524,7 +552,8 @@ namespace cAlgo.Robots
                     margin = Math.Round(Account.Margin, 2),
                     freeMargin = Math.Round(Account.FreeMargin, 2),
                     positions = posList,
-                    orders = ordList
+                    orders = ordList,
+                    quotes = quotes
                 };
 
                 string json = JsonSerializer.Serialize(payload);
