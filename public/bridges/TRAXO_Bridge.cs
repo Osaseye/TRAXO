@@ -373,14 +373,22 @@ namespace cAlgo.Robots
             string currentLogin = Account.Number.ToString();
             string currentEnv = Account.IsLive ? "live" : "demo";
 
-            if ((!string.IsNullOrEmpty(targetLogin) && !string.Equals(targetLogin, currentLogin, StringComparison.Ordinal)) ||
-                (!string.IsNullOrEmpty(targetEnv) && !string.Equals(targetEnv, currentEnv, StringComparison.OrdinalIgnoreCase)))
+            if (string.IsNullOrEmpty(targetLogin) ||
+                string.IsNullOrEmpty(targetEnv) ||
+                !string.Equals(targetLogin, currentLogin, StringComparison.Ordinal) ||
+                !string.Equals(targetEnv, currentEnv, StringComparison.OrdinalIgnoreCase))
             {
-                string mismatchErr = string.Format(
-                    CultureInfo.InvariantCulture,
-                    "Account/environment mismatch (target={0}/{1}, terminal={2}/{3})",
-                    targetLogin, targetEnv, currentLogin, currentEnv
-                );
+                string mismatchErr = (string.IsNullOrEmpty(targetLogin) || string.IsNullOrEmpty(targetEnv))
+                    ? string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Account/environment mismatch: missing target binding (target={0}/{1}, terminal={2}/{3})",
+                        targetLogin, targetEnv, currentLogin, currentEnv
+                    )
+                    : string.Format(
+                        CultureInfo.InvariantCulture,
+                        "Account/environment mismatch (target={0}/{1}, terminal={2}/{3})",
+                        targetLogin, targetEnv, currentLogin, currentEnv
+                    );
                 Print("[TRAXO Bridge] REJECTED command {0}: {1}", cmdId, mismatchErr);
                 SendAck(cmdId, false, null, null, null, mismatchErr);
                 return;

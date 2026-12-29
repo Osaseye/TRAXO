@@ -26,6 +26,9 @@ export interface PaperAccountInfo {
   connected: boolean;
   mode?: 'paper' | 'ctrader' | 'tradovate' | 'bridge';
   brokerEnvironment?: 'demo' | 'live';
+  environment?: 'demo' | 'live';
+  accountId?: string;
+  accountNumber?: string;
   accountLabel?: string;
   state?: string;
   uid?: string;
@@ -268,6 +271,8 @@ export interface ExecutePaperTradeParams {
   price?: number;
   openPrice?: number;
   limitPrice?: number;
+  expectedAccountId?: string;
+  expectedEnvironment?: 'demo' | 'live';
   referencePrice?: number;
   riskAmountUsd?: number;
   rr?: number;
@@ -588,12 +593,16 @@ export function usePaperBroker() {
     async (params: ExecutePaperTradeParams) => {
       const uid = resolveUid();
       if (!uid) return { success: false, error: 'Authentication required' };
+      const expectedAccountId =
+        params.expectedAccountId ?? (account?.accountId || account?.accountNumber || undefined);
+      const expectedEnvironment =
+        params.expectedEnvironment ?? (account?.brokerEnvironment || account?.environment || undefined);
       try {
         setLoading(true);
         const res = await apiFetch('/api/paper/execute', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...params, uid }),
+          body: JSON.stringify({ ...params, uid, expectedAccountId, expectedEnvironment }),
         });
         const data = await res.json();
         await Promise.all([fetchPositions(), fetchOrders(), fetchAccount(), fetchPaperTrades()]);
@@ -602,21 +611,41 @@ export function usePaperBroker() {
         setLoading(false);
       }
     },
-    [resolveUid, fetchPositions, fetchOrders, fetchAccount, fetchPaperTrades]
+    [
+      resolveUid,
+      account?.accountId,
+      account?.accountNumber,
+      account?.brokerEnvironment,
+      account?.environment,
+      fetchPositions,
+      fetchOrders,
+      fetchAccount,
+      fetchPaperTrades,
+    ]
   );
 
   const closeOpenPosition = useCallback(
-    async (positionId: string) => {
+    async (
+      positionId: string
+    ): Promise<{ success: boolean; queued?: boolean; error?: string; [key: string]: any }> => {
       const uid = resolveUid();
       if (!uid) return { success: false, error: 'Authentication required' };
       const venue: 'bridge' | 'ctrader' | 'paper' =
         account?.mode === 'bridge' ? 'bridge' : account?.mode === 'ctrader' ? 'ctrader' : 'paper';
+      const expectedAccountId = account?.accountId || account?.accountNumber || undefined;
+      const expectedEnvironment = account?.brokerEnvironment || account?.environment || undefined;
       try {
         setLoading(true);
         const res = await apiFetch('/api/paper/close', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ positionId, uid, venue }),
+          body: JSON.stringify({
+            positionId,
+            uid,
+            venue,
+            expectedAccountId,
+            expectedEnvironment,
+          }),
         });
         const data = await res.json().catch(() => ({
           success: false,
@@ -633,21 +662,48 @@ export function usePaperBroker() {
         setLoading(false);
       }
     },
-    [resolveUid, account?.mode, fetchPositions, fetchOrders, fetchAccount, fetchPaperTrades]
+    [
+      resolveUid,
+      account?.mode,
+      account?.accountId,
+      account?.accountNumber,
+      account?.brokerEnvironment,
+      account?.environment,
+      fetchPositions,
+      fetchOrders,
+      fetchAccount,
+      fetchPaperTrades,
+    ]
   );
 
   const cancelPendingOrder = useCallback(
-    async (orderId: string) => {
+    async (
+      orderId: string
+    ): Promise<{
+      ok?: boolean;
+      success?: boolean;
+      queued?: boolean;
+      error?: string;
+      [key: string]: any;
+    }> => {
       const uid = resolveUid();
       if (!uid) return { ok: false, success: false, error: 'Authentication required' };
       const venue: 'bridge' | 'ctrader' | 'paper' =
         account?.mode === 'bridge' ? 'bridge' : account?.mode === 'ctrader' ? 'ctrader' : 'paper';
+      const expectedAccountId = account?.accountId || account?.accountNumber || undefined;
+      const expectedEnvironment = account?.brokerEnvironment || account?.environment || undefined;
       try {
         setLoading(true);
         const res = await apiFetch('/api/paper/orders/cancel', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderId, uid, venue }),
+          body: JSON.stringify({
+            orderId,
+            uid,
+            venue,
+            expectedAccountId,
+            expectedEnvironment,
+          }),
         });
         const data = await res.json();
         await Promise.all([fetchOrders(), fetchPositions(), fetchAccount(), fetchPaperTrades()]);
@@ -656,7 +712,18 @@ export function usePaperBroker() {
         setLoading(false);
       }
     },
-    [resolveUid, account?.mode, fetchOrders, fetchPositions, fetchAccount, fetchPaperTrades]
+    [
+      resolveUid,
+      account?.mode,
+      account?.accountId,
+      account?.accountNumber,
+      account?.brokerEnvironment,
+      account?.environment,
+      fetchOrders,
+      fetchPositions,
+      fetchAccount,
+      fetchPaperTrades,
+    ]
   );
 
   useEffect(() => {

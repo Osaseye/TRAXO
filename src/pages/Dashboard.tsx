@@ -1600,11 +1600,19 @@ export default function Dashboard() {
       setClosingPosId(positionId)
       const res = await closeOpenPosition(positionId)
       if (res?.success) {
-        showToast(
-          'Position Closed',
-          `Closed ${posSymbol} on ${executionVenueLabel}`,
-          'success'
-        )
+        if (res?.queued) {
+          showToast(
+            'Close Queued',
+            `Close queued for ${posSymbol} — awaiting bridge terminal confirmation`,
+            'info'
+          )
+        } else {
+          showToast(
+            'Position Closed',
+            `Closed ${posSymbol} on ${executionVenueLabel}`,
+            'success'
+          )
+        }
         await refreshPositions()
       } else {
         showToast('Notice', res?.error || 'Failed to close position', 'info')
@@ -1619,7 +1627,15 @@ export default function Dashboard() {
       setCancelingOrderId(orderId)
       const data = await cancelPendingOrder(orderId)
       if (data?.success || data?.ok) {
-        showToast('Order Cancelled', `Pending order ${orderId} cancelled`, 'success')
+        if (data?.queued) {
+          showToast(
+            'Cancel Queued',
+            `Cancel queued for order ${orderId} — awaiting bridge terminal confirmation`,
+            'info'
+          )
+        } else {
+          showToast('Order Cancelled', `Pending order ${orderId} cancelled`, 'success')
+        }
         await refreshOrders()
       } else {
         showToast('Cancel Notice', data?.error || 'Unable to cancel order', 'info')

@@ -375,9 +375,13 @@ void ExecuteCommandJson(const string &cmdJson) {
    string currentLogin = IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
    string currentEnv   = (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL) ? "live" : "demo";
 
-   if((StringLen(targetLogin) > 0 && targetLogin != currentLogin) ||
-      (StringLen(targetEnv) > 0 && targetEnv != currentEnv)) {
-      string mismatchErr = "Account/environment mismatch (target=" + targetLogin + "/" + targetEnv + ", terminal=" + currentLogin + "/" + currentEnv + ")";
+   if(StringLen(targetLogin) == 0 ||
+      StringLen(targetEnv) == 0 ||
+      targetLogin != currentLogin ||
+      targetEnv != currentEnv) {
+      string mismatchErr = (StringLen(targetLogin) == 0 || StringLen(targetEnv) == 0)
+         ? ("Account/environment mismatch: missing target binding (target=" + targetLogin + "/" + targetEnv + ", terminal=" + currentLogin + "/" + currentEnv + ")")
+         : ("Account/environment mismatch (target=" + targetLogin + "/" + targetEnv + ", terminal=" + currentLogin + "/" + currentEnv + ")");
       Print("[TRAXO Bridge] REJECTED command ", cmdId, ": ", mismatchErr);
       SendAck(cmdId, false, "", "", 0.0, mismatchErr);
       return;
