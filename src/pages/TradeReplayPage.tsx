@@ -161,25 +161,28 @@ function synthesizeDeterministicSignalReplay(
       tp2: tp2Price,
     });
 
-  // Check if liveCandles cover the entry timestamp
+  // Check if liveCandles cover the entry timestamp AND actually contain the recorded exit level
+  // (prevents stamping a fake +14 bar SL EXIT onto mismatched/shifted candles that never touched SL/TP).
   const matchIdx = liveCandles.findIndex((c) => Math.abs(c.time - entrySec) <= tfSec * 1.5);
   let windowCandles: TradeReplayCandle[] = [];
-  let entryBarIdx: number;
+  let entryBarIdx = 0;
   let tp1BarIdx = -1;
-  let exitBarIdx: number;
+  let exitBarIdx = 0;
+  let matchedLiveWindow = false;
 
   if (matchIdx >= 5 && matchIdx < liveCandles.length - 3) {
     const startIdx = Math.max(0, matchIdx - 24);
     const endIdx = Math.min(liveCandles.length, matchIdx + 36);
-    windowCandles = liveCandles.slice(startIdx, endIdx).map((c) => ({ ...c }));
-    entryBarIdx = matchIdx - startIdx;
-
+    const candidateWindow = liveCandles.slice(startIdx, endIdx).map((c) => ({ ...c }));
+    const candidateEntryIdx = matchIdx - startIdx;
+    let candidateTp1Idx = -1;
     let foundExit = -1;
-    for (let i = entryBarIdx + 1; i < windowCandles.length; i++) {
-      const bar = windowCandles[i];
+
+    for (let i = candidateEntryIdx + 1; i < candidateWindow.length; i++) {
+      const bar = candidateWindow[i];
       if (direction === 'BUY') {
-        if (tp1BarIdx < 0 && bar.high >= tp1Price) {
-          tp1BarIdx = i;
+        if (candidateTp1Idx < 0 && bar.high >= tp1Price) {
+          candidateTp1Idx = i;
         }
         if (resolvedWin && bar.high >= (exitMode === 'SCALE_50_TP1_BE_TP2' ? tp2Price : tp1Price)) {
           foundExit = i;
@@ -190,8 +193,8 @@ function synthesizeDeterministicSignalReplay(
           break;
         }
       } else {
-        if (tp1BarIdx < 0 && bar.low <= tp1Price) {
-          tp1BarIdx = i;
+        if (candidateTp1Idx < 0 && bar.low <= tp1Price) {
+          candidateTp1Idx = i;
         }
         if (resolvedWin && bar.low <= (exitMode === 'SCALE_50_TP1_BE_TP2' ? tp2Price : tp1Price)) {
           foundExit = i;
@@ -204,15 +207,16 @@ function synthesizeDeterministicSignalReplay(
       }
     }
 
-    if (foundExit > entryBarIdx) {
+    if (foundExit > candidateEntryIdx) {
+      windowCandles = candidateWindow;
+      entryBarIdx = candidateEntryIdx;
+      tp1BarIdx = candidateTp1Idx;
       exitBarIdx = foundExit;
-    } else {
-      exitBarIdx = Math.min(windowCandles.length - 2, entryBarIdx + 14);
-      if (resolvedWin && tp1BarIdx < 0) {
-        tp1BarIdx = Math.max(entryBarIdx + 5, Math.floor((entryBarIdx + exitBarIdx) / 2));
-      }
+      matchedLiveWindow = true;
     }
-  } else {
+  }
+
+  if (!matchedLiveWindow) {
     const totalBars = 54;
     entryBarIdx = 18;
     tp1BarIdx = resolvedWin ? 31 : -1;
