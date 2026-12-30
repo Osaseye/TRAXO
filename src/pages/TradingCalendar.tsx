@@ -30,6 +30,33 @@ interface TrendExpansionProfile {
   drivers: string[]
 }
 
+interface SymbolLiveRegime {
+  symbol: string
+  timeframe: '1h'
+  state: 'TRENDING' | 'BALANCED' | 'CHOPPY' | 'UNAVAILABLE'
+  direction: 'BULLISH' | 'BEARISH' | 'NEUTRAL'
+  fitMode: 'RAW_TREND' | 'GUARDED' | 'UNKNOWN'
+  adx: number | null
+  atrExpansion: number | null
+  emaSpreadPct: number | null
+  lastClose: number | null
+  lastBarTime: number | null
+  barsUsed: number
+  summary: string
+}
+
+interface LiveMarketRegimeSnapshot {
+  timeframe: '1h'
+  overallRegime: 'TREND_EXPANSION' | 'MIXED' | 'RANGE_CHOP' | 'UNAVAILABLE'
+  overallLabel: string
+  recommendedMode: 'RAW_TREND' | 'GUARDED'
+  trendingPairs: string[]
+  choppyPairs: string[]
+  symbols: SymbolLiveRegime[]
+  updatedAt: number
+  note: string
+}
+
 interface CalendarDayReport {
   date: string
   dayOfWeek: number
@@ -156,6 +183,7 @@ export default function TradingCalendar() {
   const [viewYear, setViewYear] = useState(now.getUTCFullYear())
   const [viewMonth, setViewMonth] = useState(now.getUTCMonth() + 1)
   const [overview, setOverview] = useState<TodayOverviewResponse | null>(null)
+  const [liveRegime, setLiveRegime] = useState<LiveMarketRegimeSnapshot | null>(null)
   const [monthData, setMonthData] = useState<CalendarMonthResponse | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(todayStr)
   const [loading, setLoading] = useState(true)
@@ -172,9 +200,16 @@ export default function TradingCalendar() {
     let active = true
     async function loadToday() {
       try {
-        const res = await apiFetch('/api/calendar/today')
-        const data = await res.json()
-        if (active && data?.ok) setOverview(data)
+        const [todayRes, regimeRes] = await Promise.all([
+          apiFetch('/api/calendar/today'),
+          apiFetch('/api/calendar/live-regime'),
+        ])
+        const [todayData, regimeData] = await Promise.all([
+          todayRes.json().catch(() => null),
+          regimeRes.json().catch(() => null),
+        ])
+        if (active && todayData?.ok) setOverview(todayData)
+        if (active && regimeData?.ok && regimeData.regime) setLiveRegime(regimeData.regime)
       } catch {
         // Non-fatal
       }
@@ -306,6 +341,84 @@ export default function TradingCalendar() {
           </div>
         )}
       </div>
+
+      {/* Live Intraday Price Regime (1H Real Price Action — Separate from Calendar Heuristics) */}
+      {liveRegime && (
+        <div className="rounded-2xl bg-[#111114] border border-white/[0.07] p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className={cn(
+                  'w-2 h-2 rounded-full shrink-0',
+                  liveRegime.overallRegime === 'TREND_EXPANSION'
+                    ? 'bg-[#FAFAFA]'
+                    : liveRegime.overallRegime === 'MIXED'
+                      ? 'bg-[#A1A1AA]'
+                      : 'bg-[#52525B]'
+                )}
+              />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#8E8E93]">
+                Live Price Regime (1H)
+              </span>
+              <span className="text-sm font-semibold text-[#FAFAFA]">
+                {liveRegime.overallLabel}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <span className="text-[#8E8E93]">Live Fit:</span>
+              <span className="px-2 py-0.5 rounded font-mono text-[11px] font-medium text-zinc-100 border border-zinc-700/80 bg-zinc-900/90">
+                {liveRegime.recommendedMode === 'RAW_TREND' ? '↗ RAW TREND' : 'GUARDED'}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {liveRegime.symbols.map((s) => {
+              const dirArrow = s.direction === 'BULLISH' ? '↗' : s.direction === 'BEARISH' ? '↘' : '—'
+              return (
+                <div
+                  key={s.symbol}
+                  title={s.summary}
+                  className={cn(
+                    'rounded-xl px-3 py-2.5 border transition-colors',
+                    s.state === 'TRENDING'
+                      ? 'bg-[#18181B] border-white/[0.16]'
+                      : 'bg-[#0D0D10] border-white/[0.05]'
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs font-mono font-semibold text-[#FAFAFA]">
+                      {s.symbol}
+                    </span>
+                    <span className="text-xs font-mono text-[#D4D4D8]">{dirArrow}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-1 text-[10px]">
+                    <span
+                      className={cn(
+                        'font-medium uppercase tracking-wide',
+                        s.state === 'TRENDING'
+                          ? 'text-[#FAFAFA]'
+                          : s.state === 'BALANCED'
+                            ? 'text-[#A1A1AA]'
+                            : 'text-[#71717A]'
+                      )}
+                    >
+                      {s.state === 'UNAVAILABLE' ? 'NO FEED' : s.state}
+                    </span>
+                    {s.adx !== null && s.atrExpansion !== null && (
+                      <span className="font-mono tabular-nums text-[#8E8E93]">
+                        ADX {s.adx} · {s.atrExpansion}x
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <p className="text-[11px] text-[#71717A]">{liveRegime.note}</p>
+        </div>
+      )}
 
       {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
