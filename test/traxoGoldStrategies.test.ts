@@ -90,6 +90,14 @@ for (const s of GOLD_STRATEGIES as ITraxoStrategy[]) {
   assert(bullSig!.tp2Price > bullSig!.tp1Price, `Aurum Sweep TP2 (${bullSig!.tp2Price}) must exceed TP1 (${bullSig!.tp1Price})`);
   assert(bullSig!.slPrice < 2637.5, 'SL must sit below sweep low');
 
+  // A strong close can reclaim the level without covering the prior body's low.
+  const partialBody = aurumBullCandles.slice(0, -1).concat({
+    ...aurumBullCandles[29], open: 2639.8, high: 2643.9, low: 2639.5, close: 2643.6, volume: 2500,
+  });
+  const reclaim = traxoAurumSweep.evaluate({ symbol: 'XAUUSD', timeframe: '15m', candles: partialBody });
+  assertEqual(reclaim?.direction, 'BUY', 'A valid displacement remains a buy');
+  assert(!/engulf/i.test(reclaim!.reasons.join(' ')), 'Partial body must not be described as engulfing');
+
   // Bearish Asian high sweep -> displacement short
   const aurumBearCandles = makeM15Series('2026-11-17T00:00:00Z', 30, 2650, (i) => {
     if (i < 26) {

@@ -375,7 +375,9 @@ void ExecuteCommandJson(const string &cmdJson) {
    string currentLogin = IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
    string currentEnv   = (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL) ? "live" : "demo";
 
-   if(StringLen(targetLogin) == 0 ||
+   if(ExtractJsonString(cmdJson, "targetPlatform") != "mt5_ea" ||
+      ExtractJsonString(cmdJson, "targetBrokerName") != AccountInfoString(ACCOUNT_COMPANY) ||
+      StringLen(targetLogin) == 0 ||
       StringLen(targetEnv) == 0 ||
       targetLogin != currentLogin ||
       targetEnv != currentEnv) {
@@ -587,6 +589,15 @@ void ExecuteCommandJson(const string &cmdJson) {
 //+------------------------------------------------------------------+
 //| Poll TRAXO Backend for Queued Commands                           |
 //+------------------------------------------------------------------+
+string EncodeBrokerName(string name) {
+   uchar bytes[];
+   int size = StringToCharArray(name, bytes, 0, WHOLE_ARRAY, CP_UTF8);
+   string encoded = "";
+   for(int i = 0; i < size - 1; i++)
+      encoded += StringFormat("%%%02X", (int)bytes[i]);
+   return encoded;
+}
+
 void PollCommandsFromTraxo() {
    if(g_busyPoll) return;
    g_busyPoll = true;
@@ -595,7 +606,8 @@ void PollCommandsFromTraxo() {
    int status = 0;
    string pollLogin = IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN));
    string pollEnv   = (AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL) ? "live" : "demo";
-   string pollEndpoint = "/api/bridge/poll?accountLogin=" + pollLogin + "&environment=" + pollEnv;
+   string pollEndpoint = "/api/bridge/poll?accountLogin=" + pollLogin + "&environment=" + pollEnv
+      + "&platform=mt5_ea&brokerName=" + EncodeBrokerName(AccountInfoString(ACCOUNT_COMPANY));
    bool ok = SendHttpRequest("GET", pollEndpoint, "", resp, status);
    if(!ok || StringLen(resp) == 0) {
       g_busyPoll = false;
@@ -723,8 +735,8 @@ void SyncAccountToTraxo() {
 
    // Serialize live broker bid/ask quotes for core TRAXO symbols + chart symbol
    string coreQuoteSyms[] = { "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "XAGUSD" };
-   long quoteTsMs = (long)TimeGMT() * 1000;
-   if(quoteTsMs <= 0) quoteTsMs = (long)TimeCurrent() * 1000;
+   // Convert broker tick times to UTC without refreshing the age on every sync.
+   long offsetMs = ((long)TimeTradeServer() - (long)TimeGMT()) * 1000;
    string quotesJson = "{";
    int qCount = 0;
    string addedQuoteKeys = "|";
@@ -732,8 +744,11 @@ void SyncAccountToTraxo() {
       string canonical = coreQuoteSyms[i];
       string resolved = ResolveBrokerSymbol(canonical);
       if(StringLen(resolved) == 0) continue;
-      double qBid = SymbolInfoDouble(resolved, SYMBOL_BID);
-      double qAsk = SymbolInfoDouble(resolved, SYMBOL_ASK);
+      MqlTick tick;
+      if(!SymbolInfoTick(resolved, tick) || tick.time_msc <= 0) continue;
+      long quoteTsMs = tick.time_msc - offsetMs;
+      double qBid = tick.bid;
+      double qAsk = tick.ask;
       if(qBid <= 0 || qAsk <= 0) continue;
       int qDigits = (int)SymbolInfoInteger(resolved, SYMBOL_DIGITS);
       if(qDigits <= 0 || qDigits > 8) qDigits = 5;
@@ -751,9 +766,11 @@ void SyncAccountToTraxo() {
    StringReplace(chartSym, " ", "");
    StringToUpper(chartSym);
    if(StringLen(chartSym) > 0 && StringFind(addedQuoteKeys, "|" + chartSym + "|") < 0) {
-      double cBid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
-      double cAsk = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
-      if(cBid > 0 && cAsk > 0) {
+      MqlTick chartTick;
+      if(SymbolInfoTick(_Symbol, chartTick) && chartTick.time_msc > 0 && chartTick.bid > 0 && chartTick.ask >= chartTick.bid) {
+         long quoteTsMs = chartTick.time_msc - offsetMs;
+         double cBid = chartTick.bid;
+         double cAsk = chartTick.ask;
          int cDigits = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
          if(cDigits <= 0 || cDigits > 8) cDigits = 5;
          if(qCount > 0) quotesJson += ",";

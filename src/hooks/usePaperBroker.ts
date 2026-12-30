@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { ownsBrokerList, type BrokerListOwner } from '@/lib/brokerListOwner';
 import { apiFetch } from '@/lib/api';
 import { auth } from '@/lib/firebase';
 import webSocketService from '@/lib/websocket';
@@ -45,6 +46,8 @@ export interface PaperAccountInfo {
   leverage?: number;
   currency?: string;
   platform?: string;
+  bridgePlatform?: string;
+  brokerName?: string;
   error?: string;
 }
 
@@ -327,8 +330,8 @@ function parseCandleTimestampIso(payload: IncomingCandlePayload): string {
 export function usePaperBroker() {
   const activeStoreUid = useAuthStore((s) => s.user?.id ?? null);
   const [account, setAccount] = useState<PaperAccountInfo | null>(null);
-  const [positions, setPositions] = useState<PaperPosition[]>([]);
-  const [orders, setOrders] = useState<PaperOrder[]>([]);
+  const [positionsList, setPositions] = useState<{ owner?: BrokerListOwner; rows: PaperPosition[] }>({ rows: [] });
+  const [ordersList, setOrders] = useState<{ owner?: BrokerListOwner; rows: PaperOrder[] }>({ rows: [] });
   const [paperTrades, setPaperTrades] = useState<PaperTradeRecord[]>([]);
   const [paperSummary, setPaperSummary] = useState<PaperPerformanceSummary | null>(null);
   const [replayStatus, setReplayStatus] = useState<ReplayStatus | null>(null);
@@ -354,7 +357,8 @@ export function usePaperBroker() {
       if (gen !== uidGenRef.current || resolveUid() !== uid) return;
       if (res.ok) {
         const data = (await res.json()) as PaperAccountInfo;
-        setAccount(data);
+        if (gen !== uidGenRef.current || resolveUid() !== uid) return;
+        setAccount({ ...data, uid });
         if (data.connected && typeof data.balance === 'number' && data.balance > 0) {
           const { autoSyncBrokerBalance, setAccountBalance, accountBalance } =
             useTradingContextStore.getState();
@@ -371,7 +375,7 @@ export function usePaperBroker() {
   const fetchPositions = useCallback(async () => {
     const uid = resolveUid();
     if (!uid) {
-      setPositions([]);
+      setPositions({ rows: [] });
       return;
     }
     const gen = uidGenRef.current;
@@ -379,8 +383,9 @@ export function usePaperBroker() {
       const res = await apiFetch(`/api/paper/positions?uid=${encodeURIComponent(uid)}`);
       if (gen !== uidGenRef.current || resolveUid() !== uid) return;
       if (res.ok) {
-        const data = (await res.json()) as { positions?: PaperPosition[] } | PaperPosition[];
-        setPositions(Array.isArray(data) ? data : Array.isArray(data?.positions) ? data.positions : []);
+        const data = await res.json();
+        if (gen !== uidGenRef.current || resolveUid() !== uid) return;
+        setPositions({ owner: data?.owner, rows: Array.isArray(data?.positions) ? data.positions : [] });
       }
     } catch {
       // silently handle
@@ -390,7 +395,7 @@ export function usePaperBroker() {
   const fetchOrders = useCallback(async () => {
     const uid = resolveUid();
     if (!uid) {
-      setOrders([]);
+      setOrders({ rows: [] });
       return;
     }
     const gen = uidGenRef.current;
@@ -398,8 +403,9 @@ export function usePaperBroker() {
       const res = await apiFetch(`/api/paper/orders?uid=${encodeURIComponent(uid)}`);
       if (gen !== uidGenRef.current || resolveUid() !== uid) return;
       if (res.ok) {
-        const data = (await res.json()) as { orders?: PaperOrder[] } | PaperOrder[];
-        setOrders(Array.isArray(data) ? data : Array.isArray(data?.orders) ? data.orders : []);
+        const data = await res.json();
+        if (gen !== uidGenRef.current || resolveUid() !== uid) return;
+        setOrders({ owner: data?.owner, rows: Array.isArray(data?.orders) ? data.orders : [] });
       }
     } catch {
       // silently handle
@@ -602,7 +608,8 @@ export function usePaperBroker() {
         const res = await apiFetch('/api/paper/execute', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...params, uid, expectedAccountId, expectedEnvironment }),
+          body: JSON.stringify({ ...params, uid, expectedAccountId, expectedEnvironment,
+            expectedPlatform: account?.bridgePlatform, expectedBrokerName: account?.brokerName }),
         });
         const data = await res.json();
         await Promise.all([fetchPositions(), fetchOrders(), fetchAccount(), fetchPaperTrades()]);
@@ -615,6 +622,8 @@ export function usePaperBroker() {
       resolveUid,
       account?.accountId,
       account?.accountNumber,
+      account?.bridgePlatform,
+      account?.brokerName,
       account?.brokerEnvironment,
       account?.environment,
       fetchPositions,
@@ -630,6 +639,9 @@ export function usePaperBroker() {
     ): Promise<{ success: boolean; queued?: boolean; error?: string; [key: string]: any }> => {
       const uid = resolveUid();
       if (!uid) return { success: false, error: 'Authentication required' };
+      if (!ownsBrokerList(uid, account, positionsList.owner) || !positionsList.rows.some(row => row.id === positionId)) {
+        return { ok: false, success: false, error: 'Account or ticket changed. Refresh before submitting.' };
+      }
       const venue: 'bridge' | 'ctrader' | 'paper' =
         account?.mode === 'bridge' ? 'bridge' : account?.mode === 'ctrader' ? 'ctrader' : 'paper';
       const expectedAccountId = account?.accountId || account?.accountNumber || undefined;
@@ -645,6 +657,8 @@ export function usePaperBroker() {
             venue,
             expectedAccountId,
             expectedEnvironment,
+            expectedPlatform: account?.bridgePlatform,
+            expectedBrokerName: account?.brokerName,
           }),
         });
         const data = await res.json().catch(() => ({
@@ -652,7 +666,9 @@ export function usePaperBroker() {
           error: `Close failed (HTTP ${res.status})`,
         }));
         if (data?.success && !data?.queued) {
-          setPositions((prev) => prev.filter((p) => p.id !== positionId));
+          setPositions((prev) => prev === positionsList
+            ? { ...prev, rows: prev.rows.filter((p) => p.id !== positionId) }
+            : prev);
         }
         await Promise.all([fetchPositions(), fetchOrders(), fetchAccount(), fetchPaperTrades()]);
         return data;
@@ -664,11 +680,8 @@ export function usePaperBroker() {
     },
     [
       resolveUid,
-      account?.mode,
-      account?.accountId,
-      account?.accountNumber,
-      account?.brokerEnvironment,
-      account?.environment,
+      account,
+      positionsList,
       fetchPositions,
       fetchOrders,
       fetchAccount,
@@ -688,6 +701,9 @@ export function usePaperBroker() {
     }> => {
       const uid = resolveUid();
       if (!uid) return { ok: false, success: false, error: 'Authentication required' };
+      if (!ownsBrokerList(uid, account, ordersList.owner) || !ordersList.rows.some(row => row.id === orderId)) {
+        return { ok: false, success: false, error: 'Account or ticket changed. Refresh before submitting.' };
+      }
       const venue: 'bridge' | 'ctrader' | 'paper' =
         account?.mode === 'bridge' ? 'bridge' : account?.mode === 'ctrader' ? 'ctrader' : 'paper';
       const expectedAccountId = account?.accountId || account?.accountNumber || undefined;
@@ -703,6 +719,8 @@ export function usePaperBroker() {
             venue,
             expectedAccountId,
             expectedEnvironment,
+            expectedPlatform: account?.bridgePlatform,
+            expectedBrokerName: account?.brokerName,
           }),
         });
         const data = await res.json();
@@ -714,11 +732,8 @@ export function usePaperBroker() {
     },
     [
       resolveUid,
-      account?.mode,
-      account?.accountId,
-      account?.accountNumber,
-      account?.brokerEnvironment,
-      account?.environment,
+      account,
+      ordersList,
       fetchOrders,
       fetchPositions,
       fetchAccount,
@@ -734,8 +749,8 @@ export function usePaperBroker() {
     const initialTimer = setTimeout(() => {
       if (cancelled) return;
       setAccount(null);
-      setPositions([]);
-      setOrders([]);
+      setPositions({ rows: [] });
+      setOrders({ rows: [] });
       setPaperTrades([]);
       setPaperSummary(null);
       setAutoTradeEnabledState(false);
@@ -843,8 +858,8 @@ export function usePaperBroker() {
 
   return {
     account,
-    positions,
-    orders,
+    positions: ownsBrokerList(resolveUid(), account, positionsList.owner) ? positionsList.rows : [],
+    orders: ownsBrokerList(resolveUid(), account, ordersList.owner) ? ordersList.rows : [],
     paperTrades,
     paperSummary,
     replayStatus,

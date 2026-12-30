@@ -332,7 +332,8 @@ namespace cAlgo.Robots
             {
                 string acctLogin = Uri.EscapeDataString(Account.Number.ToString());
                 string envStr = Account.IsLive ? "live" : "demo";
-                string url = ServerUrl.TrimEnd('/') + "/api/bridge/poll?accountLogin=" + acctLogin + "&environment=" + envStr;
+                string url = ServerUrl.TrimEnd('/') + "/api/bridge/poll?accountLogin=" + acctLogin + "&environment=" + envStr
+                    + "&platform=ctrader_cbot&brokerName=" + Uri.EscapeDataString(Account.BrokerName.Trim());
                 var resp = _http.GetAsync(url).GetAwaiter().GetResult();
                 if (!resp.IsSuccessStatusCode) return;
 
@@ -373,7 +374,9 @@ namespace cAlgo.Robots
             string currentLogin = Account.Number.ToString();
             string currentEnv = Account.IsLive ? "live" : "demo";
 
-            if (string.IsNullOrEmpty(targetLogin) ||
+            if (!cmd.TryGetProperty("targetPlatform", out var platform) || platform.GetString() != "ctrader_cbot" ||
+                !cmd.TryGetProperty("targetBrokerName", out var broker) || broker.GetString() != Account.BrokerName.Trim() ||
+                string.IsNullOrEmpty(targetLogin) ||
                 string.IsNullOrEmpty(targetEnv) ||
                 !string.Equals(targetLogin, currentLogin, StringComparison.Ordinal) ||
                 !string.Equals(targetEnv, currentEnv, StringComparison.OrdinalIgnoreCase))
@@ -598,6 +601,23 @@ namespace cAlgo.Robots
             }
         }
 
+        private readonly Dictionary<string, Ticks> quoteFeeds = new Dictionary<string, Ticks>();
+
+        private void AddQuote(Dictionary<string, object> quotes, string key, Symbol symbol)
+        {
+            if (symbol == null || quotes.ContainsKey(key)) return;
+            if (!quoteFeeds.TryGetValue(symbol.Name, out var ticks))
+            {
+                ticks = MarketData.GetTicks(symbol.Name);
+                quoteFeeds[symbol.Name] = ticks;
+            }
+            if (ticks.Count == 0) return;
+            var tick = ticks.LastTick;
+            if (tick.Bid <= 0 || tick.Ask < tick.Bid) return;
+            var utc = DateTime.SpecifyKind(tick.Time, DateTimeKind.Utc);
+            quotes[key] = new { bid = tick.Bid, ask = tick.Ask, timestampMs = new DateTimeOffset(utc).ToUnixTimeMilliseconds() };
+        }
+
         private void SyncAccountToTraxo()
         {
             _syncBusy = true;
@@ -637,17 +657,12 @@ namespace cAlgo.Robots
                 }).ToList();
 
                 var quotes = new Dictionary<string, object>();
-                long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 var coreSymbols = new[] { "EURUSD", "GBPUSD", "USDJPY", "AUDUSD", "USDCAD", "XAUUSD", "XAGUSD" };
                 foreach (var canonical in coreSymbols)
                 {
                     try
                     {
-                        var s = ResolveBrokerSymbol(canonical);
-                        if (s != null && s.Bid > 0 && s.Ask > 0)
-                        {
-                            quotes[canonical] = new { bid = s.Bid, ask = s.Ask, timestampMs = nowMs };
-                        }
+                        AddQuote(quotes, canonical, ResolveBrokerSymbol(canonical));
                     }
                     catch { }
                 }
@@ -656,10 +671,7 @@ namespace cAlgo.Robots
                     if (Symbol != null && Symbol.Bid > 0 && Symbol.Ask > 0 && !string.IsNullOrWhiteSpace(Symbol.Name))
                     {
                         string chartSym = Symbol.Name.Replace("/", "").Trim().ToUpperInvariant();
-                        if (!quotes.ContainsKey(chartSym))
-                        {
-                            quotes[chartSym] = new { bid = Symbol.Bid, ask = Symbol.Ask, timestampMs = nowMs };
-                        }
+                        AddQuote(quotes, chartSym, Symbol);
                     }
                 }
                 catch { }

@@ -1366,6 +1366,16 @@ export default function Dashboard() {
 
       if (result?.success) {
         setLocalExecutedSignalIds((prev) => (prev.includes(raw.id) ? prev : [...prev, raw.id]))
+        if (result.partialFill) {
+          showToast('Partial Fill', 'Filled ' + result.volume + ' lots. Check the remaining order with the broker.', 'info')
+          await refreshOrders()
+          return
+        }
+        if (result.queued) {
+          showToast('Order Queued', 'Waiting for the native bridge to confirm the order.', 'info')
+          await refreshOrders()
+          return
+        }
         logSuggestionDecision({
           suggestionKey: `trade:${result.tradeId || raw.id}`,
           symbol: raw.symbol,
@@ -1383,10 +1393,10 @@ export default function Dashboard() {
           outcome: 'pending',
           tradeId: result.tradeId,
           signalId: raw.id,
-          mode: 'paper',
+          mode: manualExecutionVenue,
         })
         showToast(
-          'Paper Trade Executed',
+          isCTraderMode ? 'Broker Order Accepted' : 'Paper Trade Executed',
           `${direction} ${lotSize}L ${raw.symbol} placed on ${executionVenueLabel}`,
           'success'
         )
@@ -1400,7 +1410,7 @@ export default function Dashboard() {
         )
       } else {
         showToast(
-          'Paper Broker Notice',
+          isCTraderMode ? 'Broker Notice' : 'Paper Broker Notice',
           result?.error || `Calculated ${lotSize}L — ${executionVenueLabel} standby`,
           'info'
         )
@@ -1548,6 +1558,16 @@ export default function Dashboard() {
           setPlannerCooldownKey(null)
         }, 3000)
 
+        if (result.partialFill) {
+          showToast('Partial Fill', 'Filled ' + result.volume + ' lots. Check the remaining order with the broker.', 'info')
+          await refreshOrders()
+          return
+        }
+        if (result.queued) {
+          showToast('Order Queued', 'Waiting for the native bridge to confirm the order.', 'info')
+          await refreshOrders()
+          return
+        }
         addJournalEntry({
           suggestionKey: `manual:${symbol}:${timeframe}:${result.tradeId || Date.now()}`,
           symbol,
@@ -1565,11 +1585,11 @@ export default function Dashboard() {
           taken: true,
           outcome: 'pending',
           tradeId: result.tradeId,
-          mode: 'paper',
+          mode: manualExecutionVenue,
         })
 
         showToast(
-          'Paper Order Placed',
+          isCTraderMode ? 'Broker Order Accepted' : 'Paper Order Placed',
           `${manualPlanner.entryType.toUpperCase()} ${manualPlanner.action} ${plannerLots}L ${symbol} placed on ${executionVenueLabel}`,
           'success'
         )
@@ -1582,7 +1602,7 @@ export default function Dashboard() {
         )
       } else {
         showToast(
-          'Paper Broker Notice',
+          isCTraderMode ? 'Broker Notice' : 'Paper Broker Notice',
           result?.error || `Lot Size ${plannerLots}L — ${executionVenueLabel} standby`,
           'info'
         )

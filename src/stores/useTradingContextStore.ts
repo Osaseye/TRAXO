@@ -149,7 +149,7 @@ export interface JournalEntry {
   tp2?: number | null
   tradeId?: string
   signalId?: string | null
-  mode?: 'paper' | 'metaapi' | 'manual' | 'signal'
+  mode?: 'paper' | 'ctrader' | 'bridge' | 'metaapi' | 'manual' | 'signal'
   status?: string
   /** True once the user has moved SL to entry (break-even management). */
   breakEvenTriggered?: boolean
