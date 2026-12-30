@@ -45,6 +45,14 @@ interface SymbolLiveRegime {
   summary: string
 }
 
+interface ThinBookBreakoutAlert {
+  active: boolean
+  calendarVerdict: string
+  pairs: string[]
+  headline: string
+  guidance: string
+}
+
 interface LiveMarketRegimeSnapshot {
   timeframe: '1h'
   overallRegime: 'TREND_EXPANSION' | 'MIXED' | 'RANGE_CHOP' | 'UNAVAILABLE'
@@ -53,6 +61,7 @@ interface LiveMarketRegimeSnapshot {
   trendingPairs: string[]
   choppyPairs: string[]
   symbols: SymbolLiveRegime[]
+  thinBookBreakout?: ThinBookBreakoutAlert
   updatedAt: number
   note: string
 }
@@ -415,6 +424,22 @@ export default function TradingCalendar() {
               )
             })}
           </div>
+
+          {liveRegime.thinBookBreakout?.active && (
+            <div className="bg-[#18181B] border border-white/[0.16] rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center px-2 py-0.5 rounded font-mono text-[10px] font-semibold tracking-wider text-zinc-100 border border-zinc-600 bg-zinc-900">
+                  ⚡ THIN-BOOK BREAKOUT
+                </span>
+                <span className="text-xs font-semibold text-[#FAFAFA]">
+                  {liveRegime.thinBookBreakout.headline}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#A1A1AA] sm:text-right">
+                {liveRegime.thinBookBreakout.guidance}
+              </p>
+            </div>
+          )}
 
           <p className="text-[11px] text-[#71717A]">{liveRegime.note}</p>
         </div>
