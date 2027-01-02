@@ -1400,65 +1400,12 @@ export function RegimeCalendarDemo() {
 /* 9. TRAXO NATIVE BRIDGE (MT5 & cTrader — Strict Obsidian & Silver Craft)    */
 /* -------------------------------------------------------------------------- */
 
-function ExnessMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.4" opacity="0.45" />
-      <path d="M6.5 9.2h4.2M6.5 12h3.4M6.5 14.8h4.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M13.3 9.2l4.2 5.6M17.5 9.2l-4.2 5.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function MT5MonoMark({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <polygon points="12,2.5 20.5,7.3 20.5,16.7 12,21.5 3.5,16.7 3.5,7.3" stroke="currentColor" strokeWidth="1.4" opacity="0.5" />
-      <path d="M8.5 15.2V8.8l3.5 3.4 3.5-3.4v6.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
-
-function CTraderMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path
-        d="M17.2 8.1A6.6 6.6 0 1 0 17.2 15.9"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      <circle cx="13.2" cy="12" r="2.1" fill="currentColor" />
-    </svg>
-  )
-}
-
-function FxProMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <rect x="2.5" y="4" width="19" height="16" rx="3.5" stroke="currentColor" strokeWidth="1.4" opacity="0.45" />
-      <path d="M7 15V9h4.2M7 12h3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M13.5 9.8l3.5 5.2M17 9.8l-3.5 5.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function ICMarketsMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-      <path d="M5.5 7v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M16.8 8.3A5.2 5.2 0 1 0 16.8 15.7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="18.8" cy="12" r="1.2" fill="currentColor" opacity="0.7" />
-    </svg>
-  )
-}
-
 const BRIDGE_COMPAT_LOGOS = [
-  { id: 'exness', label: 'Exness', Mark: ExnessMonoMark },
-  { id: 'mt5', label: 'MetaTrader 5', Mark: MT5MonoMark },
-  { id: 'ctrader', label: 'cTrader', Mark: CTraderMonoMark },
-  { id: 'fxpro', label: 'FxPro', Mark: FxProMonoMark },
-  { id: 'icmarkets', label: 'IC Markets', Mark: ICMarketsMonoMark },
+  { id: 'exness', label: 'Exness', src: '/brokers/exness.png' },
+  { id: 'mt5', label: 'MetaTrader 5', src: '/brokers/mt5.png' },
+  { id: 'ctrader', label: 'cTrader', src: '/brokers/ctrader.png' },
+  { id: 'fxpro', label: 'FxPro', src: '/brokers/fxpro.png' },
+  { id: 'icmarkets', label: 'IC Markets', src: '/brokers/icmarkets.png' },
 ] as const
 
 type BridgePlatformId = 'mt5' | 'ctrader'
@@ -1628,9 +1575,12 @@ export function NativeBridgeInteractiveDemo() {
                 }`}
               >
                 {id === 'mt5' ? (
-                  <MT5MonoMark className="w-3.5 h-3.5 shrink-0" />
+                  <span className="inline-flex items-center gap-1 shrink-0">
+                    <img src="/brokers/mt5.png" alt="MetaTrader 5" className="w-4 h-4 rounded object-contain" />
+                    <img src="/brokers/exness.png" alt="Exness" className="w-4 h-4 rounded-full object-contain" />
+                  </span>
                 ) : (
-                  <CTraderMonoMark className="w-3.5 h-3.5 shrink-0" />
+                  <img src="/brokers/ctrader.png" alt="cTrader" className="w-4 h-4 rounded object-contain shrink-0" />
                 )}
                 <span>{cfg.tabLabel}</span>
               </button>
@@ -1706,9 +1656,15 @@ export function NativeBridgeInteractiveDemo() {
                 Node 03
               </span>
               {platform === 'mt5' ? (
-                <MT5MonoMark className="w-3.5 h-3.5 text-[#E4E4E7]" />
+                <span className="inline-flex items-center gap-1.5">
+                  <img src="/brokers/mt5.png" alt="MetaTrader 5" className="w-4 h-4 rounded object-contain" />
+                  <img src="/brokers/exness.png" alt="Exness" className="w-4 h-4 rounded-full object-contain" />
+                </span>
               ) : (
-                <CTraderMonoMark className="w-3.5 h-3.5 text-[#E4E4E7]" />
+                <span className="inline-flex items-center gap-1.5">
+                  <img src="/brokers/ctrader.png" alt="cTrader" className="w-4 h-4 rounded object-contain" />
+                  <img src="/brokers/fxpro.png" alt="FxPro" className="w-4 h-4 rounded object-contain" />
+                </span>
               )}
             </div>
             <div className="text-sm font-semibold text-[#F4F4F5] mt-2">{active.terminalTitle}</div>
@@ -1772,12 +1728,12 @@ export function NativeBridgeInteractiveDemo() {
           Compatible Terminals &amp; Brokers
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {BRIDGE_COMPAT_LOGOS.map(({ id, label, Mark }) => (
+          {BRIDGE_COMPAT_LOGOS.map(({ id, label, src }) => (
             <div
               key={id}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#18181B] border border-white/[0.08] text-xs font-medium text-[#E4E4E7]"
             >
-              <Mark className="w-4 h-4 text-[#D4D4D8] shrink-0" />
+              <img src={src} alt={label} loading="lazy" className="w-4 h-4 rounded object-contain shrink-0" />
               <span>{label}</span>
             </div>
           ))}
