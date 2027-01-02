@@ -1395,3 +1395,394 @@ export function RegimeCalendarDemo() {
     </div>
   )
 }
+
+/* -------------------------------------------------------------------------- */
+/* 9. TRAXO NATIVE BRIDGE (MT5 & cTrader — Strict Obsidian & Silver Craft)    */
+/* -------------------------------------------------------------------------- */
+
+function ExnessMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" strokeWidth="1.4" opacity="0.45" />
+      <path d="M6.5 9.2h4.2M6.5 12h3.4M6.5 14.8h4.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M13.3 9.2l4.2 5.6M17.5 9.2l-4.2 5.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function MT5MonoMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <polygon points="12,2.5 20.5,7.3 20.5,16.7 12,21.5 3.5,16.7 3.5,7.3" stroke="currentColor" strokeWidth="1.4" opacity="0.5" />
+      <path d="M8.5 15.2V8.8l3.5 3.4 3.5-3.4v6.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function CTraderMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M17.2 8.1A6.6 6.6 0 1 0 17.2 15.9"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <circle cx="13.2" cy="12" r="2.1" fill="currentColor" />
+    </svg>
+  )
+}
+
+function FxProMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <rect x="2.5" y="4" width="19" height="16" rx="3.5" stroke="currentColor" strokeWidth="1.4" opacity="0.45" />
+      <path d="M7 15V9h4.2M7 12h3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M13.5 9.8l3.5 5.2M17 9.8l-3.5 5.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function ICMarketsMonoMark({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M5.5 7v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M16.8 8.3A5.2 5.2 0 1 0 16.8 15.7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="18.8" cy="12" r="1.2" fill="currentColor" opacity="0.7" />
+    </svg>
+  )
+}
+
+const BRIDGE_COMPAT_LOGOS = [
+  { id: 'exness', label: 'Exness', Mark: ExnessMonoMark },
+  { id: 'mt5', label: 'MetaTrader 5', Mark: MT5MonoMark },
+  { id: 'ctrader', label: 'cTrader', Mark: CTraderMonoMark },
+  { id: 'fxpro', label: 'FxPro', Mark: FxProMonoMark },
+  { id: 'icmarkets', label: 'IC Markets', Mark: ICMarketsMonoMark },
+] as const
+
+type BridgePlatformId = 'mt5' | 'ctrader'
+
+interface BridgeTelemetryStep {
+  step: string
+  title: string
+  detail: string
+  badge: string
+}
+
+interface BridgePlatformConfig {
+  id: BridgePlatformId
+  tabLabel: string
+  bridgeKey: string
+  terminalTitle: string
+  terminalSubtitle: string
+  latency: string
+  symbolMapped: string
+  steps: BridgeTelemetryStep[]
+}
+
+const BRIDGE_PLATFORMS: Record<BridgePlatformId, BridgePlatformConfig> = {
+  mt5: {
+    id: 'mt5',
+    tabLabel: 'MetaTrader 5 (Exness)',
+    bridgeKey: 'traxo_br_8f2a...91d',
+    terminalTitle: 'Local MT5 Terminal',
+    terminalSubtitle: 'Exness-MT5Real7 · EA Active',
+    latency: '14ms',
+    symbolMapped: 'XAUUSD → XAUUSDm',
+    steps: [
+      {
+        step: '01',
+        title: 'Account & Environment Verified',
+        detail: 'Exness MT5 · Account #841022 · Suffix "m"',
+        badge: 'LOCKED',
+      },
+      {
+        step: '02',
+        title: 'Live Broker Spread Checked',
+        detail: 'Bid/Ask verified · Spread 0.8p · F01 Pass',
+        badge: 'VERIFIED',
+      },
+      {
+        step: '03',
+        title: 'Idempotent Order Filled',
+        detail: 'Unique commandId locked · SL/TP attached · 0 duplicates',
+        badge: 'FILLED',
+      },
+    ],
+  },
+  ctrader: {
+    id: 'ctrader',
+    tabLabel: 'cTrader Desktop (FxPro)',
+    bridgeKey: 'traxo_br_4c9e...3a7',
+    terminalTitle: 'Local cTrader Terminal',
+    terminalSubtitle: 'FxPro-Live · Bridge cBot',
+    latency: '11ms',
+    symbolMapped: 'XAUUSD → XAUUSD',
+    steps: [
+      {
+        step: '01',
+        title: 'Account & Environment Verified',
+        detail: 'FxPro cTrader · Account #519408 · Live cBot',
+        badge: 'LOCKED',
+      },
+      {
+        step: '02',
+        title: 'Live Broker Spread Checked',
+        detail: 'Bid/Ask verified · Spread 0.6p · F01 Pass',
+        badge: 'VERIFIED',
+      },
+      {
+        step: '03',
+        title: 'Idempotent Order Filled',
+        detail: 'Unique commandId locked · SL/TP attached · 0 duplicates',
+        badge: 'FILLED',
+      },
+    ],
+  },
+}
+
+function SilverPulseRail({ delay = 0 }: { delay?: number }) {
+  return (
+    <div className="hidden md:flex items-center justify-center relative h-6 w-full">
+      <div className="w-full h-px bg-white/[0.12] relative overflow-hidden">
+        <motion.div
+          className="absolute top-1/2 -translate-y-1/2 h-[2px] w-12 rounded-full"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(244,244,245,0) 0%, rgba(244,244,245,0.95) 55%, rgba(255,255,255,1) 100%)',
+            boxShadow: '0 0 10px rgba(244,244,245,0.65)',
+          }}
+          initial={{ x: '-120%' }}
+          animate={{ x: '260%' }}
+          transition={{
+            duration: 1.9,
+            delay,
+            repeat: Infinity,
+            repeatDelay: 0.9,
+            ease: 'easeInOut',
+          }}
+        />
+      </div>
+      <div className="w-1.5 h-1.5 rounded-full bg-[#E4E4E7]/70 shrink-0 -ml-1" />
+    </div>
+  )
+}
+
+function MobileSilverPulseRail({ delay = 0 }: { delay?: number }) {
+  return (
+    <div className="flex md:hidden justify-center py-0.5">
+      <div className="w-px h-6 bg-white/[0.12] relative overflow-hidden">
+        <motion.div
+          className="absolute left-1/2 -translate-x-1/2 w-[2px] h-4 rounded-full bg-[#F4F4F5]"
+          style={{ boxShadow: '0 0 8px rgba(244,244,245,0.65)' }}
+          initial={{ y: '-120%' }}
+          animate={{ y: '220%' }}
+          transition={{
+            duration: 1.6,
+            delay,
+            repeat: Infinity,
+            repeatDelay: 0.8,
+            ease: 'easeInOut',
+          }}
+        />
+      </div>
+    </div>
+  )
+}
+
+export function NativeBridgeInteractiveDemo() {
+  const [platform, setPlatform] = useState<BridgePlatformId>('mt5')
+  const [stepIdx, setStepIdx] = useState(0)
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setStepIdx((prev) => (prev + 1) % 3)
+    }, 3200)
+    return () => clearInterval(t)
+  }, [platform])
+
+  const active = BRIDGE_PLATFORMS[platform]
+  const currentStep = active.steps[stepIdx]
+
+  return (
+    <div className="w-full font-sans select-none space-y-5">
+      {/* Top Bar: 2-Tab Platform Switcher + Mapping Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+        <div className="flex flex-wrap items-center gap-2">
+          {(['mt5', 'ctrader'] as const).map((id) => {
+            const cfg = BRIDGE_PLATFORMS[id]
+            const isActive = platform === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setPlatform(id)
+                  setStepIdx(0)
+                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors border cursor-pointer ${
+                  isActive
+                    ? 'bg-[#F4F4F5] text-[#09090B] border-[#F4F4F5]'
+                    : 'bg-[#111114] text-[#A1A1AA] border-white/[0.1] hover:text-[#F4F4F5] hover:border-white/[0.24]'
+                }`}
+              >
+                {id === 'mt5' ? (
+                  <MT5MonoMark className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <CTraderMonoMark className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{cfg.tabLabel}</span>
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="flex items-center gap-2.5 text-[11px] font-mono text-[#71717A]">
+          <span className="text-[#A1A1AA]">{active.symbolMapped}</span>
+          <span className="text-white/20">·</span>
+          <span>{active.latency}</span>
+        </div>
+      </div>
+
+      {/* Animated 3-Node Execution Pipeline */}
+      <div className="rounded-2xl bg-[#111114] border border-white/[0.08] p-5 sm:p-6 space-y-5">
+        <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
+          <span>Encrypted Dispatch Pipeline</span>
+          <span className="text-[#A1A1AA]">Zero Password Custody</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_52px_1fr_52px_1fr] items-center gap-1 md:gap-0">
+          {/* Node 1: TRAXO Engine */}
+          <div
+            className={`rounded-xl bg-[#18181B] border p-4 transition-colors ${
+              stepIdx === 0 ? 'border-[#E4E4E7]/45' : 'border-white/[0.08]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
+                Node 01
+              </span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#F4F4F5]" />
+            </div>
+            <div className="text-sm font-semibold text-[#F4F4F5] mt-2">TRAXO Engine</div>
+            <div className="text-xs text-[#A1A1AA] mt-0.5 leading-snug">
+              Risk-sized setup &amp; SL/TP
+            </div>
+          </div>
+
+          <SilverPulseRail delay={0} />
+          <MobileSilverPulseRail delay={0} />
+
+          {/* Node 2: Encrypted Bridge */}
+          <div
+            className={`rounded-xl bg-[#18181B] border p-4 transition-colors ${
+              stepIdx === 1 ? 'border-[#E4E4E7]/45' : 'border-white/[0.08]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
+                Node 02
+              </span>
+              <span className="text-[10px] font-mono text-[#A1A1AA]">TLS 1.3</span>
+            </div>
+            <div className="text-sm font-semibold text-[#F4F4F5] mt-2">Encrypted Bridge</div>
+            <div className="text-[11px] font-mono text-[#A1A1AA] mt-0.5 truncate">
+              {active.bridgeKey}
+            </div>
+          </div>
+
+          <SilverPulseRail delay={0.65} />
+          <MobileSilverPulseRail delay={0.55} />
+
+          {/* Node 3: Local MT5 / cTrader Terminal */}
+          <div
+            className={`rounded-xl bg-[#18181B] border p-4 transition-colors ${
+              stepIdx === 2 ? 'border-[#E4E4E7]/45' : 'border-white/[0.08]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
+                Node 03
+              </span>
+              {platform === 'mt5' ? (
+                <MT5MonoMark className="w-3.5 h-3.5 text-[#E4E4E7]" />
+              ) : (
+                <CTraderMonoMark className="w-3.5 h-3.5 text-[#E4E4E7]" />
+              )}
+            </div>
+            <div className="text-sm font-semibold text-[#F4F4F5] mt-2">{active.terminalTitle}</div>
+            <div className="text-xs text-[#A1A1AA] mt-0.5 truncate">{active.terminalSubtitle}</div>
+          </div>
+        </div>
+
+        {/* Live-Cycling 3-Step Monochrome Telemetry Card */}
+        <div className="rounded-xl bg-[#09090B] border border-white/[0.08] p-4 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {active.steps.map((s, idx) => (
+                <button
+                  key={s.step}
+                  type="button"
+                  onClick={() => setStepIdx(idx)}
+                  className={`px-2.5 py-1 rounded-md text-[10.5px] font-mono transition-colors border cursor-pointer ${
+                    idx === stepIdx
+                      ? 'bg-[#18181B] text-[#F4F4F5] border-white/[0.22]'
+                      : 'bg-transparent text-[#71717A] border-white/[0.06] hover:text-[#D4D4D8]'
+                  }`}
+                >
+                  Step {s.step}
+                </button>
+              ))}
+            </div>
+            <span className="text-[10.5px] font-mono uppercase tracking-[0.14em] text-[#71717A]">
+              Live Bridge Safeguards
+            </span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${platform}-${currentStep.step}`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22 }}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1"
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <PiCheckCircle className="w-4 h-4 text-[#E4E4E7] shrink-0" />
+                  <span className="text-sm font-medium text-[#F4F4F5]">{currentStep.title}</span>
+                </div>
+                <p className="text-xs font-mono text-[#A1A1AA] pl-6 leading-relaxed">
+                  {currentStep.detail}
+                </p>
+              </div>
+              <span className="self-start sm:self-center shrink-0 px-2.5 py-1 rounded-md bg-[#18181B] border border-white/[0.12] text-[10.5px] font-mono tracking-[0.12em] text-[#E4E4E7]">
+                {currentStep.badge}
+              </span>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Compatible Terminals & Brokers Bar */}
+      <div className="rounded-xl bg-[#111114] border border-white/[0.07] px-4 py-3.5 space-y-3">
+        <div className="text-[10.5px] font-mono uppercase tracking-[0.16em] text-[#71717A]">
+          Compatible Terminals &amp; Brokers
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {BRIDGE_COMPAT_LOGOS.map(({ id, label, Mark }) => (
+            <div
+              key={id}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#18181B] border border-white/[0.08] text-xs font-medium text-[#E4E4E7]"
+            >
+              <Mark className="w-4 h-4 text-[#D4D4D8] shrink-0" />
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

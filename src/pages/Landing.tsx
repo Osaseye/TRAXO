@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { PiArrowRight } from 'react-icons/pi'
+import { PiArrowRight, PiCheck } from 'react-icons/pi'
 import { LandingNav } from '@/components/landing/LandingNav'
 import { LandingFooter } from '@/components/landing/LandingFooter'
 import {
@@ -12,6 +12,7 @@ import {
   TradeReplayDemo,
   TraxoAIOrbDemo,
   RegimeCalendarDemo,
+  NativeBridgeInteractiveDemo,
 } from '@/components/landing/LandingInteractiveDemos'
 
 const SILVER_HEADING =
@@ -227,6 +228,53 @@ export default function Landing() {
                 day of the month and tells you in plain English when conditions are clean, when to
                 lower your risk, and which hours to skip.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── 09 · TRAXO NATIVE BRIDGE (MT5 & cTrader) ── */}
+        <section id="native-bridge" className="max-w-[1320px] mx-auto px-6 sm:px-10 lg:px-14 py-24 border-b border-white/[0.06]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+            <div className="lg:col-span-4 space-y-5">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#71717A]">
+                09 · Native Bridge Execution
+              </div>
+              <h2 className={`text-3xl sm:text-4xl font-semibold tracking-tight leading-[1.12] ${SILVER_HEADING}`}>
+                Connect Exness, MT5 &amp; cTrader in 60 seconds.
+              </h2>
+              <p className="text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
+                Keep full custody of your broker account on your own MetaTrader 5 or cTrader
+                terminal while TRAXO dispatches risk-checked entries, protective stops, and live
+                sync over an encrypted bridge key.
+              </p>
+
+              <ul className="space-y-2.5 pt-1">
+                {[
+                  'Zero Broker Custody Risk',
+                  'Exness "m" / Cent Suffix Ready',
+                  'Account-Locked Anti-Duplicate Protection',
+                ].map((item) => (
+                  <li key={item} className="flex items-center gap-2.5 text-sm text-[#E4E4E7]">
+                    <span className="w-5 h-5 rounded-full bg-[#18181B] border border-white/[0.12] flex items-center justify-center shrink-0">
+                      <PiCheck className="w-3 h-3 text-[#F4F4F5]" />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="pt-2">
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-2 h-11 px-6 rounded-full bg-[#F4F4F5] text-[#09090B] text-sm font-semibold hover:bg-white transition-colors"
+                >
+                  Generate Bridge Key
+                  <PiArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            </div>
+            <div className="lg:col-span-8">
+              <NativeBridgeInteractiveDemo />
             </div>
           </div>
         </section>

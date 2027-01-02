@@ -6,8 +6,11 @@ import {
   PiBell,
   PiCaretRight,
   PiCheck,
+  PiCopy,
   PiCpu,
+  PiDownloadSimple,
   PiFloppyDisk,
+  PiInfo,
   PiLink,
   PiPower,
   PiShieldCheck,
@@ -32,6 +35,13 @@ import {
 } from '@/stores/useTradingContextStore'
 import { usePaperBroker } from '@/hooks/usePaperBroker'
 import { BrokerIntegrationsSection } from '@/components/settings/BrokerIntegrationsSection'
+import {
+  CTraderLogo,
+  ExnessLogo,
+  FxProLogo,
+  ICMarketsLogo,
+  MetaTrader5Logo,
+} from '@/components/brand/BrokerAndMarketIcons'
 import { getBrokerConnections, getTradingContext, postTradingContext } from '@/lib/api'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { showToast } from '@/stores/useToastStore'
@@ -261,6 +271,21 @@ export default function Settings() {
   const [savingSettings, setSavingSettings] = useState(false)
   const [settingsSavedState, setSettingsSavedState] = useState<'idle' | 'saved' | 'error'>('idle')
   const [connectedBrokerLabel, setConnectedBrokerLabel] = useState<string | null>(null)
+  const [bridgeGuideTab, setBridgeGuideTab] = useState<'mt5' | 'ctrader'>('mt5')
+  const [copiedBridgeUrl, setCopiedBridgeUrl] = useState(false)
+
+  const TRAXO_BRIDGE_SERVER_URL = 'https://traxo-backend-oemf.onrender.com'
+
+  async function handleCopyBridgeServerUrl() {
+    try {
+      await navigator.clipboard.writeText(TRAXO_BRIDGE_SERVER_URL)
+      setCopiedBridgeUrl(true)
+      setTimeout(() => setCopiedBridgeUrl(false), 1800)
+      showToast('Server URL Copied', TRAXO_BRIDGE_SERVER_URL, 'success')
+    } catch {
+      showToast('Copy failed', 'Select and copy the TRAXO server URL manually.', 'info')
+    }
+  }
 
   const resolveInitialSection = (): SettingsSectionView => {
     const sec = searchParams.get('section')
@@ -791,7 +816,7 @@ export default function Settings() {
                         Broker Connections
                       </div>
                       <div className="text-[12.5px] text-[#8E8E93] truncate">
-                        cTrader Open API — FxPro, Fusion, IC Markets &amp; more
+                        MetaTrader 5 (Exness) &amp; cTrader — FxPro, IC Markets &amp; more
                       </div>
                     </div>
                   </div>
@@ -1375,7 +1400,349 @@ export default function Settings() {
         </section>
 
         {/* 1B. External Broker Bridges (Dedicated Brokers Sub-Page) */}
-        {activeSection === 'brokers' && <BrokerIntegrationsSection visible />}
+        {activeSection === 'brokers' && (
+          <div className="space-y-8">
+            <BrokerIntegrationsSection visible />
+
+            {/* Step-by-Step Native Bridge Connection Guide (Monochrome Obsidian & Silver) */}
+            <section className="rounded-2xl bg-[#111114] border border-white/[0.08] overflow-hidden">
+              <div className="p-4 sm:p-6 border-b border-white/[0.07] space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#71717A]">
+                      Native Bridge Setup Guide
+                    </div>
+                    <h2 className="text-[16px] sm:text-[17px] font-semibold tracking-[-0.02em] text-[#F4F4F5]">
+                      Step-by-Step Terminal Connection
+                    </h2>
+                    <p className="text-[12.5px] text-[#8E8E93]">
+                      Follow the checklist for your trading terminal to sync live balance, quotes, and automated execution.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <ExnessLogo className="w-7 h-7" />
+                    <MetaTrader5Logo className="w-7 h-7" />
+                    <CTraderLogo className="w-7 h-7" />
+                  </div>
+                </div>
+
+                {/* Monochrome Platform Switcher */}
+                <div
+                  role="tablist"
+                  aria-label="Native Bridge platform setup guide"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 rounded-xl bg-[#09090B] border border-white/[0.07] p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={bridgeGuideTab === 'mt5'}
+                    onClick={() => setBridgeGuideTab('mt5')}
+                    className={cn(
+                      'min-h-[42px] px-3.5 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center justify-center gap-2 transition-colors',
+                      bridgeGuideTab === 'mt5'
+                        ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
+                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#18181B]',
+                    )}
+                  >
+                    <ExnessLogo className="w-5 h-5" />
+                    <MetaTrader5Logo className="w-5 h-5" />
+                    <span className="truncate">MetaTrader 5 (Exness &amp; Any MT5)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={bridgeGuideTab === 'ctrader'}
+                    onClick={() => setBridgeGuideTab('ctrader')}
+                    className={cn(
+                      'min-h-[42px] px-3.5 py-2 rounded-lg text-[12.5px] font-medium inline-flex items-center justify-center gap-2 transition-colors',
+                      bridgeGuideTab === 'ctrader'
+                        ? 'bg-[#F4F4F5] text-[#09090B] font-semibold'
+                        : 'text-[#A1A1AA] hover:text-[#F4F4F5] hover:bg-[#18181B]',
+                    )}
+                  >
+                    <CTraderLogo className="w-5 h-5" />
+                    <span className="truncate">cTrader Desktop (FxPro / IC Markets)</span>
+                  </button>
+                </div>
+              </div>
+
+              {bridgeGuideTab === 'mt5' ? (
+                <div className="p-4 sm:p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
+                    <div className="flex items-center gap-2.5">
+                      <ExnessLogo className="w-6 h-6" />
+                      <MetaTrader5Logo className="w-6 h-6" />
+                      <span className="text-[13px] font-medium text-[#E4E4E7]">
+                        Exness · IC Markets · HFM · Any MT5 Broker
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
+                      6-Step Checklist
+                    </span>
+                  </div>
+
+                  <ol className="space-y-4">
+                    {/* Step 1 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        1
+                      </span>
+                      <div className="space-y-2 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Download the MT5 Expert Advisor (<code className="font-mono text-[#E4E4E7]">TRAXO_Bridge.mq5</code>)
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Save the official TRAXO MetaTrader 5 bridge file to your computer.
+                        </p>
+                        <div>
+                          <a
+                            href="/bridges/TRAXO_Bridge.mq5"
+                            download="TRAXO_Bridge.mq5"
+                            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#09090B] text-[12.5px] font-semibold transition-colors"
+                          >
+                            <PiDownloadSimple className="w-4 h-4 shrink-0" />
+                            <span>Download TRAXO_Bridge.mq5</span>
+                          </a>
+                        </div>
+                      </div>
+                    </li>
+
+                    {/* Step 2 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        2
+                      </span>
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Install into Exness MetaTrader 5
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Open MT5 → <span className="text-[#E4E4E7] font-medium">File → Open Data Folder → MQL5 → Experts</span> → paste{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">
+                            TRAXO_Bridge.mq5
+                          </code>{' '}
+                          → right-click <span className="text-[#E4E4E7] font-medium">Expert Advisors</span> in the Navigator panel and click{' '}
+                          <span className="text-[#E4E4E7] font-medium">Refresh</span> (or open the file in MetaEditor and press{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">
+                            F7
+                          </code>{' '}
+                          to compile).
+                        </p>
+                      </div>
+                    </li>
+
+                    {/* Step 3 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        3
+                      </span>
+                      <div className="space-y-2.5 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Whitelist TRAXO Server URL (Required by MT5)
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Go to <span className="text-[#E4E4E7] font-medium">Tools → Options → Expert Advisors</span> → check{' '}
+                          <span className="text-[#E4E4E7] font-medium">Allow Algorithmic Trading</span> and{' '}
+                          <span className="text-[#E4E4E7] font-medium">Allow WebRequest for listed URL</span> → add this exact URL:
+                        </p>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-[#09090B] border border-white/[0.09]">
+                          <code className="flex-1 text-[12px] font-mono text-[#F4F4F5] break-all select-all px-1">
+                            {TRAXO_BRIDGE_SERVER_URL}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyBridgeServerUrl()}
+                            className="h-8 px-3 rounded-lg bg-[#18181B] hover:bg-[#27272A] border border-white/[0.12] text-[#F4F4F5] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                          >
+                            {copiedBridgeUrl ? (
+                              <PiCheck className="w-3.5 h-3.5 shrink-0" />
+                            ) : (
+                              <PiCopy className="w-3.5 h-3.5 shrink-0" />
+                            )}
+                            <span>{copiedBridgeUrl ? 'Copied URL' : 'Copy URL'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+
+                    {/* Step 4 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        4
+                      </span>
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Enable Algo Trading
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Click the <span className="text-[#E4E4E7] font-medium">Algo Trading</span> button in MetaTrader 5&apos;s top toolbar so it turns active.
+                        </p>
+                      </div>
+                    </li>
+
+                    {/* Step 5 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        5
+                      </span>
+                      <div className="space-y-2.5 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Attach to Any Chart &amp; Paste Your Bridge Key
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Drag <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">TRAXO_Bridge</code> onto any chart (e.g.,{' '}
+                          <code className="font-mono text-[#E4E4E7]">EURUSD</code> or <code className="font-mono text-[#E4E4E7]">XAUUSDm</code> on Exness) → paste your{' '}
+                          <code className="font-mono text-[#E4E4E7]">traxo_br_...</code> key from above into{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">TraxoBridgeKey</code> and confirm{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">TraxoServerUrl</code> is{' '}
+                          <code className="font-mono text-[#E4E4E7]">{TRAXO_BRIDGE_SERVER_URL}</code>.
+                        </p>
+
+                        <div className="p-3 rounded-xl bg-[#09090B] border border-white/[0.09] flex items-start gap-2.5">
+                          <PiInfo className="w-4 h-4 text-[#A1A1AA] shrink-0 mt-0.5" />
+                          <div className="text-[12px] text-[#A1A1AA] leading-relaxed">
+                            <span className="text-[#F4F4F5] font-medium">Exness Symbol Suffix Tip:</span> If your Exness Standard or Cent account uses an{' '}
+                            <code className="font-mono text-[#E4E4E7]">m</code> suffix (such as <code className="font-mono text-[#E4E4E7]">XAUUSDm</code> or{' '}
+                            <code className="font-mono text-[#E4E4E7]">EURUSDm</code>), set{' '}
+                            <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#F4F4F5]">
+                              SymbolSuffix = &quot;m&quot;
+                            </code>{' '}
+                            in the EA Inputs tab so TRAXO maps every symbol cleanly.
+                          </div>
+                        </div>
+                      </div>
+                    </li>
+
+                    {/* Step 6 */}
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        6
+                      </span>
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Verify Live Sync
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Within 5 seconds your Exness MT5 balance, equity, live quotes, and open positions appear automatically in TRAXO and the bridge status above switches to{' '}
+                          <span className="text-[#F4F4F5] font-medium">ONLINE</span>.
+                        </p>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+              ) : (
+                <div className="p-4 sm:p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
+                    <div className="flex items-center gap-2.5">
+                      <CTraderLogo className="w-6 h-6" />
+                      <FxProLogo className="w-6 h-6" />
+                      <ICMarketsLogo className="w-6 h-6" />
+                      <span className="text-[13px] font-medium text-[#E4E4E7]">
+                        FxPro · IC Markets · Fusion · Any cTrader Broker
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#71717A]">
+                      4-Step Checklist
+                    </span>
+                  </div>
+
+                  <ol className="space-y-4">
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        1
+                      </span>
+                      <div className="space-y-2 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Download the cTrader Cloud cBot (<code className="font-mono text-[#E4E4E7]">TRAXO_Bridge.cs</code>)
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Download the TRAXO cTrader cBot source file for desktop or cTrader Cloud execution.
+                        </p>
+                        <div>
+                          <a
+                            href="/bridges/TRAXO_Bridge.cs"
+                            download="TRAXO_Bridge.cs"
+                            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#F4F4F5] hover:bg-white text-[#09090B] text-[12.5px] font-semibold transition-colors"
+                          >
+                            <PiDownloadSimple className="w-4 h-4 shrink-0" />
+                            <span>Download TRAXO_Bridge.cs</span>
+                          </a>
+                        </div>
+                      </div>
+                    </li>
+
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        2
+                      </span>
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Create &amp; Build in cTrader Automate
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Open cTrader Desktop → go to <span className="text-[#E4E4E7] font-medium">Automate → cBots → New</span> → paste the contents of{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">
+                            TRAXO_Bridge.cs
+                          </code>{' '}
+                          → click <span className="text-[#E4E4E7] font-medium">Build</span>.
+                        </p>
+                      </div>
+                    </li>
+
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        3
+                      </span>
+                      <div className="space-y-2.5 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Configure Your Bridge Key &amp; Server URL
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Add an instance to any chart, paste your <code className="font-mono text-[#E4E4E7]">traxo_br_...</code> key into{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">TraxoBridgeKey</code>, and confirm{' '}
+                          <code className="px-1.5 py-0.5 rounded bg-[#18181B] border border-white/[0.08] font-mono text-[11.5px] text-[#E4E4E7]">TraxoServerUrl</code>:
+                        </p>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 p-2.5 rounded-xl bg-[#09090B] border border-white/[0.09]">
+                          <code className="flex-1 text-[12px] font-mono text-[#F4F4F5] break-all select-all px-1">
+                            {TRAXO_BRIDGE_SERVER_URL}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyBridgeServerUrl()}
+                            className="h-8 px-3 rounded-lg bg-[#18181B] hover:bg-[#27272A] border border-white/[0.12] text-[#F4F4F5] text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors shrink-0"
+                          >
+                            {copiedBridgeUrl ? (
+                              <PiCheck className="w-3.5 h-3.5 shrink-0" />
+                            ) : (
+                              <PiCopy className="w-3.5 h-3.5 shrink-0" />
+                            )}
+                            <span>{copiedBridgeUrl ? 'Copied URL' : 'Copy URL'}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </li>
+
+                    <li className="flex items-start gap-3.5">
+                      <span className="w-6 h-6 rounded-full bg-[#18181B] border border-white/[0.14] text-[11.5px] font-mono font-semibold text-[#F4F4F5] flex items-center justify-center shrink-0 mt-0.5">
+                        4
+                      </span>
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <div className="text-[13.5px] font-semibold text-[#F4F4F5]">
+                          Start Locally or Deploy to cTrader Cloud
+                        </div>
+                        <p className="text-[12.5px] text-[#8E8E93] leading-relaxed">
+                          Click <span className="text-[#E4E4E7] font-medium">Start</span> (or deploy to cTrader Cloud for 24/7 execution). Within 5 seconds your live FxPro / IC Markets balance, equity, and positions sync automatically in TRAXO.
+                        </p>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
 
         {/* 2. Risk & Execution Guardrails (Dedicated Guardrails Sub-Page) */}
         <section className={cn('space-y-3', activeSection !== 'guardrails' && 'hidden')}>

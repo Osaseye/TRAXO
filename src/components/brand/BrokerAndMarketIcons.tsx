@@ -31,6 +31,88 @@ export const FundedNextLogo = makeBrokerLogo('/brokers/fundednext.png', 'FundedN
 export const FPMarketsLogo = makeBrokerLogo('/brokers/fpmarkets.png', 'FP Markets')
 export const BlackBullLogo = makeBrokerLogo('/brokers/blackbull.png', 'BlackBull Markets')
 
+/**
+ * Monochrome Obsidian & Silver SVG Brand Marks (Exness & MetaTrader 5)
+ */
+export function ExnessLogo({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      className={`${className} rounded-md shrink-0`}
+      aria-label="Exness"
+    >
+      <defs>
+        <linearGradient id="traxoExnessSilver" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="52%" stopColor="#E4E4E7" />
+          <stop offset="100%" stopColor="#A1A1AA" />
+        </linearGradient>
+      </defs>
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="#111114" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1.2" />
+      {/* Geometric "e" */}
+      <path
+        d="M6.8 16.4H14.6C14.6 13.3 12.7 11.4 10.6 11.4C8.2 11.4 6.5 13.4 6.5 16.2C6.5 19.1 8.3 21 10.9 21C12.4 21 13.6 20.4 14.3 19.4"
+        stroke="url(#traxoExnessSilver)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* Interlocking geometric chevron "x" */}
+      <path
+        d="M17.3 11.8L21.1 16.2L17.3 20.6"
+        stroke="url(#traxoExnessSilver)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M25.4 11.8L21.6 16.2L25.4 20.6"
+        stroke="url(#traxoExnessSilver)"
+        strokeWidth="2.1"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function MetaTrader5Logo({ className = 'w-6 h-6' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      className={`${className} rounded-md shrink-0`}
+      aria-label="MetaTrader 5"
+    >
+      <defs>
+        <linearGradient id="traxoMt5Silver" x1="3" y1="3" x2="29" y2="29" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="50%" stopColor="#E4E4E7" />
+          <stop offset="100%" stopColor="#9CA3AF" />
+        </linearGradient>
+      </defs>
+      <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="7.25" fill="#111114" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="1.2" />
+      <path d="M7 9.2H25" stroke="url(#traxoMt5Silver)" strokeWidth="1.1" strokeOpacity="0.35" strokeLinecap="round" />
+      <path d="M7 22.8H25" stroke="url(#traxoMt5Silver)" strokeWidth="1.1" strokeOpacity="0.35" strokeLinecap="round" />
+      <text
+        x="16"
+        y="19.3"
+        textAnchor="middle"
+        fill="url(#traxoMt5Silver)"
+        fontSize="10.2"
+        fontWeight="700"
+        letterSpacing="-0.4"
+        fontFamily="ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif"
+      >
+        MT5
+      </text>
+    </svg>
+  )
+}
+
+export const MetaTraderLogo = MetaTrader5Logo
+
 export const CTRADER_SUPPORTED_BROKERS: BrokerBrandInfo[] = [
   { id: 'fxpro', name: 'FxPro', tagline: 'Global FX & Gold ECN', logoSrc: '/brokers/fxpro.png', renderIcon: (c) => <FxProLogo className={c} /> },
   { id: 'fusion', name: 'Fusion Markets', tagline: 'Ultra-Low Spread · 1:500', logoSrc: '/brokers/fusion.png', renderIcon: (c) => <FusionMarketsLogo className={c} /> },
