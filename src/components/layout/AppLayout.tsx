@@ -37,6 +37,9 @@ function resolvePageMeta(pathname: string): { title: string; subtitle?: string }
   if (pathname === '/journal') {
     return { title: 'Journal', subtitle: 'Execution ledger & performance' }
   }
+  if (pathname === '/ledger') {
+    return { title: 'Verified Ledger', subtitle: 'Investor tear-sheet & execution quality' }
+  }
   if (pathname.startsWith('/journal/')) {
     const date = pathname.slice('/journal/'.length)
     return { title: `Journal · ${date}`, subtitle: 'Daily session drilldown' }

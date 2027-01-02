@@ -10,6 +10,8 @@ import {
   PiClockCounterClockwiseBold,
   PiBookOpen,
   PiBookOpenBold,
+  PiFileText,
+  PiFileTextBold,
   PiCalendarBlank,
   PiCalendarBlankBold,
   PiBroadcast,
@@ -45,6 +47,7 @@ const PRIMARY_NAV = [
   { to: '/strategies', icon: PiStack, activeIcon: PiStackBold, label: 'Strategies' },
   { to: '/backtesting', icon: PiClockCounterClockwise, activeIcon: PiClockCounterClockwiseBold, label: 'Backtest' },
   { to: '/journal', icon: PiBookOpen, activeIcon: PiBookOpenBold, label: 'Journal' },
+  { to: '/ledger', icon: PiFileText, activeIcon: PiFileTextBold, label: 'Ledger' },
   { to: '/calendar', icon: PiCalendarBlank, activeIcon: PiCalendarBlankBold, label: 'Calendar' },
   { to: '/notifications', icon: PiBroadcast, activeIcon: PiBroadcastBold, label: 'Signals & Ops' },
 ]

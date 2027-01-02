@@ -7,6 +7,7 @@ const RiskDisclosurePage = lazy(() => import('@/pages/public/RiskDisclosurePage'
 const TermsPage = lazy(() => import('@/pages/public/TermsPage'))
 const PrivacyPage = lazy(() => import('@/pages/public/PrivacyPage'))
 const TradingCalendar = lazy(() => import('@/pages/TradingCalendar'))
+const VerifiedLedgerPage = lazy(() => import('@/pages/VerifiedLedgerPage'))
 const Login = lazy(() => import('@/pages/Login'))
 const Register = lazy(() => import('@/pages/Register'))
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
@@ -73,6 +74,7 @@ export default function App() {
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/calendar" element={<TradingCalendar />} />
+                <Route path="/ledger" element={<VerifiedLedgerPage />} />
                 <Route path="/journal" element={<TradingJournal />} />
                 <Route path="/journal/:date" element={<JournalDateDetail />} />
                 <Route path="/replay/:replayId" element={<TradeReplayPage />} />

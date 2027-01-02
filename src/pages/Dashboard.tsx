@@ -34,6 +34,7 @@ import {
 } from '@/components/dashboard/ChartPanel'
 import { MobileQuotesBoard } from '@/components/dashboard/MobileQuotesBoard'
 import { MobileTradeBook } from '@/components/dashboard/MobileTradeBook'
+import { MacroCountdownRibbon } from '@/components/dashboard/MacroCountdownRibbon'
 import { SignalFeed } from '@/components/dashboard/SignalFeed'
 import type { DashboardSignalItem } from '@/components/dashboard/SignalCard'
 import { RiskPanel } from '@/components/dashboard/RiskPanel'
@@ -1997,6 +1998,8 @@ export default function Dashboard() {
           </button>
         </div>
       </div>
+
+      <MacroCountdownRibbon />
 
       {/* MOBILE MT5 QUOTES VIEW (< lg) */}
       {mobileView === 'quotes' && (
